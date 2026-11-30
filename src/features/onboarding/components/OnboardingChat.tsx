@@ -2,13 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { PartyPopper, RotateCcw } from "lucide-react";
-import { onboardingSteps } from "@/config/onboardingFlow";
-import { useOnboardingFlow } from "@/hooks/useOnboardingFlow";
-import { formatAnswer, getCurrentStepId, resolvePrompt } from "@/lib/flow";
-import { AssistantMessage } from "@/components/chat/AssistantMessage";
-import { UserMessage } from "@/components/chat/UserMessage";
-import { ChoiceAnswer } from "@/components/chat/ChoiceAnswer";
-import { Composer } from "@/components/chat/Composer";
+import { onboardingSteps } from "@/features/onboarding/config/onboardingFlow";
+import { useOnboardingFlow } from "@/features/onboarding/hooks/useOnboardingFlow";
+import { formatAnswer, getCurrentStepId, resolvePrompt } from "@/features/onboarding/lib/flow";
+import { AssistantMessage } from "@/features/onboarding/components/chat/AssistantMessage";
+import { UserMessage } from "@/features/onboarding/components/chat/UserMessage";
+import { ChoiceAnswer } from "@/features/onboarding/components/chat/ChoiceAnswer";
+import { Composer } from "@/features/onboarding/components/chat/Composer";
 import { Button } from "@/components/ui/Button";
 import { StepProgress } from "./StepProgress";
 import { ReviewSummary } from "./ReviewSummary";

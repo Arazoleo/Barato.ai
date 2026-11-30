@@ -1,7 +1,7 @@
 import { CheckCircle2, Pencil } from "lucide-react";
-import { onboardingSteps } from "@/config/onboardingFlow";
-import { formatAnswer } from "@/lib/flow";
-import type { Answers, Question } from "@/types/onboarding";
+import { onboardingSteps } from "@/features/onboarding/config/onboardingFlow";
+import { formatAnswer } from "@/features/onboarding/lib/flow";
+import type { Answers, Question } from "@/features/onboarding/types";
 import { Button } from "@/components/ui/Button";
 
 interface ReviewSummaryProps {

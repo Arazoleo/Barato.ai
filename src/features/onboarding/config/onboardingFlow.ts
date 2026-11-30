@@ -21,7 +21,7 @@ import {
   UtensilsCrossed,
   Wine,
 } from "lucide-react";
-import type { Answers, Question, StepDefinition } from "@/types/onboarding";
+import type { Answers, Question, StepDefinition } from "@/features/onboarding/types";
 
 /**
  * Fonte única de verdade do fluxo de credenciamento.

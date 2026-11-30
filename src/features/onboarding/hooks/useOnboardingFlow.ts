@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { onboardingQuestions } from "@/config/onboardingFlow";
-import { cnpjDataToAnswers, lookupCnpj } from "@/lib/cnpjLookup";
-import { validateInput } from "@/lib/fieldFormats";
-import { getNextCursor, getVisibleQuestions } from "@/lib/flow";
+import { onboardingQuestions } from "@/features/onboarding/config/onboardingFlow";
+import { cnpjDataToAnswers, lookupCnpj } from "@/features/onboarding/lib/cnpjLookup";
+import { validateInput } from "@/features/onboarding/lib/fieldFormats";
+import { getNextCursor, getVisibleQuestions } from "@/features/onboarding/lib/flow";
 import {
   DONE_CURSOR,
   REVIEW_CURSOR,
   type Answers,
   type AnswerValue,
   type Cursor,
-} from "@/types/onboarding";
+} from "@/features/onboarding/types";
 
 const STORAGE_KEY = "barato.onboarding.v1";
 

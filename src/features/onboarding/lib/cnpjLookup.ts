@@ -1,4 +1,4 @@
-import type { Answers } from "@/types/onboarding";
+import type { Answers } from "@/features/onboarding/types";
 
 /** Dados que o lookup de CNPJ preenche automaticamente no formulário. */
 export interface CnpjData {

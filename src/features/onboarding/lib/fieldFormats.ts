@@ -1,4 +1,4 @@
-import type { FieldFormat, InputQuestion } from "@/types/onboarding";
+import type { FieldFormat, InputQuestion } from "@/features/onboarding/types";
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "");
 

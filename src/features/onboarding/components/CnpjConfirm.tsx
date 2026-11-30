@@ -1,6 +1,6 @@
 import { Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import type { Answers } from "@/types/onboarding";
+import type { Answers } from "@/features/onboarding/types";
 
 interface CnpjConfirmProps {
   status: "loading" | "ready";

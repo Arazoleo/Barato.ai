@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { StepDefinition } from "@/types/onboarding";
+import type { StepDefinition } from "@/features/onboarding/types";
 import { cn } from "@/lib/cn";
 
 interface StepProgressProps {
