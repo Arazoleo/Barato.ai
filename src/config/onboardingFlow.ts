@@ -1,43 +1,52 @@
 import {
+  Banknote,
   Beef,
+  Building2,
   CakeSlice,
   Coffee,
+  CreditCard,
   Fish,
+  Hotel,
   Leaf,
   Mail,
   MessageCircle,
   MoreHorizontal,
+  Package,
   Pizza,
+  QrCode,
   Sandwich,
+  Snowflake,
   Store,
   Truck,
   UtensilsCrossed,
+  Wine,
 } from "lucide-react";
-import type { Question, StepDefinition } from "@/types/onboarding";
+import type { Answers, Question, StepDefinition } from "@/types/onboarding";
 
 /**
  * Fonte única de verdade do fluxo de credenciamento.
- * Para adicionar uma pergunta, inclua um item aqui com um stepId existente (ou novo).
  * A ordem neste array é a ordem em que as perguntas são feitas.
+ * Perguntas com `when` só aparecem conforme o tipo de conta e respostas anteriores.
  */
 export const onboardingSteps: StepDefinition[] = [
   { id: "conta", label: "Tipo de conta" },
-  { id: "restaurante", label: "Seu negócio" },
-  { id: "endereco", label: "Endereço" },
-  { id: "responsavel", label: "Responsável" },
+  { id: "empresa", label: "Dados" },
   { id: "operacao", label: "Operação" },
   { id: "revisao", label: "Revisão" },
 ];
 
 export const REVIEW_STEP_ID = "revisao";
 
-/** Termo do negócio conforme o tipo de conta escolhido, usado nos enunciados. */
-function termoNegocio(answers: { tipoConta?: unknown }): string {
-  return answers.tipoConta === "fornecedor" ? "fornecedor" : "restaurante";
+function ehFornecedor(answers: Answers): boolean {
+  return answers.tipoConta === "fornecedor";
 }
 
-function ehFornecedor(answers: { tipoConta?: unknown }): boolean {
-  return answers.tipoConta === "fornecedor";
+function ehRestaurante(answers: Answers): boolean {
+  return answers.tipoConta === "restaurante";
+}
+
+function termoNegocio(answers: Answers): string {
+  return ehFornecedor(answers) ? "fornecedor" : "restaurante";
 }
 
 const weekDays = [
@@ -50,8 +59,13 @@ const weekDays = [
   { value: "dom", label: "Dom" },
 ];
 
+const simNao = [
+  { value: "sim", label: "Sim" },
+  { value: "nao", label: "Não" },
+];
+
 export const onboardingQuestions: Question[] = [
-  // Tipo de conta
+  // ───────────────────────── Tipo de conta ─────────────────────────
   {
     id: "tipoConta",
     stepId: "conta",
@@ -65,219 +79,294 @@ export const onboardingQuestions: Question[] = [
     ],
   },
 
-  // Seu negócio
+  // ───────────────────────── Dados da empresa ─────────────────────────
   {
     id: "nomeFantasia",
-    stepId: "restaurante",
+    stepId: "empresa",
     type: "input",
     format: "text",
     prompt: (a) =>
       ehFornecedor(a)
-        ? "Perfeito! Qual é o nome do seu negócio como fornecedor?"
-        : "Perfeito! Qual é o nome do seu estabelecimento?",
+        ? "Perfeito! Qual é o nome da empresa (fornecedor)?"
+        : "Perfeito! Qual é o nome do restaurante?",
     placeholder: "Ex: Cantina da Vila",
-    reviewLabel: "Nome do estabelecimento",
-  },
-  {
-    id: "razaoSocial",
-    stepId: "restaurante",
-    type: "input",
-    format: "text",
-    prompt: (a) => `Prazer, ${a.nomeFantasia}! Qual é a razão social da empresa?`,
-    helper: "Exatamente como consta no cartão CNPJ.",
-    placeholder: "Ex: Cantina da Vila Alimentos LTDA",
-    reviewLabel: "Razão social",
+    reviewLabel: "Nome",
   },
   {
     id: "cnpj",
-    stepId: "restaurante",
+    stepId: "empresa",
     type: "input",
     format: "cnpj",
-    prompt: (a) => `Agora, informe o CNPJ do ${termoNegocio(a)}.`,
+    prompt: "Qual é o CNPJ?",
+    helper: "Confira os dados preenchidos e ajuste se necessário.",
     placeholder: "00.000.000/0000-00",
     reviewLabel: "CNPJ",
   },
   {
-    id: "tipoCulinaria",
-    stepId: "restaurante",
+    id: "razaoSocial",
+    stepId: "empresa",
+    type: "input",
+    format: "text",
+    prompt: "Qual é a razão social da empresa?",
+    placeholder: "Razão social da empresa",
+    reviewLabel: "Razão social",
+  },
+  {
+    id: "endereco",
+    stepId: "empresa",
+    type: "input",
+    format: "text",
+    prompt: "Qual é o endereço da empresa?",
+    helper: "Rua, número, bairro, cidade e UF.",
+    placeholder: "Av. Paulista, 1000 - Bela Vista, São Paulo - SP",
+    reviewLabel: "Endereço",
+  },
+  {
+    id: "nomeResponsavel",
+    stepId: "empresa",
+    type: "input",
+    format: "text",
+    prompt: (a) =>
+      ehFornecedor(a)
+        ? "Qual é o nome do responsável pelo cadastro?"
+        : "Quem é o responsável pelas compras?",
+    placeholder: "Nome completo",
+    reviewLabel: "Responsável",
+  },
+  {
+    id: "telefone",
+    stepId: "empresa",
+    type: "input",
+    format: "phone",
+    prompt: "Qual é o telefone/WhatsApp comercial?",
+    placeholder: "(11) 90000-0000",
+    reviewLabel: "Telefone / WhatsApp",
+  },
+  {
+    id: "email",
+    stepId: "empresa",
+    type: "input",
+    format: "email",
+    prompt: "Qual é o e-mail comercial?",
+    placeholder: "comercial@empresa.com.br",
+    reviewLabel: "E-mail",
+  },
+
+  // Tipo de estabelecimento (somente restaurante)
+  {
+    id: "tipoEstabelecimento",
+    stepId: "empresa",
     type: "single",
-    prompt: "Ótimo! E qual é o tipo de culinária do seu restaurante?",
-    reviewLabel: "Tipo de culinária",
-    when: (a) => !ehFornecedor(a),
+    prompt: "Qual é o tipo de estabelecimento?",
+    reviewLabel: "Tipo de estabelecimento",
+    when: ehRestaurante,
     options: [
-      { value: "italiana", label: "Italiana", icon: Pizza },
-      { value: "brasileira", label: "Brasileira", icon: UtensilsCrossed },
-      { value: "japonesa", label: "Japonesa", icon: Fish },
-      { value: "churrascaria", label: "Churrascaria", icon: Beef },
-      { value: "lanches", label: "Lanches", icon: Sandwich },
-      { value: "vegetariana", label: "Vegetariana", icon: Leaf },
+      { value: "a_la_carte", label: "Restaurante à la carte", icon: UtensilsCrossed },
+      { value: "self_service", label: "Self-service", icon: UtensilsCrossed },
+      { value: "pizzaria", label: "Pizzaria", icon: Pizza },
+      { value: "hamburgueria", label: "Hamburgueria", icon: Sandwich },
+      { value: "bar", label: "Bar", icon: Wine },
       { value: "cafeteria", label: "Cafeteria", icon: Coffee },
-      { value: "doceria", label: "Doceria", icon: CakeSlice },
+      { value: "padaria", label: "Padaria", icon: CakeSlice },
+      { value: "hotel", label: "Hotel", icon: Hotel },
+      { value: "outros", label: "Outros", icon: MoreHorizontal },
+    ],
+  },
+
+  // Filiais / unidades
+  {
+    id: "temFiliais",
+    stepId: "empresa",
+    type: "single",
+    prompt: (a) =>
+      ehFornecedor(a) ? "A empresa tem filiais?" : "Possui mais de uma unidade?",
+    reviewLabel: "Tem filiais / unidades",
+    options: simNao,
+  },
+  {
+    id: "enderecosFiliais",
+    stepId: "empresa",
+    type: "input",
+    format: "text",
+    prompt: (a) =>
+      ehFornecedor(a)
+        ? "Informe os endereços das filiais (um por linha, se preferir)."
+        : "Informe os endereços das outras unidades (um por linha, se preferir).",
+    helper: "Pode listar todos no mesmo campo.",
+    placeholder: "Rua A, 100 - Centro, Campinas - SP; Rua B, 200 - ...",
+    reviewLabel: "Endereços das filiais / unidades",
+    when: (a) => a.temFiliais === "sim",
+  },
+
+  // ───────────────────────── Operação ─────────────────────────
+
+  // Fornecedor: categorias de produtos
+  {
+    id: "categorias",
+    stepId: "operacao",
+    type: "multi",
+    prompt: "Quais categorias de produtos você fornece?",
+    helper: "Selecione todas que se aplicam.",
+    reviewLabel: "Categorias de produtos",
+    when: ehFornecedor,
+    minSelections: 1,
+    options: [
+      { value: "hortifruti", label: "Hortifruti", icon: Leaf },
+      { value: "carnes_aves", label: "Carnes e aves", icon: Beef },
+      { value: "peixes_frutos_mar", label: "Peixes e frutos do mar", icon: Fish },
+      { value: "laticinios", label: "Laticínios", icon: Package },
+      { value: "bebidas", label: "Bebidas", icon: Wine },
+      { value: "graos_cereais", label: "Grãos e cereais", icon: Package },
+      { value: "congelados", label: "Congelados", icon: Snowflake },
+      { value: "mercearia", label: "Mercearia e alimentos secos", icon: Package },
+      { value: "embalagens", label: "Embalagens e descartáveis", icon: Package },
       { value: "outros", label: "Outros", icon: MoreHorizontal },
     ],
   },
   {
-    id: "tipoCulinariaOutro",
-    stepId: "restaurante",
+    id: "produtos",
+    stepId: "operacao",
     type: "input",
     format: "text",
-    prompt: "Entendi. Como você descreveria a culinária do seu restaurante?",
-    placeholder: "Ex: Árabe, Peruana, Frutos do mar...",
-    reviewLabel: "Culinária (outros)",
-    when: (a) => a.tipoCulinaria === "outros",
+    prompt: "Liste os produtos que você fornece.",
+    helper: "Campo livre. Pode escrever um produto por linha.",
+    placeholder: "Ex: Tomate, Alface, Cebola, Picanha, Frango...",
+    reviewLabel: "Produtos fornecidos",
+    when: ehFornecedor,
   },
 
-  // Endereço
+  // Fornecedor: condições comerciais
   {
-    id: "cep",
-    stepId: "endereco",
-    type: "input",
-    format: "cep",
-    prompt:
-      "Vamos ao endereço. Ele é usado para encontrar fornecedores que atendem a sua região. Qual é o CEP?",
-    placeholder: "00000-000",
-    reviewLabel: "CEP",
-  },
-  {
-    id: "logradouro",
-    stepId: "endereco",
-    type: "input",
-    format: "text",
-    prompt: "Qual é a rua ou avenida?",
-    placeholder: "Ex: Rua das Flores",
-    reviewLabel: "Logradouro",
-  },
-  {
-    id: "numero",
-    stepId: "endereco",
-    type: "input",
-    format: "text",
-    prompt: "E o número?",
-    placeholder: "Ex: 123",
-    reviewLabel: "Número",
-  },
-  {
-    id: "complemento",
-    stepId: "endereco",
-    type: "input",
-    format: "text",
-    optional: true,
-    prompt: "Tem algum complemento?",
-    helper: "Opcional. Deixe em branco e envie se não houver.",
-    placeholder: "Ex: Loja 2",
-    reviewLabel: "Complemento",
-  },
-  {
-    id: "bairro",
-    stepId: "endereco",
-    type: "input",
-    format: "text",
-    prompt: "Qual é o bairro?",
-    placeholder: "Ex: Vila Madalena",
-    reviewLabel: "Bairro",
-  },
-  {
-    id: "cidade",
-    stepId: "endereco",
-    type: "input",
-    format: "text",
-    prompt: "Em qual cidade?",
-    placeholder: "Ex: São Paulo",
-    reviewLabel: "Cidade",
-  },
-  {
-    id: "uf",
-    stepId: "endereco",
-    type: "input",
-    format: "uf",
-    prompt: "E o estado (UF)?",
-    placeholder: "Ex: SP",
-    reviewLabel: "UF",
-  },
-
-  // Responsável
-  {
-    id: "nomeResponsavel",
-    stepId: "responsavel",
-    type: "input",
-    format: "text",
-    prompt:
-      "Agora sobre você. Qual é o nome do responsável pelas compras? Essa pessoa vai aprovar os pedidos.",
-    placeholder: "Nome completo",
-    reviewLabel: "Nome do responsável",
-  },
-  {
-    id: "cargo",
-    stepId: "responsavel",
-    type: "single",
-    prompt: (a) => `Qual é o seu cargo no ${termoNegocio(a)}?`,
-    reviewLabel: "Cargo",
-    options: [
-      { value: "proprietario", label: "Proprietário(a)" },
-      { value: "socio", label: "Sócio(a)" },
-      { value: "gerente", label: "Gerente" },
-      { value: "comprador", label: "Comprador(a)" },
-      { value: "chef", label: "Chef de cozinha" },
-    ],
-  },
-  {
-    id: "email",
-    stepId: "responsavel",
-    type: "input",
-    format: "email",
-    prompt: "Qual e-mail devemos usar para enviar os pedidos para aprovação?",
-    placeholder: "voce@restaurante.com.br",
-    reviewLabel: "E-mail",
-  },
-  {
-    id: "telefone",
-    stepId: "responsavel",
-    type: "input",
-    format: "phone",
-    prompt: "E o seu telefone com WhatsApp?",
-    placeholder: "(11) 90000-0000",
-    reviewLabel: "Telefone / WhatsApp",
-  },
-
-  // Operação
-  {
-    id: "pedidosMes",
+    id: "pedidoMinimo",
     stepId: "operacao",
     type: "input",
     format: "integer",
-    prompt: (a) =>
-      ehFornecedor(a)
-        ? "Quantos pedidos você costuma atender por mês?"
-        : "Quantos pedidos de compra você costuma fazer por mês?",
-    helper: "Isso nos ajuda a dimensionar o seu volume e encontrar os melhores parceiros.",
-    placeholder: "Ex: 50, 100, 200...",
-    min: 1,
-    max: 10000,
-    reviewLabel: "Pedidos por mês",
+    prompt: "Qual é o valor do pedido mínimo? (em reais)",
+    helper: "Apenas o valor, sem centavos.",
+    placeholder: "Ex: 200",
+    min: 0,
+    max: 1000000,
+    reviewLabel: "Pedido mínimo (R$)",
+    when: ehFornecedor,
   },
   {
-    id: "diasCompra",
+    id: "formasPagamento",
     stepId: "operacao",
     type: "multi",
-    prompt: (a) =>
-      ehFornecedor(a)
-        ? "Em quais dias da semana você costuma atender pedidos?"
-        : "Em quais dias da semana você costuma fazer compras?",
-    helper: "Selecione um ou mais dias.",
-    options: weekDays,
+    prompt: "Quais formas de pagamento você aceita?",
+    helper: "Selecione todas que se aplicam.",
+    reviewLabel: "Formas de pagamento",
+    when: ehFornecedor,
     minSelections: 1,
-    reviewLabel: "Dias de compra",
+    options: [
+      { value: "pix", label: "Pix", icon: QrCode },
+      { value: "boleto", label: "Boleto", icon: Banknote },
+      { value: "cartao", label: "Cartão", icon: CreditCard },
+      { value: "dinheiro", label: "Dinheiro", icon: Banknote },
+      { value: "prazo", label: "A prazo", icon: Banknote },
+    ],
   },
+
+  // Fornecedor: entrega e logística
+  {
+    id: "regioesAtende",
+    stepId: "operacao",
+    type: "input",
+    format: "text",
+    prompt: "Quais cidades e regiões você atende?",
+    helper: "Em breve você poderá selecionar no mapa. Por ora, descreva em texto.",
+    placeholder: "Ex: São Paulo capital e região metropolitana, Campinas...",
+    reviewLabel: "Cidades e regiões atendidas",
+    when: ehFornecedor,
+  },
+  {
+    id: "tipoEntrega",
+    stepId: "operacao",
+    type: "single",
+    prompt: "Você realiza entrega própria ou utiliza transportadora?",
+    reviewLabel: "Tipo de entrega",
+    when: ehFornecedor,
+    options: [
+      { value: "propria", label: "Entrega própria", icon: Truck },
+      { value: "transportadora", label: "Transportadora", icon: Building2 },
+      { value: "ambas", label: "Ambas", icon: Truck },
+    ],
+  },
+  {
+    id: "diasEntrega",
+    stepId: "operacao",
+    type: "multi",
+    prompt: "Em quais dias da semana você realiza entregas?",
+    helper: "Selecione um ou mais dias.",
+    reviewLabel: "Dias de entrega",
+    when: ehFornecedor,
+    minSelections: 1,
+    options: weekDays,
+  },
+
+  // Restaurante: condições de recebimento
+  {
+    id: "diasRecebimento",
+    stepId: "operacao",
+    type: "multi",
+    prompt: "Em quais dias da semana você recebe mercadorias?",
+    helper: "Selecione um ou mais dias.",
+    reviewLabel: "Dias de recebimento",
+    when: ehRestaurante,
+    minSelections: 1,
+    options: weekDays,
+  },
+  {
+    id: "horariosRecebimento",
+    stepId: "operacao",
+    type: "input",
+    format: "text",
+    prompt: "Em quais horários você recebe mercadorias?",
+    placeholder: "Ex: 08h às 12h e 14h às 17h",
+    reviewLabel: "Horários de recebimento",
+    when: ehRestaurante,
+  },
+  {
+    id: "restricaoCaminhoes",
+    stepId: "operacao",
+    type: "single",
+    prompt: "Existe restrição de acesso para caminhões?",
+    reviewLabel: "Restrição para caminhões",
+    when: ehRestaurante,
+    options: simNao,
+  },
+  {
+    id: "restricaoCaminhoesDetalhe",
+    stepId: "operacao",
+    type: "input",
+    format: "text",
+    prompt: "Qual é a restrição de acesso para caminhões?",
+    placeholder: "Ex: Rua estreita, só caminhão pequeno até 14h",
+    reviewLabel: "Detalhe da restrição",
+    when: (a) => ehRestaurante(a) && a.restricaoCaminhoes === "sim",
+  },
+  {
+    id: "receberOfertas",
+    stepId: "operacao",
+    type: "single",
+    prompt: "Gostaria de receber ofertas e promoções?",
+    reviewLabel: "Receber ofertas e promoções",
+    when: ehRestaurante,
+    options: simNao,
+  },
+
+  // Canais de contato (ambos)
   {
     id: "canais",
     stepId: "operacao",
     type: "multi",
-    prompt: "Por quais canais você prefere receber as atualizações e aprovações?",
+    prompt: (a) =>
+      `Por quais canais você prefere receber as atualizações como ${termoNegocio(a)}?`,
+    reviewLabel: "Canais de contato",
+    minSelections: 1,
     options: [
       { value: "whatsapp", label: "WhatsApp", icon: MessageCircle },
       { value: "email", label: "E-mail", icon: Mail },
     ],
-    minSelections: 1,
-    reviewLabel: "Canais de contato",
   },
 ];

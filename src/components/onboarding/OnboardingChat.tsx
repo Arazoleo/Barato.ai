@@ -12,6 +12,7 @@ import { Composer } from "@/components/chat/Composer";
 import { Button } from "@/components/ui/Button";
 import { StepProgress } from "./StepProgress";
 import { ReviewSummary } from "./ReviewSummary";
+import { CnpjConfirm } from "./CnpjConfirm";
 
 export function OnboardingChat() {
   const flow = useOnboardingFlow();
@@ -23,8 +24,15 @@ export function OnboardingChat() {
   }, [flow.cursor]);
 
   const restaurantName = typeof answers.nomeFantasia === "string" ? answers.nomeFantasia : "";
-  const inputQuestion = currentQuestion?.type === "input" ? currentQuestion : undefined;
-  const composerHint = flow.isReviewing
+  // Enquanto o CNPJ é consultado ou aguarda aceite, pausamos a pergunta atual
+  // para o usuário decidir no cartão de confirmação.
+  const cnpjPending =
+    flow.cnpjLookup.status === "loading" || flow.cnpjLookup.status === "ready";
+  const inputQuestion =
+    !cnpjPending && currentQuestion?.type === "input" ? currentQuestion : undefined;
+  const composerHint = cnpjPending
+    ? "Confirme os dados do CNPJ acima"
+    : flow.isReviewing
     ? "Revise suas respostas acima"
     : flow.isDone
       ? "Credenciamento concluído"
@@ -65,7 +73,18 @@ export function OnboardingChat() {
             </div>
           ))}
 
-          {currentQuestion && (
+          {cnpjPending && (
+            <AssistantMessage text="Encontrei estes dados a partir do CNPJ. Você aceita ou prefere preencher manualmente?">
+              <CnpjConfirm
+                status={flow.cnpjLookup.status as "loading" | "ready"}
+                data={flow.cnpjLookup.data}
+                onAccept={flow.acceptCnpj}
+                onReject={flow.rejectCnpj}
+              />
+            </AssistantMessage>
+          )}
+
+          {!cnpjPending && currentQuestion && (
             <AssistantMessage
               key={currentQuestion.id}
               text={resolvePrompt(currentQuestion, answers)}
