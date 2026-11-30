@@ -1,18 +1,22 @@
 import type { Answers } from "@/features/onboarding/types";
 
-/** Tipo de conta derivado das respostas. */
-export type OnboardingKind = "fornecedor" | "restaurante";
+/** Colunas de endereço principal, comuns às duas tabelas. */
+interface EnderecoCols {
+  logradouro: string;
+  numero: string;
+  complemento: string | null; // único opcional
+  bairro: string;
+  municipio: string;
+  uf: string;
+}
 
-export interface SupplierRow {
+export interface SupplierRow extends EnderecoCols {
   nome: string;
   cnpj: string;
-  razao_social: string | null;
-  cep: string | null;
-  numero: string | null;
+  razao_social: string;
   responsavel: string;
   telefone: string;
   email: string;
-  tem_filiais: boolean;
   categorias: string[];
   produtos: string | null;
   pedido_minimo: number | null;
@@ -23,28 +27,21 @@ export interface SupplierRow {
   canais: string[];
 }
 
-export interface RestaurantRow {
+export interface RestaurantRow extends EnderecoCols {
   nome: string;
   cnpj: string;
-  razao_social: string | null;
-  cep: string | null;
-  numero: string | null;
+  razao_social: string;
   responsavel: string;
   telefone: string;
   email: string;
   tipo_estabelecimento: string | null;
-  tem_unidades: boolean;
   dias_recebimento: string[];
-  horarios_recebimento: string | null;
+  horario_inicio: string;
+  horario_fim: string;
   restricao_caminhoes: boolean;
   restricao_detalhe: string | null;
   receber_ofertas: boolean;
   canais: string[];
-}
-
-export interface AddressRow {
-  is_matriz: boolean;
-  texto: string;
 }
 
 // ───────────────────────── Leitores de resposta ─────────────────────────
@@ -80,27 +77,28 @@ function num(answers: Answers, id: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Quebra o texto livre de filiais/unidades em endereços individuais. */
-function parseAddresses(raw: string): AddressRow[] {
-  return raw
-    .split(/[\n;]+/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .map((texto) => ({ is_matriz: false, texto }));
+/** Monta as colunas de endereço a partir das respostas (preenchidas via CNPJ/card). */
+function endereco(answers: Answers): EnderecoCols {
+  return {
+    logradouro: str(answers, "logradouro"),
+    numero: str(answers, "numero"),
+    complemento: strOrNull(answers, "complemento"),
+    bairro: str(answers, "bairro"),
+    municipio: str(answers, "municipio"),
+    uf: str(answers, "uf"),
+  };
 }
 
 // ───────────────────────── Mapeamentos ─────────────────────────
 export function toSupplierRow(answers: Answers): SupplierRow {
   return {
+    ...endereco(answers),
     nome: str(answers, "nomeFantasia"),
     cnpj: str(answers, "cnpj"),
-    razao_social: strOrNull(answers, "razaoSocial"),
-    cep: strOrNull(answers, "cep"),
-    numero: strOrNull(answers, "numero"),
+    razao_social: str(answers, "razaoSocial"),
     responsavel: str(answers, "nomeResponsavel"),
     telefone: str(answers, "telefone"),
     email: str(answers, "email"),
-    tem_filiais: bool(answers, "temFiliais"),
     categorias: list(answers, "categorias"),
     produtos: strOrNull(answers, "produtos"),
     pedido_minimo: num(answers, "pedidoMinimo"),
@@ -114,35 +112,20 @@ export function toSupplierRow(answers: Answers): SupplierRow {
 
 export function toRestaurantRow(answers: Answers): RestaurantRow {
   return {
+    ...endereco(answers),
     nome: str(answers, "nomeFantasia"),
     cnpj: str(answers, "cnpj"),
-    razao_social: strOrNull(answers, "razaoSocial"),
-    cep: strOrNull(answers, "cep"),
-    numero: strOrNull(answers, "numero"),
+    razao_social: str(answers, "razaoSocial"),
     responsavel: str(answers, "nomeResponsavel"),
     telefone: str(answers, "telefone"),
     email: str(answers, "email"),
     tipo_estabelecimento: strOrNull(answers, "tipoEstabelecimento"),
-    tem_unidades: bool(answers, "temFiliais"),
     dias_recebimento: list(answers, "diasRecebimento"),
-    horarios_recebimento: strOrNull(answers, "horariosRecebimento"),
+    horario_inicio: str(answers, "horarioInicio"),
+    horario_fim: str(answers, "horarioFim"),
     restricao_caminhoes: bool(answers, "restricaoCaminhoes"),
     restricao_detalhe: strOrNull(answers, "restricaoCaminhoesDetalhe"),
     receber_ofertas: bool(answers, "receberOfertas"),
     canais: list(answers, "canais"),
   };
-}
-
-/** Endereços das filiais/unidades, quando houver. */
-export function toAddressRows(answers: Answers): AddressRow[] {
-  if (!bool(answers, "temFiliais")) {
-    return [];
-  }
-  return parseAddresses(str(answers, "enderecosFiliais"));
-}
-
-/** Determina o tipo de conta; retorna null quando inválido. */
-export function resolveKind(answers: Answers): OnboardingKind | null {
-  const v = answers.tipoConta;
-  return v === "fornecedor" || v === "restaurante" ? v : null;
 }

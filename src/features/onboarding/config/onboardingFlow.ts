@@ -111,25 +111,8 @@ export const onboardingQuestions: Question[] = [
     placeholder: "Razão social da empresa",
     reviewLabel: "Razão social",
   },
-  {
-    id: "cep",
-    stepId: "empresa",
-    type: "input",
-    format: "cep",
-    prompt: "Qual é o CEP da empresa?",
-    helper: "Preenchido automaticamente pelo CNPJ. Confira ou ajuste.",
-    placeholder: "00000-000",
-    reviewLabel: "CEP",
-  },
-  {
-    id: "numero",
-    stepId: "empresa",
-    type: "input",
-    format: "text",
-    prompt: "Qual é o número do endereço?",
-    placeholder: "Ex: 1000",
-    reviewLabel: "Número",
-  },
+  // Endereço (logradouro, número, complemento, bairro, município, UF) vem da BrasilAPI
+  // pelo CNPJ e é confirmado/editado no card de confirmação, não como perguntas do chat.
   {
     id: "nomeResponsavel",
     stepId: "empresa",
@@ -183,30 +166,6 @@ export const onboardingQuestions: Question[] = [
   },
 
   // Filiais / unidades
-  {
-    id: "temFiliais",
-    stepId: "empresa",
-    type: "single",
-    prompt: (a) =>
-      ehFornecedor(a) ? "A empresa tem filiais?" : "Possui mais de uma unidade?",
-    reviewLabel: "Tem filiais / unidades",
-    options: simNao,
-  },
-  {
-    id: "enderecosFiliais",
-    stepId: "empresa",
-    type: "input",
-    format: "text",
-    prompt: (a) =>
-      ehFornecedor(a)
-        ? "Informe os endereços das filiais (um por linha, se preferir)."
-        : "Informe os endereços das outras unidades (um por linha, se preferir).",
-    helper: "Pode listar todos no mesmo campo.",
-    placeholder: "Rua A, 100 - Centro, Campinas - SP; Rua B, 200 - ...",
-    reviewLabel: "Endereços das filiais / unidades",
-    when: (a) => a.temFiliais === "sim",
-  },
-
   // ───────────────────────── Operação ─────────────────────────
 
   // Fornecedor: categorias de produtos
@@ -326,13 +285,25 @@ export const onboardingQuestions: Question[] = [
     options: weekDays,
   },
   {
-    id: "horariosRecebimento",
+    id: "horarioInicio",
     stepId: "operacao",
     type: "input",
-    format: "text",
-    prompt: "Em quais horários você recebe mercadorias?",
-    placeholder: "Ex: 08h às 12h e 14h às 17h",
-    reviewLabel: "Horários de recebimento",
+    format: "time",
+    prompt: "A partir de que horário você recebe mercadorias?",
+    helper: "Formato 24h, ex: 08:00.",
+    placeholder: "08:00",
+    reviewLabel: "Recebe a partir de",
+    when: ehRestaurante,
+  },
+  {
+    id: "horarioFim",
+    stepId: "operacao",
+    type: "input",
+    format: "time",
+    prompt: "Até que horário você recebe mercadorias?",
+    helper: "Formato 24h, ex: 17:00.",
+    placeholder: "17:00",
+    reviewLabel: "Recebe até",
     when: ehRestaurante,
   },
   {

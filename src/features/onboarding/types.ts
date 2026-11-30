@@ -9,9 +9,8 @@ export type FieldFormat =
   | "email"
   | "phone"
   | "cnpj"
-  | "cep"
-  | "uf"
-  | "integer";
+  | "integer"
+  | "time";
 
 export interface StepDefinition {
   id: string;

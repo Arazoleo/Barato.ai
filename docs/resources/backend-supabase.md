@@ -40,6 +40,12 @@ SUPABASE_SERVICE_ROLE_KEY=...
 
 Um `.env.example` versionado documenta as chaves sem valores.
 
+## Persistência local (rascunho)
+
+O progresso é salvo em `localStorage` (`barato.onboarding.v1`) para não se perder
+ao recarregar durante o preenchimento. Após a **conclusão bem-sucedida** (gravação
+no banco), o rascunho é apagado, de modo que uma nova visita começa do zero.
+
 ## Mapeamento respostas → tabelas
 
 O estado do onboarding (`Answers`) é convertido no servidor. Decisão de modelagem:

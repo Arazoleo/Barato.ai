@@ -1,14 +1,14 @@
 import type { FieldFormat, InputQuestion } from "@/features/onboarding/types";
+import { isValidEmail, isValidPhone, onlyDigits } from "@/features/onboarding/lib/validators";
 
-const onlyDigits = (value: string) => value.replace(/\D/g, "");
-
+/** Máscara de CNPJ alfanumérico: aceita letras e números (XX.XXX.XXX/XXXX-XX). */
 function maskCnpj(value: string) {
-  const d = onlyDigits(value).slice(0, 14);
+  const d = value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 14);
   return d
-    .replace(/^(\d{2})(\d)/, "$1.$2")
-    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-    .replace(/\.(\d{3})(\d)/, ".$1/$2")
-    .replace(/(\d{4})(\d)/, "$1-$2");
+    .replace(/^(\w{2})(\w)/, "$1.$2")
+    .replace(/^(\w{2})\.(\w{3})(\w)/, "$1.$2.$3")
+    .replace(/\.(\w{3})(\w)/, ".$1/$2")
+    .replace(/(\w{4})(\w)/, "$1-$2");
 }
 
 function maskPhone(value: string) {
@@ -19,32 +19,11 @@ function maskPhone(value: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
-function maskCep(value: string) {
-  const d = onlyDigits(value).slice(0, 8);
-  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+/** Máscara de horário 24h: HH:MM. */
+function maskTime(value: string) {
+  const d = onlyDigits(value).slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
 }
-
-/** Valida os dígitos verificadores do CNPJ (algoritmo da Receita Federal). */
-function isValidCnpj(value: string) {
-  const d = onlyDigits(value);
-  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
-  const checkDigit = (base: string) => {
-    const weights = base.length === 12
-      ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-      : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const sum = base.split("").reduce((acc, n, i) => acc + Number(n) * weights[i], 0);
-    const rest = sum % 11;
-    return rest < 2 ? 0 : 11 - rest;
-  };
-  const first = checkDigit(d.slice(0, 12));
-  const second = checkDigit(d.slice(0, 12) + first);
-  return d.endsWith(`${first}${second}`);
-}
-
-const UFS = new Set([
-  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
-  "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
-]);
 
 interface FormatSpec {
   mask?: (value: string) => string;
@@ -63,31 +42,26 @@ export const fieldFormats: Record<FieldFormat, FormatSpec> = {
     inputType: "email",
     inputMode: "email",
     autoComplete: "email",
-    validate: (v) =>
-      /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : "Informe um e-mail válido.",
+    validate: (v) => (isValidEmail(v) ? null : "Informe um e-mail válido."),
   },
   phone: {
     mask: maskPhone,
     inputType: "tel",
     inputMode: "tel",
     autoComplete: "tel",
-    validate: (v) =>
-      onlyDigits(v).length >= 10 ? null : "Informe o telefone com DDD.",
+    validate: (v) => (isValidPhone(v) ? null : "Informe o telefone com DDD."),
   },
   cnpj: {
     mask: maskCnpj,
-    inputMode: "numeric",
-    validate: (v) => (isValidCnpj(v) ? null : "CNPJ inválido. Confira os números."),
+    inputMode: "text",
+    // Sem validação de formato: a existência é confirmada pela BrasilAPI no back.
+    validate: () => null,
   },
-  cep: {
-    mask: maskCep,
+  time: {
+    mask: maskTime,
     inputMode: "numeric",
-    autoComplete: "postal-code",
-    validate: (v) => (onlyDigits(v).length === 8 ? null : "O CEP deve ter 8 dígitos."),
-  },
-  uf: {
-    mask: (v) => v.replace(/[^a-zA-Z]/g, "").slice(0, 2).toUpperCase(),
-    validate: (v) => (UFS.has(v) ? null : "Informe uma UF válida, como SP ou RJ."),
+    validate: (v) =>
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? null : "Informe um horário válido (HH:MM).",
   },
   integer: {
     mask: (v) => onlyDigits(v).slice(0, 7),

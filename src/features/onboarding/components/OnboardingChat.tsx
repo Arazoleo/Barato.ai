@@ -24,10 +24,10 @@ export function OnboardingChat() {
   }, [flow.cursor]);
 
   const restaurantName = typeof answers.nomeFantasia === "string" ? answers.nomeFantasia : "";
-  // Enquanto o CNPJ é consultado ou aguarda aceite, pausamos a pergunta atual
-  // para o usuário decidir no cartão de confirmação.
-  const cnpjPending =
-    flow.cnpjLookup.status === "loading" || flow.cnpjLookup.status === "ready";
+  // Enquanto o CNPJ é consultado ou aguarda confirmação, pausamos a pergunta atual.
+  // No estado "error", liberamos o campo para o usuário corrigir o CNPJ.
+  const cnpjStatus = flow.cnpjLookup.status;
+  const cnpjPending = cnpjStatus === "loading" || cnpjStatus === "ready";
   const inputQuestion =
     !cnpjPending && currentQuestion?.type === "input" ? currentQuestion : undefined;
   const composerHint = cnpjPending
@@ -74,12 +74,24 @@ export function OnboardingChat() {
           ))}
 
           {cnpjPending && (
-            <AssistantMessage text="Encontrei estes dados a partir do CNPJ. Você aceita ou prefere preencher manualmente?">
+            <AssistantMessage text="Confira os dados encontrados pelo CNPJ. A razão social é fixa; você pode ajustar o endereço antes de confirmar.">
               <CnpjConfirm
-                status={flow.cnpjLookup.status as "loading" | "ready"}
-                data={flow.cnpjLookup.data}
-                onAccept={flow.acceptCnpj}
-                onReject={flow.rejectCnpj}
+                key={flow.cnpjLookup.cnpj}
+                status={cnpjStatus as "loading" | "ready"}
+                fields={flow.cnpjLookup.fields}
+                error={flow.cnpjLookup.error}
+                onConfirm={flow.confirmCnpj}
+              />
+            </AssistantMessage>
+          )}
+
+          {cnpjStatus === "error" && (
+            <AssistantMessage text="Não consegui validar esse CNPJ.">
+              <CnpjConfirm
+                status="error"
+                fields={null}
+                error={flow.cnpjLookup.error}
+                onConfirm={flow.confirmCnpj}
               />
             </AssistantMessage>
           )}

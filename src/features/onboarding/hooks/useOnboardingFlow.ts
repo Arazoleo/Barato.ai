@@ -2,8 +2,7 @@
 
 import { useEffect, useReducer, useState } from "react";
 import { onboardingQuestions } from "@/features/onboarding/config/onboardingFlow";
-import { cnpjDataToAnswers, lookupCnpj } from "@/features/onboarding/lib/cnpjLookup";
-import { validateInput } from "@/features/onboarding/lib/fieldFormats";
+import { fetchCnpj, type CnpjFields } from "@/features/onboarding/lib/fetchCnpj";
 import { getNextCursor, getVisibleQuestions } from "@/features/onboarding/lib/flow";
 import { submitOnboarding } from "@/features/onboarding/lib/submitOnboarding";
 import {
@@ -16,15 +15,17 @@ import {
 
 const STORAGE_KEY = "barato.onboarding.v1";
 
-/** Estado da consulta de CNPJ, usado para exibir o cartão com Aceitar / Rejeitar. */
-export type CnpjStatus = "idle" | "loading" | "ready" | "accepted" | "rejected";
+/** Estado da consulta de CNPJ, usado pelo card de confirmação editável. */
+export type CnpjStatus = "idle" | "loading" | "ready" | "error" | "accepted";
 
 interface CnpjLookupState {
   status: CnpjStatus;
-  /** CNPJ (com máscara) que originou a consulta atual. */
+  /** CNPJ que originou a consulta atual. */
   cnpj: string;
-  /** Dados encontrados, aguardando aceite. */
-  data: Answers | null;
+  /** Dados encontrados (editáveis), quando status = ready. */
+  fields: CnpjFields | null;
+  /** Mensagem de erro quando status = error. */
+  error: string | null;
 }
 
 interface FlowState {
@@ -36,22 +37,27 @@ interface FlowState {
 type FlowAction =
   | { type: "answer"; questionId: string; value: AnswerValue }
   | { type: "cnpjLoading"; cnpj: string }
-  | { type: "cnpjReady"; cnpj: string; data: Answers }
-  | { type: "cnpjAccept" }
-  | { type: "cnpjReject" }
+  | { type: "cnpjReady"; cnpj: string; fields: CnpjFields }
+  | { type: "cnpjError"; cnpj: string; message: string }
+  | { type: "cnpjConfirm"; fields: CnpjFields }
   | { type: "edit"; questionId: string }
   | { type: "back" }
   | { type: "complete" }
   | { type: "restart" }
   | { type: "hydrate"; state: FlowState };
 
-const idleLookup: CnpjLookupState = { status: "idle", cnpj: "", data: null };
+const idleLookup: CnpjLookupState = { status: "idle", cnpj: "", fields: null, error: null };
 
 const initialState: FlowState = {
   answers: {},
   cursor: onboardingQuestions[0].id,
   cnpjLookup: idleLookup,
 };
+
+/** Campos de endereço/razão social que o CNPJ preenche nas respostas. */
+const CNPJ_ANSWER_KEYS: (keyof CnpjFields)[] = [
+  "razaoSocial", "logradouro", "numero", "complemento", "bairro", "municipio", "uf",
+];
 
 /** Remove respostas órfãs de perguntas que deixaram de ser visíveis. */
 function pruneAnswers(merged: Answers): Answers {
@@ -63,27 +69,32 @@ function reducer(state: FlowState, action: FlowAction): FlowState {
     case "answer": {
       const merged = { ...state.answers, [action.questionId]: action.value };
       // Se o CNPJ mudou, invalida qualquer consulta anterior.
-      const cnpjLookup =
-        action.questionId === "cnpj" ? idleLookup : state.cnpjLookup;
+      const cnpjLookup = action.questionId === "cnpj" ? idleLookup : state.cnpjLookup;
       const answers = pruneAnswers(merged);
       return { answers, cursor: getNextCursor(answers), cnpjLookup };
     }
     case "cnpjLoading":
-      return { ...state, cnpjLookup: { status: "loading", cnpj: action.cnpj, data: null } };
+      return {
+        ...state,
+        cnpjLookup: { status: "loading", cnpj: action.cnpj, fields: null, error: null },
+      };
     case "cnpjReady":
-      // Ignora resultado se o CNPJ já tiver mudado.
       if (state.cnpjLookup.cnpj !== action.cnpj) return state;
       return {
         ...state,
-        cnpjLookup: { status: "ready", cnpj: action.cnpj, data: action.data },
+        cnpjLookup: { status: "ready", cnpj: action.cnpj, fields: action.fields, error: null },
       };
-    case "cnpjAccept": {
-      const data = state.cnpjLookup.data;
-      if (!data) return state;
-      // Aplica os dados sem sobrescrever ajustes manuais já feitos.
+    case "cnpjError":
+      if (state.cnpjLookup.cnpj !== action.cnpj) return state;
+      return {
+        ...state,
+        cnpjLookup: { status: "error", cnpj: action.cnpj, fields: null, error: action.message },
+      };
+    case "cnpjConfirm": {
+      // Grava razão social e endereço (possivelmente editados) nas respostas e avança.
       const merged = { ...state.answers };
-      for (const [key, value] of Object.entries(data)) {
-        if (merged[key] === undefined) merged[key] = value;
+      for (const key of CNPJ_ANSWER_KEYS) {
+        merged[key] = action.fields[key];
       }
       const answers = pruneAnswers(merged);
       return {
@@ -92,9 +103,6 @@ function reducer(state: FlowState, action: FlowAction): FlowState {
         cnpjLookup: { ...state.cnpjLookup, status: "accepted" },
       };
     }
-    case "cnpjReject":
-      // Mantém os campos vazios para preenchimento manual.
-      return { ...state, cnpjLookup: { ...state.cnpjLookup, status: "rejected", data: null } };
     case "edit":
       return { ...state, cursor: action.questionId };
     case "back": {
@@ -138,8 +146,10 @@ export function useOnboardingFlow() {
   }, []);
 
   // O estado inicial intocado nunca é salvo, então o primeiro render não sobrescreve o progresso gravado.
+  // Após a conclusão (cursor DONE), não reescrevemos o rascunho: ele é descartado em complete().
   useEffect(() => {
-    if (state !== initialState) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (state === initialState || state.cursor === DONE_CURSOR) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
   const visibleQuestions = getVisibleQuestions(state.answers);
@@ -161,21 +171,23 @@ export function useOnboardingFlow() {
     canGoBack: cursorIndex > 0 && state.cursor !== DONE_CURSOR,
     answer: (questionId: string, value: AnswerValue) => {
       dispatch({ type: "answer", questionId, value });
-      // Ao informar um CNPJ válido, busca razão social e endereço para o usuário aceitar.
-      if (questionId === "cnpj" && typeof value === "string") {
-        const cnpjQuestion = onboardingQuestions.find((q) => q.id === "cnpj");
-        if (cnpjQuestion?.type === "input" && validateInput(cnpjQuestion, value) === null) {
-          dispatch({ type: "cnpjLoading", cnpj: value });
-          lookupCnpj(value)
-            .then((data) =>
-              dispatch({ type: "cnpjReady", cnpj: value, data: cnpjDataToAnswers(data) }),
-            )
-            .catch(() => {});
-        }
+      // Ao informar o CNPJ, consulta o back (que valida existência e situação ATIVA).
+      if (questionId === "cnpj" && typeof value === "string" && value.trim() !== "") {
+        dispatch({ type: "cnpjLoading", cnpj: value });
+        fetchCnpj(value)
+          .then((res) => {
+            if (res.ok) {
+              dispatch({ type: "cnpjReady", cnpj: value, fields: res.fields });
+            } else {
+              dispatch({ type: "cnpjError", cnpj: value, message: res.message });
+            }
+          })
+          .catch(() => {
+            dispatch({ type: "cnpjError", cnpj: value, message: "Falha ao consultar o CNPJ." });
+          });
       }
     },
-    acceptCnpj: () => dispatch({ type: "cnpjAccept" }),
-    rejectCnpj: () => dispatch({ type: "cnpjReject" }),
+    confirmCnpj: (fields: CnpjFields) => dispatch({ type: "cnpjConfirm", fields }),
     edit: (questionId: string) => dispatch({ type: "edit", questionId }),
     back: () => dispatch({ type: "back" }),
     submitStatus,
@@ -186,6 +198,8 @@ export function useOnboardingFlow() {
       setSubmitError(null);
       try {
         await submitOnboarding(state.answers);
+        // Cadastro concluído: descarta o rascunho para a próxima visita começar do zero.
+        localStorage.removeItem(STORAGE_KEY);
         dispatch({ type: "complete" });
         setSubmitStatus("idle");
       } catch (err) {

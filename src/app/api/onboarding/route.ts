@@ -1,17 +1,24 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import {
-  resolveKind,
-  toAddressRows,
-  toRestaurantRow,
-  toSupplierRow,
-  type RestaurantRow,
-  type SupplierRow,
-} from "@/features/onboarding/lib/mapToDb";
+import { lookupCnpj } from "@/lib/cnpj/service";
+import { onboardingSchema } from "@/features/onboarding/lib/onboardingSchema";
+import { toRestaurantRow, toSupplierRow } from "@/features/onboarding/lib/mapToDb";
 import type { Answers } from "@/features/onboarding/types";
 
 interface Payload {
   answers?: Answers;
+}
+
+/** Converte os erros do Zod em um mapa campo → mensagem. */
+function fieldErrors(issues: { path: PropertyKey[]; message: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = issue.path.map(String).join(".") || "_";
+    if (!out[key]) {
+      out[key] = issue.message;
+    }
+  }
+  return out;
 }
 
 export async function POST(request: Request) {
@@ -22,50 +29,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
   }
 
-  const answers = body.answers;
-  if (!answers || typeof answers !== "object") {
-    return NextResponse.json({ error: "Respostas ausentes." }, { status: 400 });
+  // 1. Validação campo a campo (Zod).
+  const parsed = onboardingSchema.safeParse(body.answers);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Dados inválidos.", errors: fieldErrors(parsed.error.issues) },
+      { status: 400 },
+    );
+  }
+  const data = parsed.data;
+
+  // 2. Revalida o CNPJ na BrasilAPI (não confia no cliente): precisa existir e estar ATIVA.
+  const cnpjResult = await lookupCnpj(data.cnpj);
+  if (!cnpjResult.ok) {
+    return NextResponse.json(
+      { error: cnpjResult.message, errors: { cnpj: cnpjResult.message } },
+      { status: cnpjResult.reason === "api" ? 502 : 422 },
+    );
   }
 
-  const kind = resolveKind(answers);
-  if (!kind) {
-    return NextResponse.json({ error: "Tipo de conta inválido." }, { status: 400 });
-  }
-
+  // 3. Grava na tabela correspondente.
   const supabase = getSupabaseServer();
-  const row = kind === "fornecedor" ? toSupplierRow(answers) : toRestaurantRow(answers);
-
-  // Validação mínima dos campos obrigatórios (NOT NULL no schema).
-  if (!row.nome || !row.cnpj || !row.responsavel || !row.telefone || !row.email) {
-    return NextResponse.json({ error: "Campos obrigatórios ausentes." }, { status: 400 });
-  }
+  const answers = body.answers as Answers;
 
   const { data: inserted, error } =
-    kind === "fornecedor"
-      ? await supabase.from("suppliers").insert(row as SupplierRow).select("id").single()
-      : await supabase.from("restaurants").insert(row as RestaurantRow).select("id").single();
+    data.tipoConta === "fornecedor"
+      ? await supabase.from("suppliers").insert(toSupplierRow(answers)).select("id").single()
+      : await supabase.from("restaurants").insert(toRestaurantRow(answers)).select("id").single();
 
   if (error || !inserted) {
-    return NextResponse.json(
-      { error: "Falha ao gravar o cadastro." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Falha ao gravar o cadastro." }, { status: 500 });
   }
 
   const ownerId = (inserted as { id: string }).id;
-  const addresses = toAddressRows(answers);
-  if (addresses.length > 0) {
-    const ownerType = kind === "fornecedor" ? "supplier" : "restaurant";
-    const { error: addrError } = await supabase.from("addresses").insert(
-      addresses.map((a) => ({ ...a, owner_type: ownerType, owner_id: ownerId })),
-    );
-    if (addrError) {
-      return NextResponse.json(
-        { error: "Cadastro gravado, mas falhou ao salvar os endereços." },
-        { status: 500 },
-      );
-    }
-  }
-
-  return NextResponse.json({ id: ownerId, tipo: kind }, { status: 201 });
+  return NextResponse.json({ id: ownerId, tipo: data.tipoConta }, { status: 201 });
 }
