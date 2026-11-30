@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { onboardingQuestions } from "@/features/onboarding/config/onboardingFlow";
 import { cnpjDataToAnswers, lookupCnpj } from "@/features/onboarding/lib/cnpjLookup";
 import { validateInput } from "@/features/onboarding/lib/fieldFormats";
 import { getNextCursor, getVisibleQuestions } from "@/features/onboarding/lib/flow";
+import { submitOnboarding } from "@/features/onboarding/lib/submitOnboarding";
 import {
   DONE_CURSOR,
   REVIEW_CURSOR,
@@ -113,8 +114,12 @@ function reducer(state: FlowState, action: FlowAction): FlowState {
   }
 }
 
+export type SubmitStatus = "idle" | "submitting" | "error";
+
 export function useOnboardingFlow() {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Restaura o progresso após a montagem (localStorage não existe durante o SSR).
   useEffect(() => {
@@ -173,9 +178,25 @@ export function useOnboardingFlow() {
     rejectCnpj: () => dispatch({ type: "cnpjReject" }),
     edit: (questionId: string) => dispatch({ type: "edit", questionId }),
     back: () => dispatch({ type: "back" }),
-    complete: () => dispatch({ type: "complete" }),
+    submitStatus,
+    submitError,
+    // Grava no banco via API e só então marca o fluxo como concluído.
+    complete: async () => {
+      setSubmitStatus("submitting");
+      setSubmitError(null);
+      try {
+        await submitOnboarding(state.answers);
+        dispatch({ type: "complete" });
+        setSubmitStatus("idle");
+      } catch (err) {
+        setSubmitStatus("error");
+        setSubmitError(err instanceof Error ? err.message : "Falha ao concluir o cadastro.");
+      }
+    },
     restart: () => {
       localStorage.removeItem(STORAGE_KEY);
+      setSubmitStatus("idle");
+      setSubmitError(null);
       dispatch({ type: "restart" });
     },
   };

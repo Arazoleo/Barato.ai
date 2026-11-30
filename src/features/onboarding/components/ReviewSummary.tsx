@@ -1,4 +1,4 @@
-import { CheckCircle2, Pencil } from "lucide-react";
+import { CheckCircle2, Loader2, Pencil } from "lucide-react";
 import { onboardingSteps } from "@/features/onboarding/config/onboardingFlow";
 import { formatAnswer } from "@/features/onboarding/lib/flow";
 import type { Answers, Question } from "@/features/onboarding/types";
@@ -9,9 +9,18 @@ interface ReviewSummaryProps {
   answers: Answers;
   onEdit: (questionId: string) => void;
   onConfirm: () => void;
+  submitting?: boolean;
+  error?: string | null;
 }
 
-export function ReviewSummary({ questions, answers, onEdit, onConfirm }: ReviewSummaryProps) {
+export function ReviewSummary({
+  questions,
+  answers,
+  onEdit,
+  onConfirm,
+  submitting = false,
+  error = null,
+}: ReviewSummaryProps) {
   const groups = onboardingSteps
     .map((step) => ({ step, items: questions.filter((q) => q.stepId === step.id) }))
     .filter((group) => group.items.length > 0);
@@ -43,9 +52,18 @@ export function ReviewSummary({ questions, answers, onEdit, onConfirm }: ReviewS
           </dl>
         </section>
       ))}
-      <Button onClick={onConfirm} className="w-full sm:w-auto">
-        <CheckCircle2 className="size-4" aria-hidden />
-        Confirmar credenciamento
+      {error && (
+        <p role="alert" className="text-sm font-medium text-red-600">
+          {error}
+        </p>
+      )}
+      <Button onClick={onConfirm} disabled={submitting} className="w-full sm:w-auto">
+        {submitting ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+        ) : (
+          <CheckCircle2 className="size-4" aria-hidden />
+        )}
+        {submitting ? "Enviando..." : "Confirmar credenciamento"}
       </Button>
     </div>
   );

@@ -109,6 +109,8 @@ export function OnboardingChat() {
                 answers={answers}
                 onEdit={flow.edit}
                 onConfirm={flow.complete}
+                submitting={flow.submitStatus === "submitting"}
+                error={flow.submitError}
               />
             </AssistantMessage>
           )}

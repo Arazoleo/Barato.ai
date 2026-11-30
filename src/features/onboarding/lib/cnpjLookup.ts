@@ -52,20 +52,12 @@ export async function lookupCnpj(cnpj: string): Promise<CnpjData> {
   }
 }
 
-/** Monta um endereço legível a partir das partes retornadas. */
-function formatEndereco(d: CnpjData): string {
-  const linha1 = [d.logradouro, d.numero].filter(Boolean).join(", ");
-  const cidadeUf = [d.cidade, d.uf].filter(Boolean).join(" - ");
-  const partes = [linha1, d.bairro, cidadeUf, d.cep].filter(Boolean);
-  return partes.join(" - ");
-}
-
 /** Converte os dados do CNPJ em respostas do formulário, ignorando campos vazios. */
 export function cnpjDataToAnswers(data: CnpjData): Answers {
-  const endereco = formatEndereco(data);
   const entries: [string, string][] = [
     ["razaoSocial", data.razaoSocial],
-    ["endereco", endereco],
+    ["cep", data.cep],
+    ["numero", data.numero],
   ];
   return Object.fromEntries(entries.filter(([, v]) => v !== ""));
 }

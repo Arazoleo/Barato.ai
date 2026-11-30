@@ -21,7 +21,8 @@ export function CnpjConfirm({ status, data, onAccept, onReject }: CnpjConfirmPro
   }
 
   const razaoSocial = typeof data?.razaoSocial === "string" ? data.razaoSocial : "";
-  const endereco = typeof data?.endereco === "string" ? data.endereco : "";
+  const cep = typeof data?.cep === "string" ? data.cep : "";
+  const numero = typeof data?.numero === "string" ? data.numero : "";
 
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -34,8 +35,12 @@ export function CnpjConfirm({ status, data, onAccept, onReject }: CnpjConfirmPro
           <dd className="font-medium text-navy-900">{razaoSocial || "—"}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Endereço</dt>
-          <dd className="font-medium text-navy-900">{endereco || "—"}</dd>
+          <dt className="text-xs text-slate-500">CEP</dt>
+          <dd className="font-medium text-navy-900">{cep || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-500">Número</dt>
+          <dd className="font-medium text-navy-900">{numero || "—"}</dd>
         </div>
       </dl>
       <div className="flex flex-wrap gap-2 pt-1">
