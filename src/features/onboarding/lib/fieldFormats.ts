@@ -19,16 +19,10 @@ function maskPhone(value: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
-/** Máscara de horário 24h: HH:MM. */
-function maskTime(value: string) {
-  const d = onlyDigits(value).slice(0, 4);
-  return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
-}
-
 interface FormatSpec {
   mask?: (value: string) => string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
-  inputType?: "text" | "email" | "tel";
+  inputType?: "text" | "email" | "tel" | "time";
   autoComplete?: string;
   /** Retorna uma mensagem de erro, ou null se o valor for válido. */
   validate: (value: string, question: InputQuestion) => string | null;
@@ -37,6 +31,10 @@ interface FormatSpec {
 export const fieldFormats: Record<FieldFormat, FormatSpec> = {
   text: {
     validate: (v) => (v.trim().length < 2 ? "Digite pelo menos 2 caracteres." : null),
+  },
+  // Só exige não estar vazio (o obrigatório é tratado em validateInput).
+  textoCurto: {
+    validate: () => null,
   },
   email: {
     inputType: "email",
@@ -58,8 +56,8 @@ export const fieldFormats: Record<FieldFormat, FormatSpec> = {
     validate: () => null,
   },
   time: {
-    mask: maskTime,
-    inputMode: "numeric",
+    // Input nativo de hora: o navegador exibe o relógio e retorna HH:MM.
+    inputType: "time",
     validate: (v) =>
       /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? null : "Informe um horário válido (HH:MM).",
   },

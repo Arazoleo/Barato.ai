@@ -84,7 +84,7 @@ export const onboardingQuestions: Question[] = [
     id: "nomeFantasia",
     stepId: "empresa",
     type: "input",
-    format: "text",
+    format: "textoCurto",
     prompt: (a) =>
       ehFornecedor(a)
         ? "Perfeito! Qual é o nome da empresa (fornecedor)?"
@@ -102,17 +102,8 @@ export const onboardingQuestions: Question[] = [
     placeholder: "00.000.000/0000-00",
     reviewLabel: "CNPJ",
   },
-  {
-    id: "razaoSocial",
-    stepId: "empresa",
-    type: "input",
-    format: "text",
-    prompt: "Qual é a razão social da empresa?",
-    placeholder: "Razão social da empresa",
-    reviewLabel: "Razão social",
-  },
-  // Endereço (logradouro, número, complemento, bairro, município, UF) vem da BrasilAPI
-  // pelo CNPJ e é confirmado/editado no card de confirmação, não como perguntas do chat.
+  // Razão social e endereço (logradouro, número, complemento, bairro, município, UF)
+  // vêm da BrasilAPI pelo CNPJ e são confirmados/editados no card, não como perguntas do chat.
   {
     id: "nomeResponsavel",
     stepId: "empresa",
@@ -290,8 +281,7 @@ export const onboardingQuestions: Question[] = [
     type: "input",
     format: "time",
     prompt: "A partir de que horário você recebe mercadorias?",
-    helper: "Formato 24h, ex: 08:00.",
-    placeholder: "08:00",
+    helper: "Selecione o horário.",
     reviewLabel: "Recebe a partir de",
     when: ehRestaurante,
   },
@@ -301,8 +291,7 @@ export const onboardingQuestions: Question[] = [
     type: "input",
     format: "time",
     prompt: "Até que horário você recebe mercadorias?",
-    helper: "Formato 24h, ex: 17:00.",
-    placeholder: "17:00",
+    helper: "Selecione o horário.",
     reviewLabel: "Recebe até",
     when: ehRestaurante,
   },
@@ -319,7 +308,7 @@ export const onboardingQuestions: Question[] = [
     id: "restricaoCaminhoesDetalhe",
     stepId: "operacao",
     type: "input",
-    format: "text",
+    format: "textoCurto",
     prompt: "Qual é a restrição de acesso para caminhões?",
     placeholder: "Ex: Rua estreita, só caminhão pequeno até 14h",
     reviewLabel: "Detalhe da restrição",

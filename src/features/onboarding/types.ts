@@ -6,6 +6,7 @@ export type Answers = Record<string, AnswerValue | undefined>;
 
 export type FieldFormat =
   | "text"
+  | "textoCurto"
   | "email"
   | "phone"
   | "cnpj"

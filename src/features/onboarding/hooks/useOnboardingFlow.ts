@@ -59,9 +59,19 @@ const CNPJ_ANSWER_KEYS: (keyof CnpjFields)[] = [
   "razaoSocial", "logradouro", "numero", "complemento", "bairro", "municipio", "uf",
 ];
 
-/** Remove respostas órfãs de perguntas que deixaram de ser visíveis. */
+/**
+ * Remove respostas órfãs de perguntas que deixaram de ser visíveis.
+ * Preserva os campos vindos do CNPJ (razão social e endereço), que não são
+ * perguntas do chat mas precisam seguir nas respostas até o envio.
+ */
 function pruneAnswers(merged: Answers): Answers {
-  return Object.fromEntries(getVisibleQuestions(merged).map((q) => [q.id, merged[q.id]]));
+  const kept = Object.fromEntries(getVisibleQuestions(merged).map((q) => [q.id, merged[q.id]]));
+  for (const key of CNPJ_ANSWER_KEYS) {
+    if (merged[key] !== undefined) {
+      kept[key] = merged[key];
+    }
+  }
+  return kept;
 }
 
 function reducer(state: FlowState, action: FlowAction): FlowState {
@@ -74,8 +84,10 @@ function reducer(state: FlowState, action: FlowAction): FlowState {
       return { answers, cursor: getNextCursor(answers), cnpjLookup };
     }
     case "cnpjLoading":
+      // Volta o cursor para o CNPJ enquanto consulta, para o campo não avançar.
       return {
         ...state,
+        cursor: "cnpj",
         cnpjLookup: { status: "loading", cnpj: action.cnpj, fields: null, error: null },
       };
     case "cnpjReady":
@@ -86,8 +98,10 @@ function reducer(state: FlowState, action: FlowAction): FlowState {
       };
     case "cnpjError":
       if (state.cnpjLookup.cnpj !== action.cnpj) return state;
+      // Mantém o cursor no CNPJ para o usuário corrigir e reenviar.
       return {
         ...state,
+        cursor: "cnpj",
         cnpjLookup: { status: "error", cnpj: action.cnpj, fields: null, error: action.message },
       };
     case "cnpjConfirm": {

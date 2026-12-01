@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { PartyPopper, RotateCcw } from "lucide-react";
+import { PartyPopper, RotateCcw, XCircle } from "lucide-react";
 import { onboardingSteps } from "@/features/onboarding/config/onboardingFlow";
 import { useOnboardingFlow } from "@/features/onboarding/hooks/useOnboardingFlow";
 import { formatAnswer, getCurrentStepId, resolvePrompt } from "@/features/onboarding/lib/flow";
@@ -28,9 +28,13 @@ export function OnboardingChat() {
   // No estado "error", liberamos o campo para o usuário corrigir o CNPJ.
   const cnpjStatus = flow.cnpjLookup.status;
   const cnpjPending = cnpjStatus === "loading" || cnpjStatus === "ready";
+  // No erro, não reabrimos o campo: o usuário recomeça pelo botão "Cadastrar um novo".
+  const cnpjBlocking = cnpjPending || cnpjStatus === "error";
   const inputQuestion =
-    !cnpjPending && currentQuestion?.type === "input" ? currentQuestion : undefined;
-  const composerHint = cnpjPending
+    !cnpjBlocking && currentQuestion?.type === "input" ? currentQuestion : undefined;
+  const composerHint = cnpjStatus === "error"
+    ? "Use o botão para cadastrar um novo"
+    : cnpjPending
     ? "Confirme os dados do CNPJ acima"
     : flow.isReviewing
     ? "Revise suas respostas acima"
@@ -41,12 +45,26 @@ export function OnboardingChat() {
   return (
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col gap-3 sm:gap-4">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-        <header className="shrink-0 space-y-5 pb-5">
+        <header className="relative shrink-0 space-y-5 pb-5">
+          {!flow.isDone && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Cancelar o cadastro e apagar tudo que foi preenchido?")) {
+                  flow.restart();
+                }
+              }}
+              className="absolute top-0 right-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-600"
+            >
+              <XCircle className="size-4" aria-hidden />
+              Cancelar cadastro
+            </button>
+          )}
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
               Bem-vindo(a) ao <span className="text-accent-500">Grupo Barato.ai</span>!
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            <p className="mt-2 max-w-2xl pr-28 text-sm text-slate-600">
               Vamos credenciar seu negócio em alguns passos. Assim, você automatiza suas cotações
               e encontra as melhores ofertas.
             </p>
@@ -81,6 +99,7 @@ export function OnboardingChat() {
                 fields={flow.cnpjLookup.fields}
                 error={flow.cnpjLookup.error}
                 onConfirm={flow.confirmCnpj}
+                onRestart={flow.restart}
               />
             </AssistantMessage>
           )}
@@ -92,11 +111,12 @@ export function OnboardingChat() {
                 fields={null}
                 error={flow.cnpjLookup.error}
                 onConfirm={flow.confirmCnpj}
+                onRestart={flow.restart}
               />
             </AssistantMessage>
           )}
 
-          {!cnpjPending && currentQuestion && (
+          {!cnpjBlocking && currentQuestion && (
             <AssistantMessage
               key={currentQuestion.id}
               text={resolvePrompt(currentQuestion, answers)}

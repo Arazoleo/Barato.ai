@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { AlertCircle, Check, Loader2, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { CnpjFields } from "@/features/onboarding/lib/fetchCnpj";
+import { isValidNumero, isValidUf } from "@/features/onboarding/lib/validators";
 
 interface CnpjConfirmProps {
   status: "loading" | "ready" | "error";
   fields: CnpjFields | null;
   error: string | null;
   onConfirm: (fields: CnpjFields) => void;
+  onRestart: () => void;
 }
 
 /** Rótulos e se o campo é obrigatório (todos, exceto complemento). */
@@ -24,7 +26,7 @@ const addressFields: { key: keyof CnpjFields; label: string; required: boolean }
  * Card do CNPJ. A situação cadastral é validada no back antes de chegar aqui.
  * Razão social é somente leitura; o endereço é editável e revalidado ao confirmar.
  */
-export function CnpjConfirm({ status, fields, error, onConfirm }: CnpjConfirmProps) {
+export function CnpjConfirm({ status, fields, error, onConfirm, onRestart }: CnpjConfirmProps) {
   const [form, setForm] = useState<CnpjFields | null>(fields);
   const [errors, setErrors] = useState<Partial<Record<keyof CnpjFields, string>>>({});
 
@@ -39,9 +41,15 @@ export function CnpjConfirm({ status, fields, error, onConfirm }: CnpjConfirmPro
 
   if (status === "error") {
     return (
-      <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>{error ?? "Não foi possível validar o CNPJ."} Corrija o CNPJ e envie novamente.</span>
+      <div className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+        <div className="flex items-start gap-2 text-sm text-red-700">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{error ?? "Não foi possível validar o CNPJ."}</span>
+        </div>
+        <Button variant="primary" onClick={onRestart}>
+          <RotateCcw className="size-4" aria-hidden />
+          Cadastrar um novo
+        </Button>
       </div>
     );
   }
@@ -63,6 +71,13 @@ export function CnpjConfirm({ status, fields, error, onConfirm }: CnpjConfirmPro
       if (f.required && current[f.key].trim() === "") {
         next[f.key] = "Campo obrigatório.";
       }
+    }
+    // Validações específicas além de "não vazio".
+    if (!next.numero && current.numero.trim() !== "" && !isValidNumero(current.numero)) {
+      next.numero = 'Informe o número (ou "S/N").';
+    }
+    if (!next.uf && current.uf.trim() !== "" && !isValidUf(current.uf)) {
+      next.uf = "UF inválida (ex: SP, RJ).";
     }
     if (Object.keys(next).length > 0) {
       setErrors(next);

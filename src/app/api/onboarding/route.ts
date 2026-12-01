@@ -49,7 +49,17 @@ export async function POST(request: Request) {
   }
 
   // 3. Grava na tabela correspondente.
-  const supabase = getSupabaseServer();
+  let supabase;
+  try {
+    supabase = getSupabaseServer();
+  } catch (err) {
+    console.error("[onboarding] Supabase não configurado:", err);
+    return NextResponse.json(
+      { error: "Serviço de dados indisponível. Verifique a configuração do servidor." },
+      { status: 500 },
+    );
+  }
+
   const answers = body.answers as Answers;
 
   const { data: inserted, error } =
@@ -58,6 +68,14 @@ export async function POST(request: Request) {
       : await supabase.from("restaurants").insert(toRestaurantRow(answers)).select("id").single();
 
   if (error || !inserted) {
+    // Loga o erro real do Supabase no terminal do servidor para diagnóstico.
+    console.error("[onboarding] falha ao inserir no Supabase:", {
+      tabela: data.tipoConta === "fornecedor" ? "suppliers" : "restaurants",
+      code: error?.code,
+      message: error?.message,
+      details: error?.details,
+      hint: error?.hint,
+    });
     return NextResponse.json({ error: "Falha ao gravar o cadastro." }, { status: 500 });
   }
 

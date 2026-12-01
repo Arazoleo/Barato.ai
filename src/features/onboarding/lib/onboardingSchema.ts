@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { isValidEmail, isValidPhone } from "@/features/onboarding/lib/validators";
+import {
+  isValidEmail,
+  isValidNumero,
+  isValidPhone,
+  isValidUf,
+} from "@/features/onboarding/lib/validators";
 
 /**
  * Schema de validação do onboarding, no servidor (fonte da verdade).
@@ -45,19 +50,22 @@ const canal = z.enum(["whatsapp", "email"]);
 // ───────────────────────── Endereço (vindo do CNPJ, editável) ─────────────────────────
 const endereco = {
   logradouro: texto,
-  numero: textoCurto,
+  numero: z
+    .string({ error: "Informe o número." })
+    .trim()
+    .refine(isValidNumero, 'Informe o número (ou "S/N").'),
   complemento: z.string().trim().optional(), // único opcional
   bairro: texto,
   municipio: texto,
   uf: z
     .string({ error: "Informe a UF." })
     .trim()
-    .length(2, "UF deve ter 2 letras."),
+    .refine(isValidUf, "UF inválida (ex: SP, RJ)."),
 };
 
 // ───────────────────────── Campos comuns ─────────────────────────
 const comuns = {
-  nomeFantasia: texto,
+  nomeFantasia: textoCurto, // só não pode estar vazio
   cnpj,
   razaoSocial: texto,
   ...endereco,

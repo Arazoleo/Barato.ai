@@ -82,3 +82,12 @@ create table restaurants (
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
 );
+
+-- ───────────────────────── Permissões ─────────────────────────
+-- O acesso é feito apenas pelo back com a chave secreta (papel service_role).
+-- RLS desligado e GRANT explícito ao service_role, que precisa do privilégio.
+alter table suppliers   disable row level security;
+alter table restaurants disable row level security;
+
+grant select, insert, update, delete on suppliers   to service_role;
+grant select, insert, update, delete on restaurants to service_role;
