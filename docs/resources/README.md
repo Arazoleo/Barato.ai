@@ -21,6 +21,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | :--- | :--- |
 | `homescreen.md` | Tela inicial |
 | `backend-supabase.md` | Persistência do onboarding no Supabase (API + banco) |
+| `qualidade-testes.md` | Testes automatizados e CI |
 | `tech-debt.md` | Candidatos a remoção / refatoração (regra 9 do SOP) |
 
 ## Validação
