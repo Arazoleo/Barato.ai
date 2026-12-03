@@ -5,5 +5,5 @@ next-env.d.ts
 *.tsbuildinfo
 .env
 .env*.local
-.DS_Store
 .env.evolution
+.DS_Store
