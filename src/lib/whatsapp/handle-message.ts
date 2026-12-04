@@ -24,6 +24,13 @@ export type EvolutionMessageData = {
   };
 };
 
+/** No máximo um dos vínculos é preenchido: a mensagem tem um único remetente. */
+type Sender = { supplier_id: string | null; restaurant_id: string | null };
+
+const NO_SENDER: Sender = { supplier_id: null, restaurant_id: null };
+
+const PHONE_JID_SUFFIX = "@s.whatsapp.net";
+
 const TYPE_LABELS: Record<string, string> = {
   conversation: "texto",
   extendedTextMessage: "texto",
@@ -51,9 +58,32 @@ function extensionFromMime(mimetype: string) {
   return mimetype.split(";")[0].split("/")[1] ?? "bin";
 }
 
+/** Um @lid não é telefone, então vale o primeiro JID de telefone que o payload trouxer. */
+function senderPhoneJid(key: EvolutionMessageData["key"]) {
+  const candidates = [key.remoteJid, key.remoteJidAlt, key.senderPn];
+  return candidates.find((jid) => jid?.endsWith(PHONE_JID_SUFFIX)) ?? null;
+}
+
+/**
+ * Sem telefone, sem cadastro ou com mais de um cadastro, a mensagem fica sem vínculo.
+ * Uma falha na busca também não impede a gravação, para a mensagem não se perder.
+ */
+async function findSender(phoneJid: string | null): Promise<Sender> {
+  if (!phoneJid) {
+    return NO_SENDER;
+  }
+  const { data, error } = await supabaseAdmin.rpc("find_whatsapp_sender", { phone: phoneJid });
+  if (error) {
+    console.error("[whatsapp] falha ao buscar o remetente", error);
+    return NO_SENDER;
+  }
+  return (data as Sender[] | null)?.[0] ?? NO_SENDER;
+}
+
 export async function handleMessage(data: EvolutionMessageData) {
   const { key } = data;
   const { text, media } = extractContent(data.message);
+  const sender = await findSender(senderPhoneJid(key));
 
   // A Evolution pode reenviar o mesmo evento; o message_id único garante que cada mensagem é processada uma vez.
   const { data: inserted, error } = await supabaseAdmin
@@ -68,13 +98,19 @@ export async function handleMessage(data: EvolutionMessageData) {
         type: data.messageType,
         text_content: text,
         media_mime_type: media?.mimetype ?? null,
+        supplier_id: sender.supplier_id,
+        restaurant_id: sender.restaurant_id,
         payload: data,
       },
       { onConflict: "message_id", ignoreDuplicates: true },
     )
     .select("id");
-  if (error) throw error;
-  if (!inserted?.length) return;
+  if (error) {
+    throw error;
+  }
+  if (!inserted?.length) {
+    return;
+  }
 
   if (media) {
     const { buffer, mimetype } = await getMediaBase64(key.id);
@@ -83,13 +119,17 @@ export async function handleMessage(data: EvolutionMessageData) {
     const upload = await supabaseAdmin.storage
       .from("whatsapp-media")
       .upload(path, buffer, { contentType: mimetype, upsert: true });
-    if (upload.error) throw upload.error;
+    if (upload.error) {
+      throw upload.error;
+    }
 
     const update = await supabaseAdmin
       .from("whatsapp_messages")
       .update({ media_path: path, media_mime_type: mimetype })
       .eq("id", inserted[0].id);
-    if (update.error) throw update.error;
+    if (update.error) {
+      throw update.error;
+    }
   }
 
   // Resposta provisória só para validar o fluxo ponta a ponta; o agente de cotações substitui isto.
