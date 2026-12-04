@@ -2,7 +2,7 @@ import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { getMediaBase64, sendText } from "@/lib/whatsapp/evolution";
 
-type MediaContent = { mimetype?: string; caption?: string; fileName?: string };
+type MediaContent = { mimetype?: string; caption?: string };
 
 export type EvolutionMessageData = {
   key: {

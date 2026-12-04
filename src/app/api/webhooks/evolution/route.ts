@@ -6,7 +6,6 @@ export const runtime = "nodejs";
 
 type EvolutionWebhookBody = {
   event?: string;
-  instance?: string;
   data?: EvolutionMessageData;
 };
 
