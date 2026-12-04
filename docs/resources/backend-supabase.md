@@ -5,132 +5,155 @@
 | RN | Ana Beatriz Ribeiro Garcia |
 | RT | Ana Beatriz Ribeiro Garcia |
 | Repositórios afetados | `Barato.ai` (front + API) |
-| Branch | `main` |
+| Branch | `feat/integracao-banco-dados` |
 | sql_path | `supabase/migrations/0001_init.sql` |
-| Status | rascunho |
+| Status | implementado |
 
 ## Objetivo
 
 Persistir as respostas do onboarding conversacional no Supabase. Ao concluir o
 credenciamento, os dados de um **fornecedor** ou de um **restaurante** são gravados
-no banco, junto dos endereços de filiais/unidades.
+no banco (um registro por CNPJ).
 
 ## Arquitetura (opção B — via back-end)
 
-O browser nunca fala direto com o Supabase. O fluxo é:
+O browser nunca fala direto com o Supabase. Dois endpoints no servidor:
 
 ```
 Front (OnboardingChat)
-  → POST /api/onboarding            (Route Handler do Next.js, lado servidor)
-    → Supabase (service_role key)   (insert em suppliers | restaurants + addresses)
+  → GET  /api/cnpj/{cnpj}     consulta a BrasilAPI (existência + situação + endereço)
+  → POST /api/onboarding      valida (Zod), revalida o CNPJ e grava no Supabase
+    → Supabase (service_role) insert em suppliers | restaurants
 ```
 
-- A `SUPABASE_SERVICE_ROLE_KEY` existe **apenas no servidor** (nunca no bundle do cliente).
-- Sem autenticação de usuário nesta fase: o cadastro é anônimo. Não há RLS, pois as
-  tabelas não são expostas ao browser — o único ponto de escrita é a Route Handler.
+- A `SUPABASE_SERVICE_ROLE_KEY` existe **apenas no servidor** (nunca no bundle do cliente);
+  `src/lib/supabase/server.ts` usa `import "server-only"`.
+- Sem autenticação de usuário nesta fase: o cadastro é anônimo. RLS fica desligado e o
+  `service_role` recebe GRANT explícito; o único ponto de escrita é a Route Handler.
 
 ## Variáveis de ambiente
 
-Arquivo `.env.local` (já coberto por `.gitignore` via `.env*.local`):
+Arquivo `.env.local` (coberto por `.gitignore` via `.env*.local`):
 
 ```
-SUPABASE_URL=...
-SUPABASE_SERVICE_ROLE_KEY=...
+SUPABASE_URL=https://SEU-PROJETO.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   # chave SECRETA (não a publishable/anon)
 ```
 
 Um `.env.example` versionado documenta as chaves sem valores.
 
+## Validação de CNPJ (BrasilAPI)
+
+O CNPJ não é validado por formato no nosso lado — a BrasilAPI é a fonte da verdade.
+
+- `GET /api/cnpj/{cnpj}` (`src/lib/cnpj/service.ts`) consulta `brasilapi.com.br/api/cnpj/v1/{cnpj}`
+  (envia `User-Agent`, sem o qual a API recusa chamadas do servidor).
+- Exige **situação cadastral = ATIVA**; caso contrário, bloqueia.
+- Retorna razão social e endereço em partes separadas: `logradouro`, `numero`,
+  `complemento`, `bairro`, `municipio`, `uf` (sem CEP).
+- Respostas do endpoint: `200 { data }`, `404 inexistente`, `422 inativa`, `502 falha de API`.
+
+No front, o card `CnpjConfirm` mostra a razão social (somente leitura) e o endereço
+**editável**; ao confirmar, revalida número (dígitos ou "S/N") e UF (lista das 27 UFs).
+Se a consulta falhar, o campo é bloqueado e o usuário recomeça pelo botão "Cadastrar um novo".
+
+No `POST /api/onboarding`, o CNPJ é **revalidado** na BrasilAPI (não confia no cliente).
+
 ## Persistência local (rascunho)
 
-O progresso é salvo em `localStorage` (`barato.onboarding.v1`) para não se perder
-ao recarregar durante o preenchimento. Após a **conclusão bem-sucedida** (gravação
-no banco), o rascunho é apagado, de modo que uma nova visita começa do zero.
+O progresso é salvo em `localStorage` (`barato.onboarding.v1`) para não se perder ao
+recarregar durante o preenchimento. Após a conclusão bem-sucedida, o rascunho é apagado.
 
 ## Mapeamento respostas → tabelas
 
-O estado do onboarding (`Answers`) é convertido no servidor. Decisão de modelagem:
-o endereço principal passa a ser coletado como **`cep` + `numero`** no front, para
-bater com o schema (antes era um campo `endereco` único).
+O estado do onboarding (`Answers`) é convertido no servidor por
+`src/features/onboarding/lib/mapToDb.ts`. Razão social e endereço vêm do CNPJ (confirmados
+no card), não são perguntas do chat.
 
-### Fornecedor (`tipoConta = "fornecedor"`) → tabela `suppliers`
+### Comum às duas tabelas
 
 | Resposta (id) | Coluna |
 | :--- | :--- |
 | `nomeFantasia` | `nome` |
-| `cnpj` | `cnpj` |
+| `cnpj` | `cnpj` (unique) |
 | `razaoSocial` | `razao_social` |
-| `cep` | `cep` |
+| `logradouro` | `logradouro` |
 | `numero` | `numero` |
+| `complemento` | `complemento` (único opcional) |
+| `bairro` | `bairro` |
+| `municipio` | `municipio` |
+| `uf` | `uf` |
 | `nomeResponsavel` | `responsavel` |
 | `telefone` | `telefone` |
 | `email` | `email` |
-| `temFiliais` (`sim`/`nao`) | `tem_filiais` (bool) |
+| `canais` | `canais` (text[]) |
+
+### Fornecedor (`tipoConta = "fornecedor"`) → `suppliers`
+
+| Resposta (id) | Coluna |
+| :--- | :--- |
 | `categorias` | `categorias` (text[]) |
 | `produtos` | `produtos` |
 | `pedidoMinimo` | `pedido_minimo` (numeric) |
 | `formasPagamento` | `formas_pagamento` (text[]) |
-| `regioesAtende` | `regioes_atende` |
-| `tipoEntrega` | `tipo_entrega` (enum) |
+| `regioesAtende` | `regioes_atende` (text[], UFs) |
+| `tipoEntrega` | `tipo_entrega` (enum delivery_type) |
 | `diasEntrega` | `dias_entrega` (text[]) |
-| `canais` | `canais` (text[]) |
 
-### Restaurante (`tipoConta = "restaurante"`) → tabela `restaurants`
+### Restaurante (`tipoConta = "restaurante"`) → `restaurants`
 
 | Resposta (id) | Coluna |
 | :--- | :--- |
-| `nomeFantasia` | `nome` |
-| `cnpj` | `cnpj` |
-| `razaoSocial` | `razao_social` |
-| `cep` | `cep` |
-| `numero` | `numero` |
-| `nomeResponsavel` | `responsavel` |
-| `telefone` | `telefone` |
-| `email` | `email` |
-| `tipoEstabelecimento` | `tipo_estabelecimento` (enum) |
-| `temFiliais` (`sim`/`nao`) | `tem_unidades` (bool) |
+| `tipoEstabelecimento` | `tipo_estabelecimento` (enum establishment_type) |
 | `diasRecebimento` | `dias_recebimento` (text[]) |
-| `horariosRecebimento` | `horarios_recebimento` |
+| `horarioInicio` | `horario_inicio` (HH:MM) |
+| `horarioFim` | `horario_fim` (HH:MM) |
 | `restricaoCaminhoes` (`sim`/`nao`) | `restricao_caminhoes` (bool) |
-| `restricaoCaminhoesDetalhe` | `restricao_detalhe` |
+| `restricaoCaminhoesDetalhe` | `restricao_detalhe` (obrigatório quando restrição = sim) |
 | `receberOfertas` (`sim`/`nao`) | `receber_ofertas` (bool) |
-| `canais` | `canais` (text[]) |
 
-### Filiais / unidades → tabela `addresses`
+## Validação (Zod, `src/features/onboarding/lib/onboardingSchema.ts`)
 
-Quando `temFiliais = "sim"`, o texto livre de `enderecosFiliais` é quebrado por
-linha/`;` e cada endereço vira uma linha em `addresses` (coluna `texto`) com:
-`owner_type` = `supplier` | `restaurant`, `owner_id` = id gerado, `is_matriz` = false.
-O endereço principal (`cep` + `numero`) fica na própria tabela `suppliers`/`restaurants`.
+Discriminada por `tipoConta`, campo a campo:
+
+- `nomeFantasia`, `nomeResponsavel`, `razaoSocial`: texto não vazio.
+- `telefone`: formato BR (≥10 dígitos com DDD). `email`: formato de e-mail.
+- Endereço: logradouro/bairro/municipio obrigatórios; `numero` dígitos ou "S/N";
+  `uf` entre as 27 UFs; `complemento` opcional.
+- `canais`, `categorias`, `formasPagamento`, `diasEntrega`, `diasRecebimento`,
+  `regioesAtende`: arrays com ao menos um item (valores do catálogo).
+- `horarioInicio`/`horarioFim`: HH:MM 24h.
+- `tipoEstabelecimento`, `tipoEntrega`: seleção obrigatória.
 
 ## Contrato da API
 
-`POST /api/onboarding`
+`POST /api/onboarding` — body `{ answers }`:
+- `201 { id, tipo }` em sucesso.
+- `400 { error, errors }` quando a validação Zod falha (erros por campo).
+- `409 { error, errors: { cnpj } }` quando o CNPJ já está cadastrado.
+- `422 { error, errors: { cnpj } }` quando o CNPJ não existe ou não está ATIVA.
+- `502` quando a BrasilAPI falha.
+- `500` em erro de gravação (o erro real é logado no terminal do servidor).
 
-Body (JSON): `{ answers: Answers }`
-
-Respostas:
-- `201` `{ id, tipo }` em sucesso.
-- `400` quando faltam campos obrigatórios ou `tipoConta` é inválido.
-- `500` em erro de persistência.
-
-## Arquivos de código previstos
+## Arquivos de código
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `src/lib/supabase/server.ts` | Cliente Supabase do servidor (service role) |
+| `src/lib/supabase/server.ts` | Cliente Supabase do servidor (service role, server-only) |
+| `src/lib/cnpj/service.ts` | Consulta e validação de CNPJ na BrasilAPI |
+| `src/app/api/cnpj/[cnpj]/route.ts` | Route Handler `GET` do CNPJ |
+| `src/app/api/onboarding/route.ts` | Route Handler `POST` (valida, revalida CNPJ, grava) |
+| `src/features/onboarding/lib/onboardingSchema.ts` | Schema Zod de validação |
 | `src/features/onboarding/lib/mapToDb.ts` | Converte `Answers` em linhas das tabelas |
-| `src/app/api/onboarding/route.ts` | Route Handler `POST` |
-| `src/features/onboarding/lib/submitOnboarding.ts` | `fetch` do front para a API |
+| `src/features/onboarding/lib/validators.ts` | Validações puras (e-mail, telefone, UF, número) |
+| `src/features/onboarding/lib/fetchCnpj.ts` | Cliente do front para `GET /api/cnpj` |
+| `src/features/onboarding/lib/submitOnboarding.ts` | Cliente do front para `POST /api/onboarding` |
 | `.env.example` | Documenta as variáveis de ambiente |
-
-Alterações em arquivos existentes:
-- `onboardingFlow.ts`: endereço vira `cep` + `numero` (remove campo `endereco`).
-- `cnpjLookup.ts`: autopreenche `cep` e `numero` (em vez de `endereco`).
-- `useOnboardingFlow.ts` / `OnboardingChat.tsx`: `complete()` chama a API antes de ir para `DONE`.
 
 ## Fora de escopo nesta fase
 
 - Autenticação e RLS.
+- Filiais/unidades (seria outro cadastro).
 - Rascunho parcial (salvar a cada passo).
 - Tabela de produtos estruturada (produtos seguem como texto livre).
-- Seleção de regiões por mapa.
+- Seleção de regiões por mapa (hoje é seleção de UFs agrupadas por região).

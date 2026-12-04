@@ -1,4 +1,4 @@
-# Débito técnico — candidatos
+# Débito técnico — registro
 
 | Campo | Valor |
 | :--- | :--- |
@@ -7,39 +7,74 @@
 | Repositórios afetados | `Barato.ai` |
 | Branch | `feat/qualidade-testes` |
 | sql_path | — |
-| Status | rascunho |
+| Status | em acompanhamento |
 
-Registro da regra 9 do `AGENTS.md`: itens candidatos a remoção, refatoração ou correção,
-com a evidência encontrada. **Nada aqui é corrigido sem aprovação do dono indicado** e a
-respectiva atualização do documento de recurso.
+Registro único de débito técnico do projeto. Atende à regra 9 do `AGENTS.md` (candidatos a
+remoção e código duplicado) e a amplia para outros tipos de débito — defeitos conhecidos,
+riscos, documentação, processo — classificados conforme a taxonomia abaixo.
 
-Levantamento inicial: 2026-12-03, sobre as branches `main`, `front`, `develop`,
-`feat/integracao-banco-dados` (`0572580`) e `feat/integracao-wpp` (`f5d7d20`).
+- **Qualquer membro (ou IA) pode registrar itens**, seguindo o formato da tabela.
+- A curadoria (classificação, prioridade, histórico) é da frente **Registro e qualidade**.
+- **Nada é corrigido sem aprovação do dono indicado** e a atualização do documento de
+  recurso correspondente em `docs/resources/`.
 
-## Status possíveis
+## Classificação
 
-`candidato` · `aprovado` · `em andamento` · `resolvido` · `descartado`
+**Tipo** — taxonomia de débito técnico de Alves et al. (2014), *Towards an Ontology of
+Terms on Technical Debt* (MTD Workshop):
 
-## Itens
+| Tipo | Significado neste projeto |
+| :--- | :--- |
+| Código | Duplicação, estilo, complexidade, exports desnecessários |
+| Design | Decisões de modelagem que dificultam evolução |
+| Infraestrutura | Configuração de ambiente, banco, migrations, segurança de configuração |
+| Build | Dependências, ferramentas de build e análise estática |
+| Teste | Ausência ou insuficiência de testes automatizados |
+| Documentação | Documentos ausentes, desatualizados ou incorretos |
+| Processo | Regras de trabalho ausentes ou não seguidas |
+| Defeito | Comportamento incorreto conhecido e ainda não corrigido |
 
-| # | Item | Evidência | Branch | Dono provável | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| TD-01 | `.gitignore` não ignora `.env` | Só há `.env*.local`. Um `.env` com `SUPABASE_SERVICE_ROLE_KEY` entraria num `git add .`. Proposta: `.env*` + `!.env*.example` (testado: ignora `.env`, `.env.local`, `.env.evolution`; mantém os `.example`) | banco-dados | Ana | candidato |
-| TD-02 | Conflito de `.gitignore` entre banco-dados e wpp pode desproteger `.env.evolution` | `git merge-tree` acusa conflito em `.gitignore`, `.env.example`, `package.json`, `package-lock.json`. Se prevalecer a versão da banco-dados, `.env` e `.env.evolution` deixam de ser ignorados | banco-dados × wpp | Ana + Miguel | candidato |
-| TD-03 | Build da wpp falha sem variáveis de ambiente | `next build` → `Error: supabaseUrl is required.` em `/api/webhooks/evolution`. `src/lib/supabase/admin.ts` cria o cliente no import (eager) | wpp | Miguel | candidato |
-| TD-04 | Cliente Supabase duplicado | `src/lib/supabase/server.ts` (banco-dados, lazy, `SUPABASE_URL`) e `src/lib/supabase/admin.ts` (wpp, eager, `NEXT_PUBLIC_SUPABASE_URL`). Mesma responsabilidade, nomes de variável diferentes. Unificar no `server.ts` resolve TD-03 | banco-dados + wpp | Ana + Miguel | candidato |
-| TD-05 | Migration `0001_init.sql` é destrutiva | Começa com `drop table if exists suppliers cascade` / `restaurants`. Reexecutar apaga todos os cadastros | banco-dados | Ana | candidato |
-| TD-06 | Convenções de migration divergentes | `0001_init.sql` (sequencial, RLS desligado) × `20261126000000_whatsapp_messages.sql` (timestamp, RLS ligado) | banco-dados × wpp | Ana + Miguel | candidato |
-| TD-07 | wpp criada a partir do commit inicial vazio | `git merge-base` de `feat/integracao-wpp` é `e4eea03`; não contém front nem docs; nome do pacote diverge (`barato-ai` × `grupo-barato-onboarding`) | wpp | Miguel | candidato |
-| TD-08 | `backend-supabase.md` não reflete o código | Doc descreve `cep`+`numero`, tabela `addresses`, `temFiliais`/`enderecosFiliais`, `horarios_recebimento`, contrato só com `400`/`500` e `Branch: main`. Código usa `logradouro/bairro/municipio/uf`, `horario_inicio/fim`, sem `addresses`/filiais, e responde também `422`/`502`. Critério manual 4 do validator está desatualizado | banco-dados | Ana | candidato |
-| TD-09 | README corrompido em `front`/`develop` | Texto duplicado + comandos de terminal + caminho local `/Users/ana_garcia/...`, origem em `b0a44e2`, propagado pelo merge `62a6de2`. Corrigido apenas na banco-dados (`91da8fd`) | develop | Ana | candidato |
-| TD-10 | README desatualizado | Seção "Front-end" lista `src/config/`, `src/lib/cnpjLookup.ts`, `components/chat/` (estrutura antiga) e diz que o back-end está "em definição". Tabela de responsáveis ainda atribui testes à Larissa | banco-dados | Pedro (após confirmação do grupo) | candidato |
-| TD-11 | `docs/validators` é um arquivo vazio na `main` | `git ls-tree main` mostra `docs/validators` como blob, não diretório | main | Pedro | candidato |
-| TD-12 | `AGENTS.md` com placeholders e sem code style | Tabela de code style aponta para `[REPOSITORIO_BACKEND]` / `[REPOSITORIO_FRONTEND]`; os arquivos `.agents/*code-style.md` não existem | todas | Grupo | candidato |
-| TD-13 | `homescreen.md` vazio | Arquivo de 1 linha em branco em todas as branches | todas | Grupo | candidato |
-| TD-14 | Git Flow incompleto | `best-pratices.md` não define promoção `develop → main`, `release/`/`hotfix/`, estratégia de merge; prefixo `feature/` documentado × `feat/` usado | todas | Grupo | candidato |
-| TD-15 | `if` sem chaves (viola `AGENTS.md`) | 17 ocorrências em `fieldFormats.ts`, `flow.ts`, `useOnboardingFlow.ts`, `OnboardingExperience.tsx`, `Composer.tsx` | banco-dados | Ana | candidato |
-| TD-16 | Regex de horário duplicada | `/^([01]\d|2[0-3]):[0-5]\d$/` em `fieldFormats.ts:62` e `onboardingSchema.ts:45`. Candidata a `isValidHorario` em `validators.ts` | banco-dados | Ana | candidato |
-| TD-17 | CNPJ gravado sem normalização | `route.ts` valida com `lookupCnpj` (normaliza) mas grava `str(answers, "cnpj")` cru. O mesmo CNPJ com e sem máscara passa pela constraint `unique` | banco-dados | Ana | candidato |
-| TD-18 | CNPJ duplicado retorna `500` genérico | Violação de `unique` em `cnpj` cai em "Falha ao gravar o cadastro." (500); candidato a `409` com mensagem clara | banco-dados | Ana | candidato |
-| TD-19 | Sem lint | Nenhuma configuração de ESLint nem script `lint` | todas | Pedro | candidato |
+**Prioridade** — `alta` (risco de perda de dados, segurança ou dado incorreto) ·
+`média` (atrapalha evolução ou trabalho da equipe) · `baixa` (melhoria sem impacto imediato).
+
+**Status** — `candidato` · `aprovado` · `em andamento` · `resolvido` · `descartado` (com motivo).
+
+## Itens abertos
+
+| # | Tipo | Prioridade | Item | Evidência | Dono | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| TD-01 | Código | baixa | Mensagem de erro genérica em falha de gravação não tratada | `src/app/api/onboarding/route.ts` retorna `500 "Falha ao gravar o cadastro."` para qualquer erro do Supabase fora do `23505`. Proposta: mapear mais códigos (ex.: violação de enum) para mensagens específicas | Ana | candidato |
+| TD-02 | Design | baixa | `horario_inicio`/`horario_fim` como `text` | `supabase/migrations/0001_init.sql` grava "HH:MM" como texto. Avaliar `time` nativo se houver ordenação/consulta por horário | Ana | candidato |
+| TD-03 | Código | baixa | `complemento` sem limpeza de espaços no banco | Vem da BrasilAPI/edição do usuário como texto livre. Revisitar se gerar inconsistência | Ana | candidato |
+| TD-04 | Build | baixa | Dependência `@supabase/ssr` sem uso | Declarada em `dependencies`, nenhum arquivo a importa (busca e `knip`, 03/12/2026). Recurso: `backend-supabase.md` | Ana | candidato |
+| TD-05 | Código | baixa | `export` usado só no próprio arquivo | `knip` (03/12/2026): `isAnswered` (`lib/flow.ts`), `UFS` (`lib/validators.ts`), `CnpjStatus`/`SubmitStatus` (`hooks/useOnboardingFlow.ts`), `FetchCnpjResult` (`lib/fetchCnpj.ts`), `SubmitResult` (`lib/submitOnboarding.ts`), `CnpjEndereco`/`CnpjInfo`/`CnpjLookupResult` (`src/lib/cnpj/service.ts`) | Ana | candidato |
+| TD-06 | Código | média | Limpeza do CNPJ repetida | `replace(/[^a-zA-Z0-9]/g, "")` em `src/lib/cnpj/service.ts`, `lib/fetchCnpj.ts` e `fieldFormats.ts` (`maskCnpj`). Extrair função em `validators.ts`, ao lado de `onlyDigits` — a mesma função resolve TD-10 | Ana | candidato |
+| TD-07 | Código | baixa | Lista de UFs em dois lugares | `UFS` (`lib/validators.ts`) e `ufsPorRegiao` (`config/onboardingFlow.ts`) repetem as 27 siglas | Ana | candidato |
+| TD-08 | Código | baixa | `if` sem chaves (viola `AGENTS.md`) | 17 ocorrências em `lib/flow.ts`, `lib/fieldFormats.ts`, `hooks/useOnboardingFlow.ts`, `components/chat/Composer.tsx`, `components/OnboardingExperience.tsx` | Ana | candidato |
+| TD-09 | Infraestrutura | **alta** | Migration `0001_init.sql` é destrutiva | Começa com `drop table if exists suppliers cascade` / `restaurants` e `drop type ... cascade`. Reexecutar apaga todos os cadastros (e, pelo `cascade`, o que depender deles) | Ana | candidato |
+| TD-10 | Defeito | média | CNPJ gravado sem normalização | `route.ts` valida com `lookupCnpj` (que normaliza), mas `mapToDb.ts` grava `str(answers, "cnpj")` cru. Pelo front o CNPJ chega sempre mascarado; uma chamada direta a `POST /api/onboarding` sem máscara grava o mesmo CNPJ de novo, sem disparar o `409` | Ana | candidato |
+| TD-11 | Teste | **alta** | Sem testes automatizados | Nenhum test runner nem arquivo de teste no projeto. Recurso: `qualidade-testes.md` | Pedro | em andamento |
+| TD-12 | Build | **alta** | Sem CI | Nenhum workflow em `.github/workflows/`; typecheck/build/validators dependem de execução manual. Recurso: `qualidade-testes.md` | Pedro | em andamento |
+| TD-13 | Infraestrutura | média | Convenções de migration divergentes | `0001_init.sql` (sequencial, RLS desligado) × `20261126000000_*.sql` / `20261202000000_*.sql` (timestamp, RLS ligado) | Ana + Miguel | candidato |
+| TD-14 | Processo | média | Git Flow incompleto | `best-pratices.md` não define promoção `develop → main`, `release/`/`hotfix/`, estratégia de merge; documenta `feature/`, equipe usa `feat/`. Sintoma: este arquivo foi criado em paralelo em três branches (03/12/2026) | Grupo | candidato |
+| TD-15 | Processo | média | `AGENTS.md` com placeholders e sem code style | Tabela de code style aponta para `[REPOSITORIO_BACKEND]`/`[REPOSITORIO_FRONTEND]`; os arquivos `.agents/*code-style.md` não existem | Grupo | candidato |
+| TD-16 | Documentação | média | README com responsáveis desatualizados | Tabela "Contribuidores e Responsabilidades" ainda atribui testes à Larissa | Pedro (após confirmação do grupo) | candidato |
+| TD-17 | Build | média | Sem lint | Nenhuma configuração de ESLint nem script `lint`; análise estática feita ad hoc (`knip`, TD-04/TD-05) | Pedro | candidato |
+| TD-18 | Código | baixa | Regex de horário duplicada | `/^([01]\d|2[0-3]):[0-5]\d$/` em `fieldFormats.ts:62` e `onboardingSchema.ts:45`. Candidata a `isValidHorario` em `validators.ts` | Ana | candidato |
+| TD-19 | Documentação | baixa | `docs/validators` é um arquivo vazio na `main` | `git ls-tree main` mostra `docs/validators` como blob. Já é diretório na `develop`; resolve na promoção `develop → main` | Grupo | candidato |
+
+## Resolvidos (histórico)
+
+- Removida consulta de CNPJ direta no front (`cnpjLookup.ts`) — substituída por `/api/cnpj`.
+- Removidos `isValidCnpj`, `isValidUf` (recriado quando necessário), `isValidCep`, `UFS` quando ficaram sem uso; depois `isValidUf`/`UFS` foram reintroduzidos para validação de endereço.
+- Removidos `OnboardingInput` (tipo não usado) e os `export` desnecessários de `SupplierRow`/`RestaurantRow`.
+- Removida a tabela `addresses` e o conceito de filiais (fora de escopo).
+- Removido `src/lib/supabase/admin.ts`, da integração com WhatsApp. Duplicava o `getSupabaseServer()` de `src/lib/supabase/server.ts` e criava o cliente ao carregar o módulo, o que fazia o `npm run build` falhar sem as variáveis do Supabase. A integração passou a usar `getSupabaseServer()` e `SUPABASE_URL` (registrado em 02/12/2026, resolvido em 03/12/2026; recurso `whatsapp-integracao.md`, seção "Mudança: cliente do Supabase compartilhado"). Também registrado por Pedro em 03/12/2026 (build da wpp e cliente duplicado).
+- `onlyDigits` duplicada em `src/lib/cnpjLookup.ts` e `src/lib/fieldFormats.ts`: resolvida pelo merge da `feat/integracao-banco-dados`, que deixou uma só definição em `src/features/onboarding/lib/validators.ts` (registrado em 02/12/2026, resolvido em 03/12/2026).
+- Removidos os campos de tipo sem uso `instance` (`EvolutionWebhookBody`, em `src/app/api/webhooks/evolution/route.ts`) e `fileName` (`MediaContent`, em `src/lib/whatsapp/handle-message.ts`), na revisão para o merge na `develop` (03/12/2026). O evento completo continua salvo em `whatsapp_messages.payload`.
+- `.gitignore` sem `.env` na banco-dados e risco de perdê-lo no conflito com a wpp: o merge na `develop` (PR #4) manteve `.env`, `.env*.local` e `.env.evolution` (registrado por Pedro em 03/12/2026, resolvido em 04/12/2026).
+- `feat/integracao-wpp` criada a partir do commit inicial vazio, em conflito com a banco-dados: sincronizada com a `develop` e integrada pelo PR #4 (registrado por Pedro em 03/12/2026, resolvido em 04/12/2026).
+- `backend-supabase.md` divergente do código (cep/`addresses`/filiais, contrato só `400`/`500`, `Branch: main`): atualizado por Ana em `6735c26` (registrado por Pedro em 03/12/2026, resolvido em 03/12/2026).
+- README corrompido em `front`/`develop` (texto duplicado e comandos de terminal): corrigido na banco-dados (`91da8fd`) e levado à `develop` pelo PR #3 (registrado por Pedro em 03/12/2026, resolvido em 04/12/2026).
+- `homescreen.md` vazio: documentado por Ana em `6735c26` (registrado por Pedro em 03/12/2026, resolvido em 03/12/2026).
+- CNPJ duplicado retornando `500` genérico: passou a retornar `409 "Este CNPJ já está cadastrado."` (Ana, `f5b3d07`; registrado por Pedro em 03/12/2026, resolvido em 03/12/2026). Ver TD-10 para o caso com/sem máscara.
