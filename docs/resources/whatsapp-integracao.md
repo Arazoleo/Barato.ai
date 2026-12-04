@@ -126,7 +126,7 @@ vínculo e o erro vai para o log, para a mensagem não se perder.
 ## Mudança: cliente do Supabase compartilhado
 
 Aprovada pelo RT em 03/12/2026, junto com o merge da branch `feat/integracao-banco-dados`
-nesta (item 1 de `tech-debt.md`).
+nesta (registrada em `tech-debt.md`, seção "Itens resolvidos nesta fase").
 
 - O `handle-message.ts` passa a usar o `getSupabaseServer()` de `src/lib/supabase/server.ts`,
   o mesmo cliente do onboarding (recurso `backend-supabase.md`). O

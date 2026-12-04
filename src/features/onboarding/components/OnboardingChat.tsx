@@ -14,7 +14,12 @@ import { StepProgress } from "./StepProgress";
 import { ReviewSummary } from "./ReviewSummary";
 import { CnpjConfirm } from "./CnpjConfirm";
 
-export function OnboardingChat() {
+interface OnboardingChatProps {
+  /** Chamado ao finalizar o cadastro concluído, para voltar à tela inicial. */
+  onFinish: () => void;
+}
+
+export function OnboardingChat({ onFinish }: OnboardingChatProps) {
   const flow = useOnboardingFlow();
   const { answers, currentQuestion } = flow;
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -148,15 +153,21 @@ export function OnboardingChat() {
           )}
 
           {flow.isDone && (
-            <AssistantMessage text="Credenciamento concluído! Seus dados foram registrados. Em breve você poderá cadastrar produtos e configurar suas cotações.">
+            <AssistantMessage text="Credenciamento concluído! Seus dados foram registrados. Em breve você receberá os próximos passos.">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-2 rounded-xl bg-accent-50 px-3 py-2 text-sm font-medium text-accent-600">
                   <PartyPopper className="size-4" aria-hidden />
                   Tudo certo por aqui
                 </span>
-                <Button variant="ghost" onClick={flow.restart}>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    flow.restart();
+                    onFinish();
+                  }}
+                >
                   <RotateCcw className="size-4" aria-hidden />
-                  Começar novo cadastro
+                  Voltar ao início
                 </Button>
               </div>
             </AssistantMessage>

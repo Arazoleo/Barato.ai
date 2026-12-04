@@ -64,6 +64,22 @@ const simNao = [
   { value: "nao", label: "Não" },
 ];
 
+/**
+ * As 27 UFs agrupadas por região (apenas para organização visual).
+ * O valor gravado continua sendo a sigla da UF.
+ */
+const ufsPorRegiao: { regiao: string; ufs: string[] }[] = [
+  { regiao: "Norte", ufs: ["AC", "AP", "AM", "PA", "RO", "RR", "TO"] },
+  { regiao: "Nordeste", ufs: ["AL", "BA", "CE", "MA", "PB", "PE", "PI", "RN", "SE"] },
+  { regiao: "Centro-Oeste", ufs: ["DF", "GO", "MT", "MS"] },
+  { regiao: "Sudeste", ufs: ["ES", "MG", "RJ", "SP"] },
+  { regiao: "Sul", ufs: ["PR", "RS", "SC"] },
+];
+
+const ufOptions = ufsPorRegiao.flatMap(({ regiao, ufs }) =>
+  ufs.map((uf) => ({ value: uf, label: uf, group: regiao })),
+);
+
 export const onboardingQuestions: Question[] = [
   // ───────────────────────── Tipo de conta ─────────────────────────
   {
@@ -230,13 +246,13 @@ export const onboardingQuestions: Question[] = [
   {
     id: "regioesAtende",
     stepId: "operacao",
-    type: "input",
-    format: "text",
-    prompt: "Quais cidades e regiões você atende?",
-    helper: "Em breve você poderá selecionar no mapa. Por ora, descreva em texto.",
-    placeholder: "Ex: São Paulo capital e região metropolitana, Campinas...",
-    reviewLabel: "Cidades e regiões atendidas",
+    type: "multi",
+    prompt: "Quais estados você atende?",
+    helper: "Selecione um ou mais estados.",
+    reviewLabel: "Estados atendidos",
     when: ehFornecedor,
+    minSelections: 1,
+    options: ufOptions,
   },
   {
     id: "tipoEntrega",
