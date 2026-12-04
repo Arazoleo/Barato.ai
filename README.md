@@ -73,6 +73,29 @@ src/
 O schema fica em `supabase/migrations/0001_init.sql` (tabelas `suppliers` e `restaurants`).
 Detalhes de arquitetura, validação e mapeamento em `docs/resources/backend-supabase.md`.
 
+## Canais de mensagem — WhatsApp
+
+Recebe as mensagens enviadas ao número do Barato.ai pela Evolution API, grava cada uma no Supabase ligada ao fornecedor ou restaurante que a enviou e responde (ver `docs/resources/whatsapp-integracao.md`). Além das variáveis do Supabase, configure `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e `EVOLUTION_WEBHOOK_SECRET` em `.env.local` (modelo em `.env.example`).
+
+```bash
+docker compose up -d       # Evolution API, Postgres e Redis; chave global em .env.evolution (modelo em .env.evolution.example)
+npm run dev -- -p 3001     # porta usada pelo webhook da instância de desenvolvimento
+```
+
+### Estrutura
+
+```
+src/
+  app/api/webhooks/evolution/route.ts   POST: recebe os eventos da Evolution (exige x-webhook-secret)
+  lib/whatsapp/
+    handle-message.ts                   grava a mensagem e a mídia, liga ao remetente e responde
+    evolution.ts                        cliente da Evolution API (envio de texto, download de mídia)
+```
+
+### Banco de dados
+
+`supabase/migrations/20261126000000_whatsapp_messages.sql` cria a tabela `whatsapp_messages` e o bucket `whatsapp-media`; `supabase/migrations/20261202000000_whatsapp_messages_remetente.sql` liga cada mensagem a `suppliers` ou `restaurants`. As duas rodam depois do `0001_init.sql`.
+
 ## Contribuidores e Responsabilidades
 
 As frentes de trabalho do projeto estão organizadas abaixo. Cada integrante lidera uma frente, com decisões principais revisadas por todo o grupo.

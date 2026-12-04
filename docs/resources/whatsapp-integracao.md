@@ -7,7 +7,7 @@
 | Repositórios afetados | `Barato.ai` (API + banco) |
 | Branch | `feat/integracao-wpp` |
 | sql_path | `supabase/migrations/20261126000000_whatsapp_messages.sql`, `supabase/migrations/20261202000000_whatsapp_messages_remetente.sql` |
-| Status | rascunho |
+| Status | implementado |
 
 ## Objetivo
 
@@ -176,6 +176,10 @@ As duas variáveis do Supabase são as mesmas do onboarding, lidas pelo `getSupa
 - Na instância usada no desenvolvimento, o webhook aponta para
   `http://host.docker.internal:3001/api/webhooks/evolution`; com essa configuração, o
   Next.js roda com `npm run dev -- -p 3001`.
+- A pasta `supabase/` versiona só as migrations (decisão do RT em 03/12/2026). A
+  configuração e o estado do CLI do Supabase (`supabase/config.jsonc`, `supabase/.gitignore`
+  e `supabase/.temp`) ficam fora do repositório e estão no `.gitignore` da raiz. Se precisar
+  deles, gere na sua máquina com `npx supabase init` e `npx supabase link`.
 
 ## Fora de escopo nesta fase
 

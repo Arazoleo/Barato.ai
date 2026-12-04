@@ -20,6 +20,7 @@ Recurso correspondente: `docs/resources/whatsapp-integracao.md`.
 | 12 | Um remetente por mensagem | Gravar `supplier_id` e `restaurant_id` na mesma linha viola `whatsapp_messages_um_remetente` |
 | 13 | Apagar cadastro mantém as mensagens | Apagar um fornecedor deixa as mensagens dele no banco, com `supplier_id` nulo |
 | 14 | Funções restritas | `has_function_privilege` é verdadeiro para `service_role` e falso para `anon` e `authenticated` em `find_whatsapp_sender(text)` e `whatsapp_phone_key(text)` |
+| 15 | Configuração do CLI do Supabase fora do repositório | `git ls-files supabase` lista só arquivos de `supabase/migrations/`, e `git check-ignore supabase/config.jsonc supabase/.gitignore supabase/.temp` devolve os três caminhos |
 
 Os critérios 5 a 8 rodam contra o `next dev` com payloads simulados da Evolution e um
 número inexistente (`000000000000@s.whatsapp.net`), para o bot não responder a ninguém.
@@ -47,3 +48,4 @@ antes os papéis `anon`, `authenticated` e `service_role` e os default privilege
 | Automáticos 5 a 7 | Webhook `POST /api/webhooks/evolution` e Processamento |
 | Automáticos 8 a 14, funcionais 1 a 3 | Mudança: vínculo com quem enviou (regras 1 a 3) |
 | Funcional 4 | Processamento, passo 4 |
+| Automático 15 | Ambiente local |
