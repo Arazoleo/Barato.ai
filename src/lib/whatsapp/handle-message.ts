@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import { getMediaBase64, sendText } from "@/lib/whatsapp/evolution";
 
 type MediaContent = { mimetype?: string; caption?: string; fileName?: string };
@@ -72,7 +72,7 @@ async function findSender(phoneJid: string | null): Promise<Sender> {
   if (!phoneJid) {
     return NO_SENDER;
   }
-  const { data, error } = await supabaseAdmin.rpc("find_whatsapp_sender", { phone: phoneJid });
+  const { data, error } = await getSupabaseServer().rpc("find_whatsapp_sender", { phone: phoneJid });
   if (error) {
     console.error("[whatsapp] falha ao buscar o remetente", error);
     return NO_SENDER;
@@ -81,12 +81,13 @@ async function findSender(phoneJid: string | null): Promise<Sender> {
 }
 
 export async function handleMessage(data: EvolutionMessageData) {
+  const supabase = getSupabaseServer();
   const { key } = data;
   const { text, media } = extractContent(data.message);
   const sender = await findSender(senderPhoneJid(key));
 
   // A Evolution pode reenviar o mesmo evento; o message_id único garante que cada mensagem é processada uma vez.
-  const { data: inserted, error } = await supabaseAdmin
+  const { data: inserted, error } = await supabase
     .from("whatsapp_messages")
     .upsert(
       {
@@ -116,14 +117,14 @@ export async function handleMessage(data: EvolutionMessageData) {
     const { buffer, mimetype } = await getMediaBase64(key.id);
     const path = `${key.id}.${extensionFromMime(mimetype)}`;
 
-    const upload = await supabaseAdmin.storage
+    const upload = await supabase.storage
       .from("whatsapp-media")
       .upload(path, buffer, { contentType: mimetype, upsert: true });
     if (upload.error) {
       throw upload.error;
     }
 
-    const update = await supabaseAdmin
+    const update = await supabase
       .from("whatsapp_messages")
       .update({ media_path: path, media_mime_type: mimetype })
       .eq("id", inserted[0].id);
