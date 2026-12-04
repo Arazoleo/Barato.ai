@@ -54,7 +54,9 @@ registra o comportamento atual).
 Arquivo `.github/workflows/ci.yml`:
 
 - Dispara em `pull_request` e `push` para `develop` e `main`.
-- Passos: `npm ci` → `npm run typecheck` → `npm test` → `npm run build`.
+- Passos: `npm ci` → `tsc --noEmit --noUnusedLocals --noUnusedParameters` (typecheck que
+  também barra imports/variáveis não usados) → `npm test` → `npm run build`.
+- Node 22, com cache do npm.
 - Nenhum segredo é usado no CI: o build passa sem variáveis de ambiente (o cliente
   Supabase só é criado em tempo de execução).
 
