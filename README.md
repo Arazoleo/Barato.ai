@@ -31,7 +31,7 @@ O MVP (Produto Mínimo Viável) é focado em **restaurantes de uma única regiã
 
 ## Front-end — Credenciamento
 
-Onboarding conversacional determinístico de restaurantes e fornecedores. O front atual mantém o estado no `localStorage`; a camada de back-end e a persistência no Supabase estão em definição.
+Onboarding conversacional determinístico de restaurantes e fornecedores. O rascunho é mantido no `localStorage` durante o preenchimento; ao concluir, os dados são gravados no Supabase via API (ver `docs/resources/backend-supabase.md`). Configure `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` em `.env.local` (modelo em `.env.example`).
 
 ```bash
 npm install
@@ -44,26 +44,34 @@ npm run typecheck
 
 ```
 src/
-  app/                          layout, página e tema (globals.css)
-  config/
-    onboardingFlow.ts           etapas e perguntas (fonte única do fluxo)
-  types/onboarding.ts           tipos de perguntas, respostas e etapas
+  app/
+    layout.tsx, page.tsx, globals.css   layout, página e tema
+    api/cnpj/[cnpj]/route.ts            GET: consulta/valida CNPJ na BrasilAPI
+    api/onboarding/route.ts            POST: valida (Zod), revalida CNPJ e grava
+  features/onboarding/
+    config/onboardingFlow.ts           etapas e perguntas (fonte única do fluxo)
+    types.ts                           tipos de perguntas, respostas e etapas
+    hooks/useOnboardingFlow.ts         estado do fluxo (reducer + persistência)
+    components/                        experiência, chat, card de CNPJ, revisão, progresso
+    lib/
+      flow.ts                          regras do fluxo (perguntas visíveis, próxima)
+      fieldFormats.ts                  máscaras e validações de campo
+      validators.ts                    validações puras (e-mail, telefone, UF, número)
+      onboardingSchema.ts              schema Zod de validação (servidor)
+      mapToDb.ts                       converte respostas em linhas das tabelas
+      fetchCnpj.ts / submitOnboarding.ts  clientes do front para a API
   lib/
-    flow.ts                     regras do fluxo (perguntas visíveis, próxima pergunta)
-    fieldFormats.ts             máscaras e validações (CNPJ, telefone, CEP, UF, e-mail, número)
-    cnpjLookup.ts               consulta de CNPJ (razão social e endereço) e autopreenchimento
-    cn.ts                       utilitário de classes CSS
-  hooks/useOnboardingFlow.ts    estado do fluxo (reducer + persistência)
+    cnpj/service.ts                    consulta de CNPJ na BrasilAPI (servidor)
+    supabase/server.ts                 cliente Supabase (service role, server-only)
+    cn.ts                              utilitário de classes CSS
   components/
-    layout/                     AppShell
-    chat/                       mensagens, chips de opção, campo de resposta
-    onboarding/                 experiência, chat, confirmação de CNPJ, revisão e progresso
-    ui/                         Button, Logo
+    layout/AppShell, ui/Button, ui/Logo   componentes transversais
 ```
 
 ### Banco de dados
 
-O schema inicial fica em `supabase/migrations/0001_init.sql`.
+O schema fica em `supabase/migrations/0001_init.sql` (tabelas `suppliers` e `restaurants`).
+Detalhes de arquitetura, validação e mapeamento em `docs/resources/backend-supabase.md`.
 
 ## Contribuidores e Responsabilidades
 

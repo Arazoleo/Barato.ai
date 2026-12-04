@@ -10,7 +10,7 @@ interface EnderecoCols {
   uf: string;
 }
 
-export interface SupplierRow extends EnderecoCols {
+interface SupplierRow extends EnderecoCols {
   nome: string;
   cnpj: string;
   razao_social: string;
@@ -27,7 +27,7 @@ export interface SupplierRow extends EnderecoCols {
   canais: string[];
 }
 
-export interface RestaurantRow extends EnderecoCols {
+interface RestaurantRow extends EnderecoCols {
   nome: string;
   cnpj: string;
   razao_social: string;

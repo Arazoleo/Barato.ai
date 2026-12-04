@@ -146,5 +146,3 @@ export const onboardingSchema = z.discriminatedUnion("tipoConta", [
   fornecedorSchema,
   restauranteSchema,
 ]);
-
-export type OnboardingInput = z.infer<typeof onboardingSchema>;
