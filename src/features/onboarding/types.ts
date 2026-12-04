@@ -22,6 +22,8 @@ export interface ChoiceOption {
   value: string;
   label: string;
   icon?: LucideIcon;
+  /** Agrupamento apenas visual (ex: região para UFs). Não afeta o valor gravado. */
+  group?: string;
 }
 
 interface QuestionBase {

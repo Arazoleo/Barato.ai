@@ -99,7 +99,11 @@ const fornecedorSchema = z.object({
       error: "Selecione ao menos uma forma de pagamento.",
     })
     .min(1, "Selecione ao menos uma forma de pagamento."),
-  regioesAtende: texto,
+  regioesAtende: z
+    .array(z.string().refine(isValidUf, "UF inválida."), {
+      error: "Selecione ao menos um estado.",
+    })
+    .min(1, "Selecione ao menos um estado."),
   tipoEntrega: z.enum(["propria", "transportadora", "ambas"], {
     error: "Selecione o tipo de entrega.",
   }),

@@ -21,7 +21,7 @@ export interface SupplierRow extends EnderecoCols {
   produtos: string | null;
   pedido_minimo: number | null;
   formas_pagamento: string[];
-  regioes_atende: string | null;
+  regioes_atende: string[];
   tipo_entrega: string | null;
   dias_entrega: string[];
   canais: string[];
@@ -103,7 +103,7 @@ export function toSupplierRow(answers: Answers): SupplierRow {
     produtos: strOrNull(answers, "produtos"),
     pedido_minimo: num(answers, "pedidoMinimo"),
     formas_pagamento: list(answers, "formasPagamento"),
-    regioes_atende: strOrNull(answers, "regioesAtende"),
+    regioes_atende: list(answers, "regioesAtende"),
     tipo_entrega: strOrNull(answers, "tipoEntrega"),
     dias_entrega: list(answers, "diasEntrega"),
     canais: list(answers, "canais"),

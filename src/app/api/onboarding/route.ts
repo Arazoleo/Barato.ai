@@ -76,6 +76,13 @@ export async function POST(request: Request) {
       details: error?.details,
       hint: error?.hint,
     });
+    // CNPJ duplicado (unique constraint): mensagem clara para o usuário.
+    if (error?.code === "23505") {
+      return NextResponse.json(
+        { error: "Este CNPJ já está cadastrado.", errors: { cnpj: "Este CNPJ já está cadastrado." } },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ error: "Falha ao gravar o cadastro." }, { status: 500 });
   }
 

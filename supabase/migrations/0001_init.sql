@@ -42,7 +42,7 @@ create table suppliers (
   pedido_minimo    numeric(12, 2),                -- valor em reais
   formas_pagamento text[] not null default '{}',  -- pix, boleto, cartao, dinheiro, prazo
   -- Entrega e logística
-  regioes_atende   text,
+  regioes_atende   text[] not null default '{}',  -- UFs atendidas (ex: SP, RJ)
   tipo_entrega     delivery_type,
   dias_entrega     text[] not null default '{}',  -- seg..dom
   -- Contato preferencial
