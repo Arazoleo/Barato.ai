@@ -5,7 +5,6 @@
 | RN | Miguel Rangel |
 | RT | Miguel Rangel |
 | Repositórios afetados | `Barato.ai` (API + banco) |
-| Branch | `feat/integracao-wpp` |
 | sql_path | `supabase/migrations/20261126000000_whatsapp_messages.sql`, `supabase/migrations/20261202000000_whatsapp_messages_remetente.sql` |
 | Status | implementado |
 
@@ -156,7 +155,7 @@ nesta (registrada em `tech-debt.md`, seção "Itens resolvidos nesta fase").
 
 ## Variáveis de ambiente
 
-Em `.env.local` (modelo em `.env.example`):
+Centralizadas em `.env` (modelo em `.env.example`), lidas pela aplicação e pelo Docker:
 
 | Variável | Uso |
 | :--- | :--- |
@@ -164,6 +163,7 @@ Em `.env.local` (modelo em `.env.example`):
 | `EVOLUTION_API_KEY` | apikey da instância |
 | `EVOLUTION_INSTANCE` | nome da instância |
 | `EVOLUTION_WEBHOOK_SECRET` | valor esperado no header `x-webhook-secret` |
+| `AUTHENTICATION_API_KEY` | chave global do container Evolution (docker-compose) |
 | `SUPABASE_URL` | URL do projeto Supabase, sem `/rest/v1` |
 | `SUPABASE_SERVICE_ROLE_KEY` | chave `service_role` ou secret key `sb_secret_...` |
 
@@ -171,8 +171,8 @@ As duas variáveis do Supabase são as mesmas do onboarding, lidas pelo `getSupa
 
 ## Ambiente local
 
-- `docker compose up -d` sobe Evolution, Postgres e Redis. A chave global da Evolution
-  fica em `.env.evolution` (modelo em `.env.evolution.example`).
+- `docker compose up -d` sobe Evolution, Postgres e Redis. As variáveis (incluindo a
+  chave global `AUTHENTICATION_API_KEY`) ficam em `.env` (modelo em `.env.example`).
 - Na instância usada no desenvolvimento, o webhook aponta para
   `http://host.docker.internal:3001/api/webhooks/evolution`; com essa configuração, o
   Next.js roda com `npm run dev -- -p 3001`.

@@ -1,14 +1,11 @@
--- Liga cada mensagem do WhatsApp a quem a enviou: um fornecedor ou um restaurante.
--- Regras em docs/resources/whatsapp-integracao.md.
--- Depende de suppliers e restaurants, criadas em 0001_init.sql (branch feat/integracao-banco-dados).
--- Pode rodar mais de uma vez: é o equivalente em Postgres do guard de ALTER TABLE do AGENTS.md.
+-- Vincula cada mensagem a um remetente (fornecedor ou restaurante). Idempotente.
+-- Detalhes e regras em docs/resources/whatsapp-integracao.md. Depende de 0001_init.sql.
 
--- Apagar o fornecedor ou o restaurante mantém as mensagens, só sem vínculo.
 alter table whatsapp_messages
   add column if not exists supplier_id uuid references suppliers (id) on delete set null,
   add column if not exists restaurant_id uuid references restaurants (id) on delete set null;
 
--- A mensagem tem um único remetente.
+-- No máximo um remetente.
 alter table whatsapp_messages drop constraint if exists whatsapp_messages_um_remetente;
 alter table whatsapp_messages
   add constraint whatsapp_messages_um_remetente
@@ -17,11 +14,7 @@ alter table whatsapp_messages
 create index if not exists whatsapp_messages_supplier_id_idx on whatsapp_messages (supplier_id);
 create index if not exists whatsapp_messages_restaurant_id_idx on whatsapp_messages (restaurant_id);
 
--- Chave de comparação de telefone: DDD + 8 últimos dígitos.
--- O cadastro guarda o telefone com máscara ou só com dígitos, e o WhatsApp manda 55 + DDD + número.
--- O 9 extra fica de fora porque números antigos aparecem no WhatsApp sem ele.
--- JIDs que não são telefone (@lid, @g.us) não geram chave.
--- O search_path vazio impede que a função resolva nomes em outro schema.
+-- Chave de comparação de telefone: DDD + 8 últimos dígitos (ver doc). search_path='' por segurança.
 create or replace function whatsapp_phone_key(phone text)
 returns text
 language sql
@@ -51,7 +44,7 @@ as $$
   ) as n;
 $$;
 
--- Nenhum cadastro ou mais de um deixa a mensagem sem vínculo.
+-- Retorna o remetente só quando bate com exatamente um cadastro.
 create or replace function find_whatsapp_sender(phone text)
 returns table (supplier_id uuid, restaurant_id uuid)
 language sql
@@ -72,7 +65,7 @@ as $$
   where (select count(*) from candidates) = 1;
 $$;
 
--- Só o back-end (service_role) usa as funções; elas leem telefones de fornecedores e restaurantes.
+-- Só o service_role executa as funções.
 revoke execute on function whatsapp_phone_key(text) from public, anon, authenticated;
 revoke execute on function find_whatsapp_sender(text) from public, anon, authenticated;
 grant execute on function whatsapp_phone_key(text) to service_role;

@@ -7,7 +7,7 @@ Recurso correspondente: `docs/resources/whatsapp-integracao.md`.
 | # | Critério | Como verificar |
 | :--- | :--- | :--- |
 | 1 | Projeto compila | `npm run typecheck` sai com código 0 |
-| 2 | Build passa | `npm run build` sai com código 0, com o `.env.local` preenchido e também sem as variáveis do Supabase definidas |
+| 2 | Build passa | `npm run build` sai com código 0, com o `.env` preenchido e também sem as variáveis do Supabase definidas |
 | 3 | Sem imports/variáveis não usados | `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` sai com código 0 |
 | 4 | Chave do servidor não vaza para o cliente | `SUPABASE_SERVICE_ROLE_KEY` só aparece em `src/lib/supabase/server.ts`; `server.ts`, `evolution.ts` e `handle-message.ts` importam `server-only` |
 | 5 | Webhook recusa chamadas sem o secret | `POST /api/webhooks/evolution` sem `x-webhook-secret`, ou com valor errado, responde `401` |

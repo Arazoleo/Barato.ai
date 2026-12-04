@@ -10,7 +10,7 @@ Recurso correspondente: `docs/resources/backend-supabase.md`.
 | 2 | Build passa | `npm run build` sai com código 0 |
 | 3 | Sem imports/variáveis/locais não usados | `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` sai com código 0 |
 | 4 | Service key não vaza para o cliente | `grep -r "SERVICE_ROLE" src/features` não retorna nada; uso restrito a `src/lib/supabase/server.ts` |
-| 5 | `.env.example` versionado | Arquivo existe; `.env.local` continua ignorado pelo git |
+| 5 | `.env.example` versionado | Arquivo existe; `.env` continua ignorado pelo git |
 | 6 | Rotas existem | `src/app/api/onboarding/route.ts` exporta `POST`; `src/app/api/cnpj/[cnpj]/route.ts` exporta `GET` |
 
 ## Critérios funcionais (teste manual / via API)

@@ -5,7 +5,6 @@
 | RN | Ana Beatriz Ribeiro Garcia |
 | RT | Ana Beatriz Ribeiro Garcia |
 | Repositórios afetados | `Barato.ai` (front + API) |
-| Branch | `feat/integracao-banco-dados` |
 | sql_path | `supabase/migrations/0001_init.sql` |
 | Status | implementado |
 
@@ -33,14 +32,12 @@ Front (OnboardingChat)
 
 ## Variáveis de ambiente
 
-Arquivo `.env.local` (coberto por `.gitignore` via `.env*.local`):
+Centralizadas em `.env` (coberto pelo `.gitignore`; modelo em `.env.example`):
 
 ```
 SUPABASE_URL=https://SEU-PROJETO.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   # chave SECRETA (não a publishable/anon)
 ```
-
-Um `.env.example` versionado documenta as chaves sem valores.
 
 ## Validação de CNPJ (BrasilAPI)
 
