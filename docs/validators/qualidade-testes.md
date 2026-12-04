@@ -10,7 +10,7 @@ Recurso correspondente: `docs/resources/qualidade-testes.md`.
 | 2 | Projeto compila | `npm run typecheck` sai com código 0 |
 | 3 | Sem imports/variáveis não usados | `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` sai com código 0 |
 | 4 | Build passa sem variáveis de ambiente | `npm run build` sai com código 0 sem `.env.local` |
-| 5 | Código existente intocado | `git diff --stat origin/develop -- src` lista apenas arquivos `*.test.ts` |
+| 5 | Código existente intocado | `git diff --stat origin/develop -- src` lista apenas arquivos `*.test.ts` e `src/test/fixtures.ts` |
 | 6 | Só uma dependência nova | `git diff origin/develop -- package.json` adiciona apenas `vitest` (devDependencies) e o script `test` |
 | 7 | Cobertura do escopo | Existe ao menos um `*.test.ts` para cada módulo P1 e P2 da tabela de cobertura |
 | 8 | Validators existentes continuam passando | Critérios que não dependem de banco: 1–6 de `docs/validators/backend-supabase.md`; 1–4 e 15 de `docs/validators/whatsapp-integracao.md` |

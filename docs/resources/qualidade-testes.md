@@ -22,10 +22,12 @@ torna verificáveis, sem intervenção manual, os critérios automáticos de `do
 
 - **Vitest** como `devDependency` (sem outras dependências novas).
 - Script `"test": "vitest run"` no `package.json`.
-- `vitest.config.ts` mínimo, apenas com:
+- `vitest.config.mts` mínimo (extensão `.mts` porque o projeto não é ESM), apenas com:
   - alias `@/` → `src/` (o mesmo do `tsconfig.json`);
   - stub do pacote `server-only`, que lança erro fora do runtime do Next.
 - Testes ficam ao lado do código testado, com sufixo `.test.ts`.
+- Respostas completas de fornecedor e restaurante, usadas por vários testes, ficam em
+  `src/test/fixtures.ts` (evita repetir os mesmos dados em cada arquivo).
 - **Nenhum arquivo de código existente é alterado** para viabilizar os testes.
 
 ### 2. Cobertura — o que será testado
@@ -72,8 +74,9 @@ está fora desta entrega.
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `vitest.config.ts` | Alias `@/` e stub de `server-only` |
+| `vitest.config.mts` | Alias `@/` e stub de `server-only` |
 | `src/**/*.test.ts` | Testes listados no escopo |
+| `src/test/fixtures.ts` | Respostas de onboarding válidas, compartilhadas entre testes |
 | `.github/workflows/ci.yml` | Pipeline de CI |
 
 Alterações em arquivos existentes: `package.json` / `package-lock.json` (Vitest + script `test`).
