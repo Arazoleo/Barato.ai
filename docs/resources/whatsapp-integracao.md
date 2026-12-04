@@ -40,7 +40,7 @@ Arquivo: `src/app/api/webhooks/evolution/route.ts`.
 
 ## Processamento
 
-Arquivo: `src/lib/whatsapp/handle-message.ts`.
+Arquivo: `src/features/whatsapp/lib/handle-message.ts`.
 
 1. Extrai o texto (ou a legenda) e a mídia: imagem, áudio ou documento.
 2. Busca o remetente pelo telefone (seção "Mudança: vínculo com quem enviou").

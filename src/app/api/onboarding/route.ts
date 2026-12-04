@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { lookupCnpj } from "@/lib/cnpj/service";
+import { lookupCnpj } from "@/features/onboarding/lib/cnpj/service";
 import { onboardingSchema } from "@/features/onboarding/lib/onboardingSchema";
 import { toRestaurantRow, toSupplierRow } from "@/features/onboarding/lib/mapToDb";
 import type { Answers } from "@/features/onboarding/types";

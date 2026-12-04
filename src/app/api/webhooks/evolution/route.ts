@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { after, type NextRequest } from "next/server";
-import { handleMessage, type EvolutionMessageData } from "@/lib/whatsapp/handle-message";
+import { handleMessage, type EvolutionMessageData } from "@/features/whatsapp/lib/handle-message";
 
 export const runtime = "nodejs";
 

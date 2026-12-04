@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { lookupCnpj } from "@/lib/cnpj/service";
+import { lookupCnpj } from "@/features/onboarding/lib/cnpj/service";
 
 const statusByReason: Record<string, number> = {
   inexistente: 404,

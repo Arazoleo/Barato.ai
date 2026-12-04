@@ -43,7 +43,7 @@ SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   # chave SECRETA (não a publishable/an
 
 O CNPJ não é validado por formato no nosso lado — a BrasilAPI é a fonte da verdade.
 
-- `GET /api/cnpj/{cnpj}` (`src/lib/cnpj/service.ts`) consulta `brasilapi.com.br/api/cnpj/v1/{cnpj}`
+- `GET /api/cnpj/{cnpj}` (`src/features/onboarding/lib/cnpj/service.ts`) consulta `brasilapi.com.br/api/cnpj/v1/{cnpj}`
   (envia `User-Agent`, sem o qual a API recusa chamadas do servidor).
 - Exige **situação cadastral = ATIVA**; caso contrário, bloqueia.
 - Retorna razão social e endereço em partes separadas: `logradouro`, `numero`,
@@ -137,7 +137,7 @@ Discriminada por `tipoConta`, campo a campo:
 | Arquivo | Papel |
 | :--- | :--- |
 | `src/lib/supabase/server.ts` | Cliente Supabase do servidor (service role, server-only) |
-| `src/lib/cnpj/service.ts` | Consulta e validação de CNPJ na BrasilAPI |
+| `src/features/onboarding/lib/cnpj/service.ts` | Consulta e validação de CNPJ na BrasilAPI |
 | `src/app/api/cnpj/[cnpj]/route.ts` | Route Handler `GET` do CNPJ |
 | `src/app/api/onboarding/route.ts` | Route Handler `POST` (valida, revalida CNPJ, grava) |
 | `src/features/onboarding/lib/onboardingSchema.ts` | Schema Zod de validação |

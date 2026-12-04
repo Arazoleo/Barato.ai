@@ -59,9 +59,9 @@ src/
       validators.ts                    validações puras (e-mail, telefone, UF, número)
       onboardingSchema.ts              schema Zod de validação (servidor)
       mapToDb.ts                       converte respostas em linhas das tabelas
+      cnpj/service.ts                  consulta de CNPJ na BrasilAPI (servidor)
       fetchCnpj.ts / submitOnboarding.ts  clientes do front para a API
   lib/
-    cnpj/service.ts                    consulta de CNPJ na BrasilAPI (servidor)
     supabase/server.ts                 cliente Supabase (service role, server-only)
     cn.ts                              utilitário de classes CSS
   components/
@@ -87,7 +87,7 @@ npm run dev -- -p 3001     # porta usada pelo webhook da instância de desenvolv
 ```
 src/
   app/api/webhooks/evolution/route.ts   POST: recebe os eventos da Evolution (exige x-webhook-secret)
-  lib/whatsapp/
+  features/whatsapp/lib/
     handle-message.ts                   grava a mensagem e a mídia, liga ao remetente e responde
     evolution.ts                        cliente da Evolution API (envio de texto, download de mídia)
 ```

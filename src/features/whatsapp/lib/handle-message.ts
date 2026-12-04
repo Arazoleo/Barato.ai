@@ -1,6 +1,6 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { getMediaBase64, sendText } from "@/lib/whatsapp/evolution";
+import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 
 type MediaContent = { mimetype?: string; caption?: string };
 
