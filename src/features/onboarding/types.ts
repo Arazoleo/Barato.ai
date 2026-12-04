@@ -6,12 +6,12 @@ export type Answers = Record<string, AnswerValue | undefined>;
 
 export type FieldFormat =
   | "text"
+  | "textoCurto"
   | "email"
   | "phone"
   | "cnpj"
-  | "cep"
-  | "uf"
-  | "integer";
+  | "integer"
+  | "time";
 
 export interface StepDefinition {
   id: string;
@@ -22,6 +22,8 @@ export interface ChoiceOption {
   value: string;
   label: string;
   icon?: LucideIcon;
+  /** Agrupamento apenas visual (ex: região para UFs). Não afeta o valor gravado. */
+  group?: string;
 }
 
 interface QuestionBase {

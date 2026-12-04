@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { ChoiceOption } from "@/types/onboarding";
+import type { ChoiceOption } from "@/features/onboarding/types";
 import { cn } from "@/lib/cn";
 
 interface ChoiceChipProps {
