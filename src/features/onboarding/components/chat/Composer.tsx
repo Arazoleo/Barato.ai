@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, SendHorizontal } from "lucide-react";
-import type { InputQuestion } from "@/types/onboarding";
-import { fieldFormats, validateInput } from "@/lib/fieldFormats";
+import type { InputQuestion } from "@/features/onboarding/types";
+import { fieldFormats, validateInput } from "@/features/onboarding/lib/fieldFormats";
 import { cn } from "@/lib/cn";
 
 interface ComposerProps {

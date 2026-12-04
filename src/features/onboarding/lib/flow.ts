@@ -1,4 +1,4 @@
-import { onboardingQuestions, onboardingSteps, REVIEW_STEP_ID } from "@/config/onboardingFlow";
+import { onboardingQuestions, onboardingSteps, REVIEW_STEP_ID } from "@/features/onboarding/config/onboardingFlow";
 import {
   DONE_CURSOR,
   REVIEW_CURSOR,
@@ -6,7 +6,7 @@ import {
   type AnswerValue,
   type Cursor,
   type Question,
-} from "@/types/onboarding";
+} from "@/features/onboarding/types";
 
 export function getVisibleQuestions(answers: Answers): Question[] {
   return onboardingQuestions.filter((q) => !q.when || q.when(answers));

@@ -21,7 +21,7 @@ import {
   UtensilsCrossed,
   Wine,
 } from "lucide-react";
-import type { Answers, Question, StepDefinition } from "@/types/onboarding";
+import type { Answers, Question, StepDefinition } from "@/features/onboarding/types";
 
 /**
  * Fonte única de verdade do fluxo de credenciamento.
@@ -84,7 +84,7 @@ export const onboardingQuestions: Question[] = [
     id: "nomeFantasia",
     stepId: "empresa",
     type: "input",
-    format: "text",
+    format: "textoCurto",
     prompt: (a) =>
       ehFornecedor(a)
         ? "Perfeito! Qual é o nome da empresa (fornecedor)?"
@@ -102,25 +102,8 @@ export const onboardingQuestions: Question[] = [
     placeholder: "00.000.000/0000-00",
     reviewLabel: "CNPJ",
   },
-  {
-    id: "razaoSocial",
-    stepId: "empresa",
-    type: "input",
-    format: "text",
-    prompt: "Qual é a razão social da empresa?",
-    placeholder: "Razão social da empresa",
-    reviewLabel: "Razão social",
-  },
-  {
-    id: "endereco",
-    stepId: "empresa",
-    type: "input",
-    format: "text",
-    prompt: "Qual é o endereço da empresa?",
-    helper: "Rua, número, bairro, cidade e UF.",
-    placeholder: "Av. Paulista, 1000 - Bela Vista, São Paulo - SP",
-    reviewLabel: "Endereço",
-  },
+  // Razão social e endereço (logradouro, número, complemento, bairro, município, UF)
+  // vêm da BrasilAPI pelo CNPJ e são confirmados/editados no card, não como perguntas do chat.
   {
     id: "nomeResponsavel",
     stepId: "empresa",
@@ -174,30 +157,6 @@ export const onboardingQuestions: Question[] = [
   },
 
   // Filiais / unidades
-  {
-    id: "temFiliais",
-    stepId: "empresa",
-    type: "single",
-    prompt: (a) =>
-      ehFornecedor(a) ? "A empresa tem filiais?" : "Possui mais de uma unidade?",
-    reviewLabel: "Tem filiais / unidades",
-    options: simNao,
-  },
-  {
-    id: "enderecosFiliais",
-    stepId: "empresa",
-    type: "input",
-    format: "text",
-    prompt: (a) =>
-      ehFornecedor(a)
-        ? "Informe os endereços das filiais (um por linha, se preferir)."
-        : "Informe os endereços das outras unidades (um por linha, se preferir).",
-    helper: "Pode listar todos no mesmo campo.",
-    placeholder: "Rua A, 100 - Centro, Campinas - SP; Rua B, 200 - ...",
-    reviewLabel: "Endereços das filiais / unidades",
-    when: (a) => a.temFiliais === "sim",
-  },
-
   // ───────────────────────── Operação ─────────────────────────
 
   // Fornecedor: categorias de produtos
@@ -317,13 +276,23 @@ export const onboardingQuestions: Question[] = [
     options: weekDays,
   },
   {
-    id: "horariosRecebimento",
+    id: "horarioInicio",
     stepId: "operacao",
     type: "input",
-    format: "text",
-    prompt: "Em quais horários você recebe mercadorias?",
-    placeholder: "Ex: 08h às 12h e 14h às 17h",
-    reviewLabel: "Horários de recebimento",
+    format: "time",
+    prompt: "A partir de que horário você recebe mercadorias?",
+    helper: "Selecione o horário.",
+    reviewLabel: "Recebe a partir de",
+    when: ehRestaurante,
+  },
+  {
+    id: "horarioFim",
+    stepId: "operacao",
+    type: "input",
+    format: "time",
+    prompt: "Até que horário você recebe mercadorias?",
+    helper: "Selecione o horário.",
+    reviewLabel: "Recebe até",
     when: ehRestaurante,
   },
   {
@@ -339,7 +308,7 @@ export const onboardingQuestions: Question[] = [
     id: "restricaoCaminhoesDetalhe",
     stepId: "operacao",
     type: "input",
-    format: "text",
+    format: "textoCurto",
     prompt: "Qual é a restrição de acesso para caminhões?",
     placeholder: "Ex: Rua estreita, só caminhão pequeno até 14h",
     reviewLabel: "Detalhe da restrição",

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import type { AnswerValue, MultiChoiceQuestion, SingleChoiceQuestion } from "@/types/onboarding";
+import type { AnswerValue, MultiChoiceQuestion, SingleChoiceQuestion } from "@/features/onboarding/types";
 import { Button } from "@/components/ui/Button";
 import { ChoiceChip } from "./ChoiceChip";
 

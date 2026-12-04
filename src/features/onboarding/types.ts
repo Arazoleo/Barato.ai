@@ -6,12 +6,12 @@ export type Answers = Record<string, AnswerValue | undefined>;
 
 export type FieldFormat =
   | "text"
+  | "textoCurto"
   | "email"
   | "phone"
   | "cnpj"
-  | "cep"
-  | "uf"
-  | "integer";
+  | "integer"
+  | "time";
 
 export interface StepDefinition {
   id: string;
