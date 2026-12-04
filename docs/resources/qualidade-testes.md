@@ -5,13 +5,14 @@
 | RN | Pedro Marx Amaral Abreu |
 | RT | Pedro Marx Amaral Abreu |
 | Repositórios afetados | `Barato.ai` |
-| Branch | `feat/qualidade-testes` (base: `feat/integracao-banco-dados` @ `0572580`) |
+| Branch | `feat/qualidade-testes` (sincronizada com `develop`) |
 | sql_path | — |
 | Status | rascunho |
 
 ## Objetivo
 
-Criar a base de qualidade do projeto: testes unitários automatizados do onboarding e um
+Criar a base de qualidade do projeto: testes unitários automatizados do onboarding e da
+integração com WhatsApp, e um
 pipeline de CI que verifica cada push e PR. Atende ao `best-pratices.md` (seção 4) e
 torna verificáveis, sem intervenção manual, os critérios automáticos de `docs/validators/`.
 
@@ -30,18 +31,21 @@ torna verificáveis, sem intervenção manual, os critérios automáticos de `do
 ### 2. Cobertura — o que será testado
 
 Os testes verificam o **comportamento atual do código** (proteção contra regressão). Onde o
-código diverge da documentação, a divergência fica registrada em `tech-debt.md` (TD-08) e
-não é "corrigida" pelo teste.
+código diverge da documentação ou tem defeito conhecido, a divergência fica registrada em
+`tech-debt.md` e não é "corrigida" pelo teste (ex.: TD-10 é documentado por um teste que
+registra o comportamento atual).
 
 | Prioridade | Módulo | Casos principais |
 | :--- | :--- | :--- |
 | P1 | `features/onboarding/lib/validators.ts` | e-mail válido/inválido; telefone com 10 e 11 dígitos e curto; UF válida, minúscula e inexistente; número `"1000"`, `"1000-A"`, `"S/N"`, `"SN"`, vazio, só letras |
 | P1 | `features/onboarding/lib/fieldFormats.ts` | `validateInput`: obrigatório × opcional; cada formato (`text`, `email`, `phone`, `time`, `integer` com `min`/`max`); máscaras de telefone e CNPJ em entrada parcial e completa |
 | P1 | `features/onboarding/lib/flow.ts` | perguntas visíveis por tipo de conta (`when`); `getNextCursor` → primeira pendente ou `REVIEW_CURSOR`; string vazia conta como respondida; `formatAnswer` com rótulos de opção e "Sem complemento"; `getCurrentStepId` |
-| P1 | `features/onboarding/lib/mapToDb.ts` | fornecedor e restaurante completos → linha esperada; `sim`/`nao` → boolean; `pedidoMinimo` numérico, vazio e inválido → `number`/`null`; seleção única vira lista; opcionais vazios → `null`; `trim` |
-| P1 | `features/onboarding/lib/onboardingSchema.ts` | payload válido de cada tipo; `tipoConta` inválido; campo obrigatório ausente gera erro no caminho certo; listas vazias; horário inválido; `restricaoCaminhoes = sim` sem detalhe |
+| P1 | `features/onboarding/lib/mapToDb.ts` | fornecedor e restaurante completos → linha esperada; `sim`/`nao` → boolean; `pedidoMinimo` numérico, vazio e inválido → `number`/`null`; `regioesAtende` como lista de UFs; seleção única vira lista; opcionais vazios → `null`; `trim` |
+| P1 | `features/onboarding/lib/onboardingSchema.ts` | payload válido de cada tipo; `tipoConta` inválido; campo obrigatório ausente gera erro no caminho certo; listas vazias; `regioesAtende` com UF inválida; horário inválido; `restricaoCaminhoes = sim` sem detalhe |
 | P2 | `lib/cnpj/service.ts` (com `fetch` simulado) | CNPJ ativo → dados e endereço montados; `404`/`400` → `inexistente`; situação ≠ ATIVA → `inativa`; erro de rede e `5xx` → `api`; normalização da máscara na URL |
-| P2 | `app/api/onboarding/route.ts` (Supabase e `lookupCnpj` simulados) | JSON inválido → `400`; schema inválido → `400` com `errors`; CNPJ inexistente/inativo → `422`; BrasilAPI fora → `502`; Supabase não configurado ou erro no insert → `500`; sucesso → `201 { id, tipo }` na tabela certa |
+| P2 | `app/api/onboarding/route.ts` (Supabase e `lookupCnpj` simulados) | JSON inválido → `400`; schema inválido → `400` com `errors`; CNPJ inexistente/inativo → `422`; BrasilAPI fora → `502`; CNPJ já cadastrado (`23505`) → `409`; Supabase não configurado ou outro erro no insert → `500`; sucesso → `201 { id, tipo }` na tabela certa |
+| P2 | `app/api/webhooks/evolution/route.ts` (`handleMessage` e `after` simulados) | segredo ausente, errado ou de tamanho diferente → `401`; evento diferente de `messages.upsert` (inclusive `MESSAGES_UPSERT`) → `200` sem processar; `fromMe`, grupo (`@g.us`) e `status@broadcast` → `200` sem processar; mensagem válida → `200` e `handleMessage` agendado |
+| P2 | `lib/whatsapp/handle-message.ts` (Supabase e Evolution simulados) | texto, legenda e mídia extraídos do payload; mensagem duplicada (upsert sem linha) não responde; mídia → upload com extensão do mimetype (`audio/ogg; codecs=opus` → `.ogg`); remetente via `find_whatsapp_sender` só com JID de telefone; falha na busca do remetente não impede a gravação; resposta provisória com o rótulo do tipo |
 
 ### 3. CI — GitHub Actions
 
@@ -49,8 +53,8 @@ Arquivo `.github/workflows/ci.yml`:
 
 - Dispara em `pull_request` e `push` para `develop` e `main`.
 - Passos: `npm ci` → `npm run typecheck` → `npm test` → `npm run build`.
-- O build recebe valores **fictícios** de `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`;
-  nenhum segredo real é usado no CI.
+- Nenhum segredo é usado no CI: o build passa sem variáveis de ambiente (o cliente
+  Supabase só é criado em tempo de execução).
 
 Bloquear merge com CI falhando (*branch protection*) depende do admin do repositório e
 está fora desta entrega.
@@ -60,9 +64,8 @@ está fora desta entrega.
 - Testes de componentes React e do hook `useOnboardingFlow` (exigem ambiente DOM).
 - `fetchCnpj.ts` e `submitOnboarding.ts` (wrappers finos de `fetch` no cliente).
 - `app/api/cnpj/[cnpj]/route.ts` (apenas mapeia `reason` → status; coberto indiretamente pelo service).
-- Código da branch `feat/integracao-wpp` (ainda não integrada; ver TD-03, TD-07).
 - Testes de integração com Supabase real e testes E2E.
-- Lint (TD-19) e meta de cobertura percentual.
+- Lint (TD-17) e meta de cobertura percentual.
 - Correção de qualquer item do `tech-debt.md`.
 
 ## Arquivos previstos
@@ -77,6 +80,6 @@ Alterações em arquivos existentes: `package.json` / `package-lock.json` (Vites
 
 ## Integração
 
-PR `feat/qualidade-testes → develop` somente após `feat/integracao-banco-dados` ser
-integrada à `develop`. Se ela for integrada com squash, rebasear com
-`git rebase --onto origin/develop 0572580 feat/qualidade-testes`.
+A branch nasceu de `feat/integracao-banco-dados` e foi sincronizada com a `develop` após os
+PRs #3 (banco-dados) e #4 (WhatsApp). PR `feat/qualidade-testes → develop` ao fim das
+entregas de testes e CI. Resolve TD-11 e TD-12 do `tech-debt.md`.
