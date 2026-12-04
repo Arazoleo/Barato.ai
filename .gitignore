@@ -5,7 +5,6 @@ next-env.d.ts
 *.tsbuildinfo
 .env
 .env*.local
-.env.evolution
 .DS_Store
 # CLI do Supabase: configuração e estado locais, fora do repositório
 supabase/.temp

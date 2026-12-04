@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/onboarding/route";
-import { lookupCnpj } from "@/lib/cnpj/service";
+import { lookupCnpj } from "@/features/onboarding/lib/cnpj/service";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { fornecedorAnswers, restauranteAnswers } from "@/test/fixtures";
 
-vi.mock("@/lib/cnpj/service", () => ({ lookupCnpj: vi.fn() }));
+vi.mock("@/features/onboarding/lib/cnpj/service", () => ({ lookupCnpj: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServer: vi.fn() }));
 
 const cnpjAtivo = {

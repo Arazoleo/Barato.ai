@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { lookupCnpj } from "@/lib/cnpj/service";
+import { lookupCnpj } from "@/features/onboarding/lib/cnpj/service";
 
 const fetchMock = vi.fn();
 

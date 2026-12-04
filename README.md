@@ -31,7 +31,7 @@ O MVP (Produto Mínimo Viável) é focado em **restaurantes de uma única regiã
 
 ## Front-end — Credenciamento
 
-Onboarding conversacional determinístico de restaurantes e fornecedores. O rascunho é mantido no `localStorage` durante o preenchimento; ao concluir, os dados são gravados no Supabase via API (ver `docs/resources/backend-supabase.md`). Configure `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` em `.env.local` (modelo em `.env.example`).
+Onboarding conversacional determinístico de restaurantes e fornecedores. O rascunho é mantido no `localStorage` durante o preenchimento; ao concluir, os dados são gravados no Supabase via API (ver `docs/resources/backend-supabase.md`). Variáveis de ambiente centralizadas em `.env` (modelo em `.env.example`).
 
 ```bash
 npm install
@@ -59,9 +59,9 @@ src/
       validators.ts                    validações puras (e-mail, telefone, UF, número)
       onboardingSchema.ts              schema Zod de validação (servidor)
       mapToDb.ts                       converte respostas em linhas das tabelas
+      cnpj/service.ts                  consulta de CNPJ na BrasilAPI (servidor)
       fetchCnpj.ts / submitOnboarding.ts  clientes do front para a API
   lib/
-    cnpj/service.ts                    consulta de CNPJ na BrasilAPI (servidor)
     supabase/server.ts                 cliente Supabase (service role, server-only)
     cn.ts                              utilitário de classes CSS
   components/
@@ -75,10 +75,10 @@ Detalhes de arquitetura, validação e mapeamento em `docs/resources/backend-sup
 
 ## Canais de mensagem — WhatsApp
 
-Recebe as mensagens enviadas ao número do Barato.ai pela Evolution API, grava cada uma no Supabase ligada ao fornecedor ou restaurante que a enviou e responde (ver `docs/resources/whatsapp-integracao.md`). Além das variáveis do Supabase, configure `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e `EVOLUTION_WEBHOOK_SECRET` em `.env.local` (modelo em `.env.example`).
+Recebe as mensagens enviadas ao número do Barato.ai pela Evolution API, grava cada uma no Supabase ligada ao fornecedor ou restaurante que a enviou e responde (ver `docs/resources/whatsapp-integracao.md`). Além das variáveis do Supabase, configure `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE` e `EVOLUTION_WEBHOOK_SECRET` em `.env` (modelo em `.env.example`).
 
 ```bash
-docker compose up -d       # Evolution API, Postgres e Redis; chave global em .env.evolution (modelo em .env.evolution.example)
+docker compose up -d       # Evolution API, Postgres e Redis; variáveis em .env (modelo em .env.example)
 npm run dev -- -p 3001     # porta usada pelo webhook da instância de desenvolvimento
 ```
 
@@ -87,7 +87,7 @@ npm run dev -- -p 3001     # porta usada pelo webhook da instância de desenvolv
 ```
 src/
   app/api/webhooks/evolution/route.ts   POST: recebe os eventos da Evolution (exige x-webhook-secret)
-  lib/whatsapp/
+  features/whatsapp/lib/
     handle-message.ts                   grava a mensagem e a mídia, liga ao remetente e responde
     evolution.ts                        cliente da Evolution API (envio de texto, download de mídia)
 ```

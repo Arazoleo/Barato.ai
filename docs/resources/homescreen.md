@@ -5,7 +5,6 @@
 | RN | Ana Beatriz Ribeiro Garcia |
 | RT | Ana Beatriz Ribeiro Garcia |
 | Repositórios afetados | `Barato.ai` (front) |
-| Branch | `feat/integracao-banco-dados` |
 | sql_path | — (sem banco) |
 | Status | implementado |
 

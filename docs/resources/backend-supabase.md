@@ -5,7 +5,6 @@
 | RN | Ana Beatriz Ribeiro Garcia |
 | RT | Ana Beatriz Ribeiro Garcia |
 | Repositórios afetados | `Barato.ai` (front + API) |
-| Branch | `feat/integracao-banco-dados` |
 | sql_path | `supabase/migrations/0001_init.sql` |
 | Status | implementado |
 
@@ -33,20 +32,18 @@ Front (OnboardingChat)
 
 ## Variáveis de ambiente
 
-Arquivo `.env.local` (coberto por `.gitignore` via `.env*.local`):
+Centralizadas em `.env` (coberto pelo `.gitignore`; modelo em `.env.example`):
 
 ```
 SUPABASE_URL=https://SEU-PROJETO.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   # chave SECRETA (não a publishable/anon)
 ```
 
-Um `.env.example` versionado documenta as chaves sem valores.
-
 ## Validação de CNPJ (BrasilAPI)
 
 O CNPJ não é validado por formato no nosso lado — a BrasilAPI é a fonte da verdade.
 
-- `GET /api/cnpj/{cnpj}` (`src/lib/cnpj/service.ts`) consulta `brasilapi.com.br/api/cnpj/v1/{cnpj}`
+- `GET /api/cnpj/{cnpj}` (`src/features/onboarding/lib/cnpj/service.ts`) consulta `brasilapi.com.br/api/cnpj/v1/{cnpj}`
   (envia `User-Agent`, sem o qual a API recusa chamadas do servidor).
 - Exige **situação cadastral = ATIVA**; caso contrário, bloqueia.
 - Retorna razão social e endereço em partes separadas: `logradouro`, `numero`,
@@ -140,7 +137,7 @@ Discriminada por `tipoConta`, campo a campo:
 | Arquivo | Papel |
 | :--- | :--- |
 | `src/lib/supabase/server.ts` | Cliente Supabase do servidor (service role, server-only) |
-| `src/lib/cnpj/service.ts` | Consulta e validação de CNPJ na BrasilAPI |
+| `src/features/onboarding/lib/cnpj/service.ts` | Consulta e validação de CNPJ na BrasilAPI |
 | `src/app/api/cnpj/[cnpj]/route.ts` | Route Handler `GET` do CNPJ |
 | `src/app/api/onboarding/route.ts` | Route Handler `POST` (valida, revalida CNPJ, grava) |
 | `src/features/onboarding/lib/onboardingSchema.ts` | Schema Zod de validação |

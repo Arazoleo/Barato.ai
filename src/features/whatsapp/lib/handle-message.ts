@@ -1,6 +1,6 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { getMediaBase64, sendText } from "@/lib/whatsapp/evolution";
+import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 
 type MediaContent = { mimetype?: string; caption?: string };
 
@@ -24,7 +24,7 @@ export type EvolutionMessageData = {
   };
 };
 
-/** No máximo um dos vínculos é preenchido: a mensagem tem um único remetente. */
+/** No máximo um vínculo preenchido. */
 type Sender = { supplier_id: string | null; restaurant_id: string | null };
 
 const NO_SENDER: Sender = { supplier_id: null, restaurant_id: null };
@@ -58,16 +58,13 @@ function extensionFromMime(mimetype: string) {
   return mimetype.split(";")[0].split("/")[1] ?? "bin";
 }
 
-/** Um @lid não é telefone, então vale o primeiro JID de telefone que o payload trouxer. */
+/** Primeiro JID de telefone do payload (@lid não é telefone). */
 function senderPhoneJid(key: EvolutionMessageData["key"]) {
   const candidates = [key.remoteJid, key.remoteJidAlt, key.senderPn];
   return candidates.find((jid) => jid?.endsWith(PHONE_JID_SUFFIX)) ?? null;
 }
 
-/**
- * Sem telefone, sem cadastro ou com mais de um cadastro, a mensagem fica sem vínculo.
- * Uma falha na busca também não impede a gravação, para a mensagem não se perder.
- */
+/** Sem telefone, sem cadastro ou com mais de um, a mensagem fica sem vínculo. */
 async function findSender(phoneJid: string | null): Promise<Sender> {
   if (!phoneJid) {
     return NO_SENDER;
@@ -86,14 +83,14 @@ export async function handleMessage(data: EvolutionMessageData) {
   const { text, media } = extractContent(data.message);
   const sender = await findSender(senderPhoneJid(key));
 
-  // A Evolution pode reenviar o mesmo evento; o message_id único garante que cada mensagem é processada uma vez.
+  // upsert por message_id: evita reprocessar eventos reenviados.
   const { data: inserted, error } = await supabase
     .from("whatsapp_messages")
     .upsert(
       {
         message_id: key.id,
         remote_jid: key.remoteJid,
-        // Quando o remoteJid vem como @lid, o telefone real só aparece nesses campos alternativos.
+        // @lid: telefone real vem nos campos alternativos.
         phone_jid: key.remoteJidAlt ?? key.senderPn ?? null,
         push_name: data.pushName ?? null,
         type: data.messageType,
@@ -133,7 +130,7 @@ export async function handleMessage(data: EvolutionMessageData) {
     }
   }
 
-  // Resposta provisória só para validar o fluxo ponta a ponta; o agente de cotações substitui isto.
+  // Resposta provisória; o agente de cotações substitui isto.
   const label = TYPE_LABELS[data.messageType] ?? data.messageType;
   await sendText(key.remoteJid, `Recebi sua mensagem de ${label}`);
 }

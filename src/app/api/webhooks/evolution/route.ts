@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { after, type NextRequest } from "next/server";
-import { handleMessage, type EvolutionMessageData } from "@/lib/whatsapp/handle-message";
+import { handleMessage, type EvolutionMessageData } from "@/features/whatsapp/lib/handle-message";
 
 export const runtime = "nodejs";
 
@@ -12,7 +12,7 @@ type EvolutionWebhookBody = {
 function isValidSecret(received: string | null) {
   const expected = Buffer.from(process.env.EVOLUTION_WEBHOOK_SECRET ?? "");
   const actual = Buffer.from(received ?? "");
-  // timingSafeEqual lança erro com tamanhos diferentes, então a checagem de tamanho vem antes.
+  // Checa tamanho antes: timingSafeEqual lança com tamanhos diferentes.
   return (
     expected.length > 0 &&
     actual.length === expected.length &&
@@ -30,19 +30,19 @@ export async function POST(req: NextRequest) {
   }
 
   const body = (await req.json()) as EvolutionWebhookBody;
-  // O evento pode chegar como "messages.upsert" ou "MESSAGES_UPSERT", dependendo da configuração da instância.
+  // Aceita "messages.upsert" e "MESSAGES_UPSERT".
   const event = body.event?.toLowerCase().replace("_", ".");
   const data = body.data;
   if (event !== "messages.upsert" || !data?.key) {
     return new Response("OK", { status: 200 });
   }
 
-  // Sem o filtro de fromMe o bot responderia às próprias mensagens em loop.
+  // Ignora as próprias mensagens (evita loop), grupos e status.
   if (data.key.fromMe === true || isIgnoredChat(data.key.remoteJid)) {
     return new Response("OK", { status: 200 });
   }
 
-  // Responde logo para a Evolution não ficar esperando; o processamento roda depois da resposta.
+  // Responde já e processa depois, para a Evolution não esperar.
   after(async () => {
     try {
       await handleMessage(data);

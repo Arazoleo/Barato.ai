@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { after, NextRequest } from "next/server";
 import { POST } from "@/app/api/webhooks/evolution/route";
-import { handleMessage } from "@/lib/whatsapp/handle-message";
+import { handleMessage } from "@/features/whatsapp/lib/handle-message";
 
-vi.mock("@/lib/whatsapp/handle-message", () => ({ handleMessage: vi.fn() }));
+vi.mock("@/features/whatsapp/lib/handle-message", () => ({ handleMessage: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: vi.fn(),
