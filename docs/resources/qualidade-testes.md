@@ -13,7 +13,7 @@
 
 Criar a base de qualidade do projeto: testes unitários automatizados do onboarding e da
 integração com WhatsApp, e um
-pipeline de CI que verifica cada push e PR. Atende ao `best-pratices.md` (seção 4) e
+pipeline de CI que verifica cada push e PR. Atende ao `docs/best-practices.md` (seção 4) e
 torna verificáveis, sem intervenção manual, os critérios automáticos de `docs/validators/`.
 
 ## Escopo
@@ -44,10 +44,10 @@ registra o comportamento atual).
 | P1 | `features/onboarding/lib/flow.ts` | perguntas visíveis por tipo de conta (`when`); `getNextCursor` → primeira pendente ou `REVIEW_CURSOR`; string vazia conta como respondida; `formatAnswer` com rótulos de opção e "Sem complemento"; `getCurrentStepId` |
 | P1 | `features/onboarding/lib/mapToDb.ts` | fornecedor e restaurante completos → linha esperada; `sim`/`nao` → boolean; `pedidoMinimo` numérico, vazio e inválido → `number`/`null`; `regioesAtende` como lista de UFs; seleção única vira lista; opcionais vazios → `null`; `trim` |
 | P1 | `features/onboarding/lib/onboardingSchema.ts` | payload válido de cada tipo; `tipoConta` inválido; campo obrigatório ausente gera erro no caminho certo; listas vazias; `regioesAtende` com UF inválida; horário inválido; `restricaoCaminhoes = sim` sem detalhe |
-| P2 | `lib/cnpj/service.ts` (com `fetch` simulado) | CNPJ ativo → dados e endereço montados; `404`/`400` → `inexistente`; situação ≠ ATIVA → `inativa`; erro de rede e `5xx` → `api`; normalização da máscara na URL |
+| P2 | `features/onboarding/lib/cnpj/service.ts` (com `fetch` simulado) | CNPJ ativo → dados e endereço montados; `404`/`400` → `inexistente`; situação ≠ ATIVA → `inativa`; erro de rede e `5xx` → `api`; normalização da máscara na URL |
 | P2 | `app/api/onboarding/route.ts` (Supabase e `lookupCnpj` simulados) | JSON inválido → `400`; schema inválido → `400` com `errors`; CNPJ inexistente/inativo → `422`; BrasilAPI fora → `502`; CNPJ já cadastrado (`23505`) → `409`; Supabase não configurado ou outro erro no insert → `500`; sucesso → `201 { id, tipo }` na tabela certa |
 | P2 | `app/api/webhooks/evolution/route.ts` (`handleMessage` e `after` simulados) | segredo ausente, errado ou de tamanho diferente → `401`; evento diferente de `messages.upsert` (inclusive `MESSAGES_UPSERT`) → `200` sem processar; `fromMe`, grupo (`@g.us`) e `status@broadcast` → `200` sem processar; mensagem válida → `200` e `handleMessage` agendado |
-| P2 | `lib/whatsapp/handle-message.ts` (Supabase e Evolution simulados) | texto, legenda e mídia extraídos do payload; mensagem duplicada (upsert sem linha) não responde; mídia → upload com extensão do mimetype (`audio/ogg; codecs=opus` → `.ogg`); remetente via `find_whatsapp_sender` só com JID de telefone; falha na busca do remetente não impede a gravação; resposta provisória com o rótulo do tipo |
+| P2 | `features/whatsapp/lib/handle-message.ts` (Supabase e Evolution simulados) | texto, legenda e mídia extraídos do payload; mensagem duplicada (upsert sem linha) não responde; mídia → upload com extensão do mimetype (`audio/ogg; codecs=opus` → `.ogg`); remetente via `find_whatsapp_sender` só com JID de telefone; falha na busca do remetente não impede a gravação; resposta provisória com o rótulo do tipo |
 
 ### 3. CI — GitHub Actions
 
@@ -86,5 +86,5 @@ Alterações em arquivos existentes: `package.json` / `package-lock.json` (Vites
 ## Integração
 
 A branch nasceu de `feat/integracao-banco-dados` e foi sincronizada com a `develop` após os
-PRs #3 (banco-dados) e #4 (WhatsApp). PR `feat/qualidade-testes → develop` ao fim das
+PRs #3 (banco-dados) e #4 (WhatsApp) e, de novo, após a reorganização de pastas (`e4523c8`). PR `feat/qualidade-testes → develop` ao fim das
 entregas de testes e CI. Resolve TD-11 e TD-12 do `tech-debt.md`.
