@@ -7,7 +7,7 @@
 | Repositórios afetados | `Barato.ai` |
 | Branch | `feat/qualidade-testes` (sincronizada com `develop`) |
 | sql_path | — |
-| Status | rascunho |
+| Status | implementado |
 
 ## Objetivo
 
@@ -86,5 +86,5 @@ Alterações em arquivos existentes: `package.json` / `package-lock.json` (Vites
 ## Integração
 
 A branch nasceu de `feat/integracao-banco-dados` e foi sincronizada com a `develop` após os
-PRs #3 (banco-dados) e #4 (WhatsApp) e, de novo, após a reorganização de pastas (`e4523c8`). PR `feat/qualidade-testes → develop` ao fim das
-entregas de testes e CI. Resolve TD-11 e TD-12 do `tech-debt.md`.
+PRs #3 (banco-dados) e #4 (WhatsApp) e, de novo, após a reorganização de pastas (`e4523c8`). Integrada pelo PR #5 (`feat/qualidade-testes → develop`), aprovado em 05/12/2026,
+com o CI verde. Resolveu TD-11 e TD-12 do `tech-debt.md`.
