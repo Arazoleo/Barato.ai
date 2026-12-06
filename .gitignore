@@ -10,3 +10,6 @@ next-env.d.ts
 supabase/.temp
 supabase/config.jsonc
 supabase/.gitignore
+
+# Relatório de cobertura dos testes
+coverage/

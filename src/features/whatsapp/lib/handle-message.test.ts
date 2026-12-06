@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { extrairOferta } from "@/features/extracao/lib/extrairOferta";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 import { handleMessage, type EvolutionMessageData } from "@/features/whatsapp/lib/handle-message";
 
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServer: vi.fn() }));
+vi.mock("@/features/extracao/lib/extrairOferta", () => ({ extrairOferta: vi.fn() }));
 vi.mock("@/features/whatsapp/lib/evolution", () => ({ getMediaBase64: vi.fn(), sendText: vi.fn() }));
 
 const PHONE = "5511987654321@s.whatsapp.net";
@@ -154,13 +156,46 @@ describe("handleMessage", () => {
     expect(gravado(db).text_content).toBe("Cotação");
   });
 
-  it("falha no upload é propagada e não responde", async () => {
+  it("falha na mídia pede para reenviar e não extrai oferta", async () => {
+    db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
     vi.mocked(getMediaBase64).mockResolvedValue({ buffer: Buffer.from("x"), mimetype: "image/jpeg" });
     db.upload.mockResolvedValue({ error: new Error("upload falhou") });
-    await expect(
-      handleMessage(message({ messageType: "imageMessage", message: { imageMessage: {} } })),
-    ).rejects.toThrow("upload falhou");
-    expect(sendText).not.toHaveBeenCalled();
+    await handleMessage(message({ messageType: "imageMessage", message: { imageMessage: {} } }));
+    expect(sendText).toHaveBeenCalledExactlyOnceWith(PHONE, "Não consegui abrir o arquivo. Pode enviar de novo?");
+    expect(extrairOferta).not.toHaveBeenCalled();
+  });
+
+  describe("oferta de fornecedor", () => {
+    beforeEach(() => {
+      db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
+    });
+
+    it("pergunta o que faltou", async () => {
+      vi.mocked(extrairOferta).mockResolvedValue({ faltando: ["valor do frete", "data de entrega"] });
+      await handleMessage(message());
+      expect(extrairOferta).toHaveBeenCalledWith({ id: "row-1", supplierId: "sup-1", texto: "Olá", midia: null });
+      expect(sendText).toHaveBeenCalledWith(
+        PHONE,
+        "Recebi sua oferta, obrigado! Para completar, me informe: valor do frete, data de entrega.",
+      );
+    });
+
+    it("confirma a oferta completa", async () => {
+      vi.mocked(extrairOferta).mockResolvedValue({ faltando: [] });
+      await handleMessage(message());
+      expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua oferta completa, obrigado!");
+    });
+
+    it("erro na extração não impede a resposta", async () => {
+      vi.mocked(extrairOferta).mockRejectedValue(new Error("falhou"));
+      await handleMessage(message());
+      expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua mensagem de texto");
+    });
+  });
+
+  it("restaurante ou número desconhecido não passa pela extração", async () => {
+    await handleMessage(message());
+    expect(extrairOferta).not.toHaveBeenCalled();
   });
 
   it("tipo sem rótulo conhecido responde com o nome do tipo", async () => {

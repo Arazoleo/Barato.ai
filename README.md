@@ -96,6 +96,21 @@ src/
 
 `supabase/migrations/20261126000000_whatsapp_messages.sql` cria a tabela `whatsapp_messages` e o bucket `whatsapp-media`; `supabase/migrations/20261202000000_whatsapp_messages_remetente.sql` liga cada mensagem a `suppliers` ou `restaurants`. As duas rodam depois do `0001_init.sql`.
 
+## Cotações
+
+O restaurante cria o pedido em `/pedidos/novo`, os fornecedores compatíveis recebem a cotação pelo WhatsApp, o Gemini lê as respostas e a página do pedido mostra o ranking pelo custo real (ver `docs/resources/pedidos.md`, `cotacoes.md` e `extracao-ofertas.md`). Configure também `GOOGLE_GENERATIVE_AI_API_KEY` em `.env`. Sem login e com o free tier do Gemini, use só dados fictícios.
+
+```
+src/
+  app/pedidos/, app/api/pedidos/   telas e rotas do pedido
+  features/pedidos/                formulário, resultado e envio das cotações
+  features/cotacoes/lib/           custo real, limites e ranking (sem IA)
+  features/extracao/lib/           leitura das respostas com o Gemini
+  lib/gemini.ts                    cliente do Gemini
+```
+
+As tabelas ficam em `supabase/migrations/20261206000000_cotacoes.sql` e `20261206000100_offer_extractions.sql`, que rodam depois das anteriores.
+
 ## Contribuidores e Responsabilidades
 
 As frentes de trabalho do projeto estão organizadas abaixo. Cada integrante lidera uma frente, com decisões principais revisadas por todo o grupo.

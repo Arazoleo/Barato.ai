@@ -5,6 +5,7 @@ async function evolutionPost<T>(path: string, body: unknown): Promise<T> {
     method: "POST",
     headers: { apikey: process.env.EVOLUTION_API_KEY!, "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) {
     throw new Error(`Evolution API error ${res.status}: ${await res.text()}`);
