@@ -26,6 +26,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `pedidos.md` | Tela de pedidos, busca de fornecedores e envio das cotações |
 | `extracao-ofertas.md` | Extração de ofertas de texto, áudio, foto e PDF com o Gemini |
 | `negociacao.md` | Contrapropostas automáticas e aprovação da compra pelo dono |
+| `conversa.md` | Conversa natural com o fornecedor no WhatsApp: lotes de mensagens, memória e respostas da IA |
 | `qualidade-testes.md` | Testes automatizados e CI |
 | `qualidade-lint.md` | Lint (análise estática) com as regras do `AGENTS.md` no CI |
 | `qualidade-cobertura.md` | Métricas de cobertura de testes no CI e meta de 100% no Custo Real |

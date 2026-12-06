@@ -12,7 +12,7 @@ Recurso correspondente: `docs/resources/negociacao.md`.
 | 4 | Cada situação da tabela "O que pedir" | Um teste por linha e um com vários bloqueios juntos |
 | 5 | Limite de rodadas | `max_rodadas` 0 nunca negocia; 2 envia no máximo duas contrapropostas |
 | 6 | Oferta incompleta não é negociada | Sem frete, item ou data, o bot só pergunta o que falta |
-| 7 | Preço máximo protegido | Mudar `preco_max` sem mudar a situação da oferta não muda o texto; nenhum texto cita concorrentes |
+| 7 | Preço máximo protegido | Mudar `preco_max` sem mudar a situação da oferta não muda os valores pedidos; nenhum texto cita concorrentes |
 | 8 | Leitura das respostas | Um teste por linha da tabela "Como ler a resposta" |
 | 9 | Aceite sem contraproposta é ignorado | "Fechado" logo após a cotação não grava oferta |
 | 10 | Mensagens simultâneas | Duas ofertas ao mesmo tempo geram uma só contraproposta da mesma rodada |

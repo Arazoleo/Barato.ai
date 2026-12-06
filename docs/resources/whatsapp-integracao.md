@@ -185,6 +185,15 @@ LOG_LEVEL=ERROR,WARN
 
 Sem as mensagens salvas, a Evolution não entrega imagem, áudio nem PDF: o teste é só com texto.
 
+## Mudança: conversa natural
+
+Decidida por Leonardo em 06/12/2026; Miguel revisa no PR. Regras em `conversa.md`.
+
+- Mensagens de fornecedores não são mais respondidas uma a uma: entram num lote, e o
+  `handle-message.ts` chama `conversar`. Isso substitui as respostas da seção anterior.
+- Restaurantes e números desconhecidos continuam com "Recebi sua mensagem de <tipo>".
+- `sendText` aceita o tempo de "digitando...".
+
 ## Dependências e cuidados
 
 - `suppliers` e `restaurants` são criadas por `supabase/migrations/0001_init.sql`, da
