@@ -22,6 +22,10 @@ jobs:
       - name: Typecheck (sem imports/variáveis não usados)
         run: npx tsc --noEmit --noUnusedLocals --noUnusedParameters
 
+      # Avisos (código existente, ver tech-debt.md) aparecem no log sem falhar o job.
+      - name: Lint
+        run: npm run lint
+
       - name: Testes
         run: npm test
 
