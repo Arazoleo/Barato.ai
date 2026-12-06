@@ -31,7 +31,7 @@ interpreta a resposta do fornecedor.
 | # | Pergunta | Decisão | Motivo |
 | :--- | :--- | :--- | :--- |
 | N1 | Quando negociar? | Assim que a oferta de cada fornecedor estiver completa | Não depende de esperar todos responderem |
-| N2 | Quanto de desconto pedir? | 5% sobre o preço do próprio fornecedor; 10% nos itens acima do limite | A conta parte do preço dele, então o valor pedido não mostra o limite do dono |
+| N2 | Quanto de desconto pedir? | 5% sobre o preço do próprio fornecedor; 10% quando o custo real passa do limite | A conta parte do preço dele, então o valor pedido não mostra o limite do dono |
 | N3 | Pedir também entrega no prazo e outra forma de pagamento? | Sim, quando a oferta estiver fora do ranking por isso | O fornecedor já recebeu essas condições na cotação, e o pedido pode salvar a oferta |
 
 ## Quando o agente faz uma contraproposta
@@ -52,7 +52,7 @@ Enquanto uma contraproposta está sem resposta, o bot não envia outra.
 
 | Situação da oferta | Pedido |
 | :--- | :--- |
-| Preço de algum item acima do limite | 10% de desconto nesses itens |
+| Custo real acima do limite | 10% de desconto em todos os itens |
 | Abaixo do pedido mínimo | Aceitar o valor da compra como está |
 | Entrega depois da data limite (N3) | Entregar até a data limite |
 | Forma de pagamento incompatível (N3) | Aceitar uma das formas do pedido |
@@ -98,8 +98,9 @@ Se a mensagem trouxer um valor e um aceite para o mesmo ponto, vale o valor escr
 aceite nunca cria valores: sem contraproposta aguardando resposta, ele é ignorado. Assim, um
 "ok, valeu" depois de "faço por 87" não vira aceite do valor que o agente tinha pedido.
 
-A IA passa a receber os valores pedidos na contraproposta, que o fornecedor já conhece. O
-preço máximo continua fora.
+A IA passa a receber os preços que o próprio fornecedor já informou e o texto da
+contraproposta, que ele já conhece. Assim, "faço a caixa por 87" usa o tamanho de caixa já
+combinado. O preço máximo continua fora.
 
 ## Aprovação do dono
 
@@ -161,7 +162,9 @@ pode rodar de novo.
 | `src/features/negociacao/lib/aplicarAceites.ts` | Aplica os valores aceitos (função pura) |
 | `src/features/negociacao/lib/mensagens.ts` | Textos da contraproposta, da confirmação e do encerramento |
 | `src/features/negociacao/lib/negociar.ts` | Verifica as condições, grava e envia |
-| `src/features/negociacao/lib/aprovarOferta.ts` | Confere, grava a aprovação e avisa os fornecedores |
+| `src/features/negociacao/lib/aprovarOferta.ts` | Confere e grava a aprovação |
+| `src/features/negociacao/lib/enviarAvisosFinais.ts` | Confirma com o vencedor e avisa os outros |
+| `src/features/pedidos/lib/enviarERegistrar.ts` | Envio pelo WhatsApp com registro do resultado, comum a todas as mensagens |
 | `src/app/api/pedidos/[token]/aprovar/route.ts` | Rota da aprovação |
 
 Alterações em `extracao` (novos campos), `pedidos` (botão, resultado e reenvio) e

@@ -61,7 +61,8 @@ e a tela oferece "Tentar enviar de novo", só para as cotações não enviadas.
 | Rota | Resposta |
 | :--- | :--- |
 | `POST /api/pedidos` | `201 { token }`; `400` dados inválidos; `404` CNPJ não cadastrado; `500` falha ao gravar |
-| `POST /api/pedidos/{token}/reenviar` | `200`; `404` se o pedido não existe ou não está aberto |
+| `POST /api/pedidos/{token}/reenviar` | `200`; `404` se o pedido não existe ou foi encerrado sem compra. Depois da aprovação, reenvia os avisos finais |
+| `POST /api/pedidos/{token}/aprovar` | ver `negociacao.md` |
 | `POST /api/pedidos/{token}/encerrar` | `200`; `404` se o pedido não existe ou não está aberto |
 
 Encerrar fecha o pedido e as cotações. Isso importa porque um fornecedor com duas cotações
@@ -69,7 +70,7 @@ abertas tem a resposta enviada para revisão.
 
 ## Telas
 
-- **Novo pedido:** CNPJ, categoria, itens (produto, quantidade, unidade e preço máximo), data
+- **Novo pedido:** CNPJ, categoria, itens (produto, quantidade, unidade e preço máximo já entregue), data
   limite, formas de pagamento e número máximo de rodadas.
 - **Pedido:** ranking com a conta do custo real, ofertas fora do ranking com os motivos e
   situação de cada fornecedor. Atualiza sozinha a cada 10 segundos enquanto o pedido está aberto.
@@ -92,6 +93,4 @@ As categorias e formas de pagamento vêm do onboarding, sem repetir as listas.
 ## Fora de escopo nesta fase
 
 - Login (TD-23).
-- Contrapropostas automáticas. O número máximo de rodadas é gravado, mas ainda não tem efeito.
-- Aprovação da oferta e fechamento com o fornecedor.
 - Cotação por e-mail.

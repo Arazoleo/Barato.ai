@@ -98,7 +98,7 @@ src/
 
 ## Cotações
 
-O restaurante cria o pedido em `/pedidos/novo`, os fornecedores compatíveis recebem a cotação pelo WhatsApp, o Gemini lê as respostas e a página do pedido mostra o ranking pelo custo real (ver `docs/resources/pedidos.md`, `cotacoes.md` e `extracao-ofertas.md`). Configure também `GOOGLE_GENERATIVE_AI_API_KEY` em `.env`. Sem login e com o free tier do Gemini, use só dados fictícios.
+O restaurante cria o pedido em `/pedidos/novo`, os fornecedores compatíveis recebem a cotação pelo WhatsApp, o Gemini lê as respostas o agente negocia dentro dos limites do dono e a página do pedido mostra o ranking pelo custo real, para ele aprovar a compra (ver `docs/resources/pedidos.md`, `cotacoes.md`, `extracao-ofertas.md` e `negociacao.md`). Configure também `GOOGLE_GENERATIVE_AI_API_KEY` em `.env`. Sem login e com o free tier do Gemini, use só dados fictícios.
 
 ```
 src/
@@ -106,10 +106,11 @@ src/
   features/pedidos/                formulário, resultado e envio das cotações
   features/cotacoes/lib/           custo real, limites e ranking (sem IA)
   features/extracao/lib/           leitura das respostas com o Gemini
+  features/negociacao/lib/         contrapropostas e aprovação da compra
   lib/gemini.ts                    cliente do Gemini
 ```
 
-As tabelas ficam em `supabase/migrations/20261206000000_cotacoes.sql` e `20261206000100_offer_extractions.sql`, que rodam depois das anteriores.
+As tabelas ficam em `supabase/migrations/20261206000000_cotacoes.sql`, `20261206000100_offer_extractions.sql` e `20261206000200_negociacao.sql`, que rodam depois das anteriores.
 
 ## Contribuidores e Responsabilidades
 
