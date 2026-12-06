@@ -25,6 +25,7 @@ Recurso correspondente: `docs/resources/pedidos.md`.
 | 4 | Encerrar o pedido | Novas respostas não geram oferta para ele |
 | 5 | Token inexistente | Página 404 |
 | 6 | Celular (375 px) | Formulário e resultado sem rolagem horizontal |
+| 7 | Em `/pedidos/novo`, clicar em "Voltar ao início" | Abre a tela inicial (`/`); o link tem foco visível ao navegar pelo teclado |
 
 ## Rastreabilidade
 
@@ -34,4 +35,4 @@ Recurso correspondente: `docs/resources/pedidos.md`.
 | Automático 4 | Busca de fornecedores |
 | Automáticos 5 a 7 | Mensagem ao fornecedor |
 | Automático 8 | Fluxo |
-| Funcionais 1 a 6 | Telas, API e Acesso |
+| Funcionais 1 a 7 | Telas, API e Acesso |
