@@ -4,6 +4,7 @@ import { extrairOferta, type ResultadoExtracao } from "@/features/extracao/lib/e
 import type { Midia } from "@/features/extracao/lib/lerOferta";
 import { negociar } from "@/features/negociacao/lib/negociar";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
+import { numeroPermitido } from "@/features/whatsapp/lib/numerosPermitidos";
 
 type MediaContent = { mimetype?: string; caption?: string };
 
@@ -126,10 +127,15 @@ function offerReply(offer: ResultadoExtracao) {
 }
 
 export async function handleMessage(data: EvolutionMessageData) {
-  const supabase = getSupabaseServer();
   const { key } = data;
+  const phoneJid = senderPhoneJid(key);
+  if (!numeroPermitido(phoneJid)) {
+    return;
+  }
+
+  const supabase = getSupabaseServer();
   const { text, media } = extractContent(data.message);
-  const sender = await findSender(senderPhoneJid(key));
+  const sender = await findSender(phoneJid);
 
   // upsert por message_id: evita reprocessar eventos reenviados.
   const { data: inserted, error } = await supabase
