@@ -51,6 +51,15 @@ Se a meta não for atingida, o comando sai com código diferente de 0 e o CI fal
 | Funções | 68,75% (154/224) |
 | Linhas | 63,91% (487/762) |
 
+Após os testes do TD-24 (parte da qualidade, branch `feat/testes-servidor`):
+
+| Métrica | Cobertura |
+| :--- | :--- |
+| Statements | 69,46% (580/835) |
+| Branches | 69,58% (421/605) |
+| Funções | 72,76% (163/224) |
+| Linhas | 68,63% (523/762) |
+
 A maior parte do que falta está em arquivos com 0% (registrados no TD-24). Uma meta geral só
 faz sentido depois que eles forem tratados; até lá, o número serve para acompanhar a evolução
 a cada PR.

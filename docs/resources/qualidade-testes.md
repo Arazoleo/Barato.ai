@@ -66,8 +66,8 @@ está fora desta entrega.
 ## Fora de escopo nesta fase
 
 - Testes de componentes React e do hook `useOnboardingFlow` (exigem ambiente DOM).
-- `fetchCnpj.ts` e `submitOnboarding.ts` (wrappers finos de `fetch` no cliente).
-- `app/api/cnpj/[cnpj]/route.ts` (apenas mapeia `reason` → status; coberto indiretamente pelo service).
+- ~~`fetchCnpj.ts`, `submitOnboarding.ts` e `app/api/cnpj/[cnpj]/route.ts`~~: incluídos depois,
+  na seção "Mudança: TD-24 (parte da qualidade)".
 - Testes de integração com Supabase real e testes E2E.
 - Lint (TD-17) e meta de cobertura percentual.
 - Correção de qualquer item do `tech-debt.md`.
@@ -88,3 +88,23 @@ Alterações em arquivos existentes: `package.json` / `package-lock.json` (Vites
 A branch nasceu de `feat/integracao-banco-dados` e foi sincronizada com a `develop` após os
 PRs #3 (banco-dados) e #4 (WhatsApp) e, de novo, após a reorganização de pastas (`e4523c8`). Integrada pelo PR #5 (`feat/qualidade-testes → develop`), aprovado em 05/12/2026,
 com o CI verde. Resolveu TD-11 e TD-12 do `tech-debt.md`.
+
+## Mudança: TD-24 (parte da qualidade)
+
+Branch `feat/testes-servidor`, a partir da `develop` após o PR #9. O relatório de cobertura
+(`qualidade-cobertura.md`) mostrou arquivos com 0%; os que não são de pedidos e negociação
+ficaram com a frente de qualidade (TD-24, "Pedro (demais)"). Mesmas regras do escopo original:
+testes de caracterização, só arquivos `*.test.ts` novos, nenhum código existente alterado e
+nenhuma dependência nova.
+
+| Prioridade | Módulo | Casos principais |
+| :--- | :--- | :--- |
+| P3 | `app/api/cnpj/[cnpj]/route.ts` (`lookupCnpj` simulado) | `inexistente` → `404`, `inativa` → `422`, `api` → `502`, com `error` e `reason`; sucesso → `200 { data }` |
+| P3 | `features/onboarding/lib/fetchCnpj.ts` (`fetch` simulado) | URL sem máscara; erro de rede → mensagem padrão; erro com `error` no corpo → mensagem da API; erro sem JSON → mensagem padrão; sucesso → campos do formulário |
+| P3 | `features/onboarding/lib/submitOnboarding.ts` (`fetch` simulado) | `POST /api/onboarding` com `{ answers }`; sucesso → `{ id, tipo }`; erro com e sem mensagem → lança `Error` |
+| P3 | `features/whatsapp/lib/evolution.ts` (`fetch` simulado) | URL, `apikey` e corpo a partir do ambiente; erro HTTP → lança com status e texto; `getMediaBase64` → `Buffer` e mimetype; sem variáveis de ambiente, chama a URL com `undefined` (comportamento atual, registrado no TD-25) |
+| P3 | `lib/supabase/server.ts` (`createClient` simulado) | sem variáveis → lança erro; com variáveis → cria o cliente sem sessão; segunda chamada reaproveita o mesmo cliente |
+
+Resultado esperado: os cinco arquivos saem de 0% no relatório de cobertura e a linha de base
+de `qualidade-cobertura.md` é atualizada (linhas: 63,91% → 68,63%). O TD-24 continua aberto para
+pedidos e negociação. PR `feat/testes-servidor → develop`.
