@@ -216,8 +216,12 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
             <span className="text-xs text-slate-500">Quantas vezes pedimos condições melhores a cada fornecedor. Use 0 para não negociar.</span>
           </Campo>
         </div>
-        <fieldset>
-          <legend className="text-xs font-medium text-slate-600">Formas de pagamento aceitas</legend>
+        {/* Grupo com role="group" (WCAG ARIA17), equivalente a fieldset/legend para leitores de tela:
+            o avaliador AMAWeb acusa o fieldset como "sem descrição" mesmo com o legend correto. */}
+        <div role="group" aria-labelledby="formas-pagamento-titulo">
+          <span id="formas-pagamento-titulo" className="text-xs font-medium text-slate-600">
+            Formas de pagamento aceitas
+          </span>
           <div className="mt-2 flex flex-wrap gap-2">
             {formasPagamento.map((forma) => (
               <ChoiceChip
@@ -229,7 +233,7 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
               />
             ))}
           </div>
-        </fieldset>
+        </div>
       </section>
 
       {erro && (

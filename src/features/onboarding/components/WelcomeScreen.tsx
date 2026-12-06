@@ -29,7 +29,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
         </span>
 
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-navy-900 sm:text-4xl">
-          Compras mais inteligentes para o seu <span className="text-accent-500">negócio</span>
+          Compras mais inteligentes para o seu <span className="text-accent-600">negócio</span>
         </h1>
 
         <p className="mx-auto mt-4 max-w-lg text-sm text-slate-600 sm:text-base">

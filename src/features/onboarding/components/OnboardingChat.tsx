@@ -23,6 +23,7 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
   const flow = useOnboardingFlow();
   const { answers, currentQuestion } = flow;
   const bottomRef = useRef<HTMLDivElement>(null);
+  const cancelDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -49,16 +50,45 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
 
   return (
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col gap-3 sm:gap-4">
+      {/* <dialog> nativo: prende o foco, fecha com Esc e é anunciado como modal por leitores de tela. */}
+      <dialog
+        ref={cancelDialogRef}
+        aria-labelledby="cancelar-titulo"
+        // Clicar fora do card (no fundo escurecido) fecha sem cancelar.
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            cancelDialogRef.current?.close();
+          }
+        }}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl backdrop:bg-navy-900/40"
+      >
+        <h2 id="cancelar-titulo" className="text-lg font-bold text-navy-900">
+          Cancelar o cadastro?
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Tudo o que você preencheu será apagado e você voltará à tela inicial.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => cancelDialogRef.current?.close()} autoFocus>
+            Continuar cadastro
+          </Button>
+          <Button
+            onClick={() => {
+              cancelDialogRef.current?.close();
+              flow.restart();
+              onFinish();
+            }}
+          >
+            Sim, cancelar
+          </Button>
+        </div>
+      </dialog>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
         <header className="relative shrink-0 space-y-5 pb-5">
           {!flow.isDone && (
             <button
               type="button"
-              onClick={() => {
-                if (window.confirm("Cancelar o cadastro e apagar tudo que foi preenchido?")) {
-                  flow.restart();
-                }
-              }}
+              onClick={() => cancelDialogRef.current?.showModal()}
               className="absolute top-0 right-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-600"
             >
               <XCircle className="size-4" aria-hidden />
@@ -67,7 +97,7 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
           )}
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
-              Bem-vindo(a) ao <span className="text-accent-500">Grupo Barato.ai</span>!
+              Bem-vindo(a) ao <span className="text-accent-600">Grupo Barato.ai</span>!
             </h1>
             <p className="mt-2 max-w-2xl pr-28 text-sm text-slate-600">
               Vamos credenciar seu negócio em alguns passos. Assim, você automatiza suas cotações

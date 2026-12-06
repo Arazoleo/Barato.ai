@@ -71,7 +71,12 @@ abertas tem a resposta enviada para revisão.
 ## Telas
 
 - **Novo pedido:** CNPJ, categoria, itens (produto, quantidade, unidade e preço máximo já entregue), data
-  limite, formas de pagamento e número máximo de rodadas.
+  limite, formas de pagamento e número máximo de rodadas. No topo, o link "Voltar ao início"
+  leva à tela inicial (`/`), com o mesmo visual do botão `ghost` (mudança pedida por Pedro em
+  06/12/2026, branch `feat/navegacao-voltar`). As formas de pagamento ficam num grupo
+  `role="group"` com `aria-labelledby` (técnica ARIA17 da WCAG), no lugar de
+  `fieldset`/`legend`: o avaliador AMAWeb acusava o `fieldset` como "sem descrição" mesmo com
+  o `legend` correto. Para leitores de tela, o resultado é o mesmo.
 - **Pedido:** ranking com a conta do custo real, ofertas fora do ranking com os motivos e
   situação de cada fornecedor. Atualiza sozinha a cada 10 segundos enquanto o pedido está aberto.
 - **Tela inicial:** novo botão "Pedir cotação" (`homescreen.md`).
