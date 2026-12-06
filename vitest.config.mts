@@ -9,4 +9,16 @@ export default defineConfig({
       "server-only": fileURLToPath(new URL("./node_modules/server-only/empty.js", import.meta.url)),
     },
   },
+  test: {
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      exclude: ["src/**/*.test.ts", "src/test/**"],
+      reporter: ["text", "text-summary"],
+      thresholds: {
+        // Custo Real é o core business: 100% exigido pelo docs/best-practices.md (seção 4).
+        "src/features/cotacoes/lib/**": { 100: true },
+      },
+    },
+  },
 });
