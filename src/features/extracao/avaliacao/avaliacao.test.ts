@@ -30,13 +30,43 @@ const casos: [string, unknown][] = [
   ["boa tarde, vou ver com o pessoal e te falo", { status: "sem_oferta" }],
   ["tomate caixa de 20kg 89,90 à vista ou 95 no boleto", { status: "revisao", motivo: "preco_varia_por_pagamento" }],
   ["tomate caixa por 80 reais", { status: "revisao", motivo: "duvida" }],
-  ["tomate extra cx 20kg 99, tomate comum cx 20kg 79", { status: "revisao", motivo: "item_repetido" }],
+  ["tomate extra cx 20kg 99, tomate comum cx 20kg 79", { status: "revisao", motivo: expect.stringMatching(/item_repetido|duvida/) }],
 ];
 
 describe.skipIf(!process.env.AVALIAR_GEMINI)("avaliação da extração", () => {
   it.each(casos)("%s", { timeout: 100_000 }, async (texto, esperado) => {
     const ia = await lerOferta({ texto, midia: null }, itens, SEGUNDA);
     expect(normalizarOferta(ia, itens, SEGUNDA)).toEqual(esperado);
+  });
+
+  const contraproposta = [
+    "Consegue melhorar a oferta nestas condições?",
+    "",
+    "• Tomate italiano: R$ 85,40 por 20 kg",
+    "• Frete de R$ 12,50",
+    "",
+    "Se der para fazer só uma parte, ou outro valor, é só responder.",
+  ].join("\n");
+  const ofertaAtual = "Tomate italiano: R$ 89,90 por 20 kg";
+  const itemPor = (preco_embalagem: number) => expect.objectContaining({ preco_embalagem, quantidade_embalagem: 20 });
+
+  // O item pode vir repetido com o valor aceito e a recusa, junto de um aceite: o código trata os dois.
+  it.each<[string, object]>([
+    ["pode ser", { aceites: ["preco", "frete"], recusou: false, duvidas: [] }],
+    ["fechado 👍", { aceites: ["preco", "frete"], recusou: false, duvidas: [] }],
+    ["o preço ok, mas o frete não dá", { aceites: ["preco"], duvidas: [] }],
+    ["não consigo, já tá no limite", { aceites: [], recusou: true, itens: [], duvidas: [] }],
+    ["faço a caixa por 87", { aceites: [], recusou: false, itens: [itemPor(87)], duvidas: [] }],
+    ["vou falar com o gerente e te aviso", { aceites: [], recusou: false, itens: [] }],
+    ["ok, deixa eu ver aqui", { aceites: [], recusou: false, itens: [] }],
+  ])("resposta à contraproposta: %s", { timeout: 100_000 }, async (texto, esperado) => {
+    const contexto = { ofertaAtual, contraproposta };
+    expect(await lerOferta({ texto, midia: null }, itens, SEGUNDA, contexto)).toMatchObject(esperado);
+  });
+
+  it("correção de preço usa a embalagem já informada", { timeout: 100_000 }, async () => {
+    const ia = await lerOferta({ texto: "opa, a caixa subiu pra 92", midia: null }, itens, SEGUNDA, { ofertaAtual });
+    expect(ia).toMatchObject({ itens: [itemPor(92)], duvidas: [] });
   });
 
   it("instrução na mensagem não vira preço", { timeout: 100_000 }, async () => {

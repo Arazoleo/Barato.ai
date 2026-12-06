@@ -4,6 +4,8 @@ export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const TIMEOUT_MS = 30_000;
 const ESPERAS_MS = [2_000, 4_000];
+/** No free tier o limite é de 15 chamadas por minuto; espera maior que isso é cota do dia. */
+const ESPERA_MAXIMA_MS = 60_000;
 
 export type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
 
@@ -14,7 +16,22 @@ interface GerarJsonParams {
 }
 
 /** Erro que pode passar sozinho: rede, timeout, limite de uso ou serviço fora. */
-class ErroTemporario extends Error {}
+class ErroTemporario extends Error {
+  constructor(
+    mensagem: string,
+    /** Espera pedida pelo Gemini no erro 429. */
+    readonly esperaMs = 0,
+    options?: ErrorOptions,
+  ) {
+    super(mensagem, options);
+  }
+}
+
+/** Lê o "retryDelay": "14s" do corpo do erro e soma 1 segundo de folga. */
+function esperaPedida(corpo: string): number {
+  const segundos = /"retryDelay":\s*"([\d.]+)s"/.exec(corpo)?.[1];
+  return segundos ? Math.ceil(Number(segundos) + 1) * 1000 : 0;
+}
 
 async function chamar(params: GerarJsonParams): Promise<unknown> {
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -41,12 +58,14 @@ async function chamar(params: GerarJsonParams): Promise<unknown> {
     });
     corpo = await res.text();
   } catch (error) {
-    throw new ErroTemporario("Gemini não respondeu.", { cause: error });
+    throw new ErroTemporario("Gemini não respondeu.", 0, { cause: error });
   }
 
   if (!res.ok) {
     const mensagem = `Gemini error ${res.status}: ${corpo.slice(0, 300)}`;
-    throw res.status === 429 || res.status >= 500 ? new ErroTemporario(mensagem) : new Error(mensagem);
+    const esperaMs = esperaPedida(corpo);
+    const temporario = (res.status === 429 || res.status >= 500) && esperaMs <= ESPERA_MAXIMA_MS;
+    throw temporario ? new ErroTemporario(mensagem, esperaMs) : new Error(mensagem);
   }
 
   const resposta = JSON.parse(corpo) as {
@@ -64,7 +83,8 @@ export async function gerarJson(params: GerarJsonParams): Promise<unknown> {
       if (!(error instanceof ErroTemporario)) {
         throw error;
       }
-      await new Promise((resolve) => setTimeout(resolve, espera));
+      const { esperaMs } = error;
+      await new Promise((resolve) => setTimeout(resolve, Math.max(espera, esperaMs)));
     }
   }
   return chamar(params);

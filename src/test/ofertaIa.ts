@@ -25,6 +25,8 @@ export const ofertaIa = (dados: Partial<OfertaIa> = {}): OfertaIa => ({
   prazo_pagamento_dias: null,
   valida_ate: null,
   preco_varia_por_pagamento: false,
+  aceites: [],
+  recusou: false,
   duvidas: [],
   ...dados,
 });

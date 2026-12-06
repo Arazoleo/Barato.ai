@@ -47,8 +47,10 @@ Decisão do RN em 06/12/2026: Gemini, com chave do free tier.
   texto, PDF, imagem e áudio WAV, entre 1,2 s e 2,2 s. No mesmo dia, o `gemini-3.8-flash`
   respondeu 503 por alta demanda depois de 107 s.
 - **Chamada:** REST com `fetch`, como em `evolution.ts`, sem dependência nova.
-- **Falhas:** timeout de 30 s por tentativa e até 3 tentativas, com espera de 2 s e 4 s, só
-  para timeout, erro de rede, `429` e `5xx`. Depois disso, a extração fica como `falha`.
+- **Limite de uso:** 15 chamadas por minuto no free tier (medido em 06/12/2026).
+- **Falhas:** timeout de 30 s por tentativa e até 3 tentativas, só para timeout, erro de rede,
+  `429` e `5xx`. A espera é de 2 s e 4 s, ou a que o Gemini pedir no `429`, até 60 s. Depois
+  disso, a extração fica como `falha`.
 - **Variável:** `GOOGLE_GENERATIVE_AI_API_KEY`, só no servidor (`server-only`).
 
 Os quatro formatos usam o mesmo caminho, porque o modelo lê todos. Por isso não há um
@@ -90,7 +92,7 @@ O que o fornecedor não informou vem nulo. A IA não deve completar nem estimar 
   anteriores e os demais são mantidos. Assim, "o frete é 25" completa a oferta sem apagar preços.
   A junção é feita no banco (`save_offer_extraction`), com a cotação travada, porque o
   fornecedor costuma mandar várias mensagens seguidas, processadas ao mesmo tempo.
-- **Rodada:** fica em 0 até existir a negociação.
+- **Rodada:** número de contrapropostas já enviadas ao fornecedor (`negociacao.md`).
 - **Arquivos:** aceita JPEG, PNG, WebP, OGG, MP3, WAV e PDF de até 10 MB. Os demais vão para
   `revisao`.
 

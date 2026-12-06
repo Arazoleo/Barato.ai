@@ -120,7 +120,8 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
       <section className={`${cardClass} space-y-4`}>
         <h2 className="font-semibold text-navy-900">Itens</h2>
         <p className="text-xs text-slate-500">
-          O preço máximo é por kg, litro ou unidade, sem frete. Os fornecedores não veem esse valor.
+          Informe quanto aceita pagar por kg, litro ou unidade já entregue, com o frete incluído. Os fornecedores não
+          veem esse valor.
         </p>
         <ul className="divide-y divide-slate-100">
           {itens.map((item, indice) => (
@@ -160,7 +161,7 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
                   ))}
                 </select>
               </Campo>
-              <Campo label="Preço máximo (R$)" className="col-span-5 sm:col-span-3">
+              <Campo label="Máximo entregue (R$)" className="col-span-5 sm:col-span-3">
                 <input
                   required
                   type="number"
@@ -212,7 +213,7 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
               onChange={(e) => setMaxRodadas(e.target.value)}
               className={inputClass}
             />
-            <span className="text-xs text-slate-500">Vale quando a negociação automática estiver pronta.</span>
+            <span className="text-xs text-slate-500">Quantas vezes pedimos condições melhores a cada fornecedor. Use 0 para não negociar.</span>
           </Campo>
         </div>
         <fieldset>

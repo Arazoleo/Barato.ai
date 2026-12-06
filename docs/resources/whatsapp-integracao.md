@@ -145,6 +145,8 @@ Decidida por Leonardo (RN de `extracao-ofertas.md`) em 06/12/2026; Miguel revisa
   remetente é um fornecedor.
 - Se a mensagem virar oferta, a resposta confirma o recebimento e pergunta o que faltou. Nos
   outros casos, continua a resposta provisória.
+- Com a oferta completa, chama a negociação, que pode enviar uma contraproposta 15 segundos
+  depois (`negociacao.md`).
 - Um erro na extração vai para o log e não impede a resposta.
 - Se o download ou o upload da mídia falhar, o bot pede para enviar de novo (TD-22).
 - As chamadas à Evolution passam a ter timeout de 30 segundos.

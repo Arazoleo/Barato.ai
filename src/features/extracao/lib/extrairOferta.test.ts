@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gerarJson } from "@/lib/gemini";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { extrairOferta } from "@/features/extracao/lib/extrairOferta";
-import { ofertaIa } from "@/test/ofertaIa";
+import { itemIa, ofertaIa } from "@/test/ofertaIa";
 
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServer: vi.fn() }));
 vi.mock("@/lib/gemini", () => ({ gerarJson: vi.fn(), GEMINI_MODEL: "modelo" }));
 
 const cotacao = {
   id: "quote-1",
+  request_id: "req-1",
+  counteroffers: [] as unknown[],
+  offers: [] as unknown[],
   purchase_requests: {
     purchase_request_items: [{ id: "tomate", produto: "Tomate", quantidade: 50, unidade: "kg" }],
   },
@@ -22,7 +25,7 @@ describe("extrairOferta", () => {
 
   beforeEach(() => {
     cotacoes = [cotacao];
-    rpc.mockResolvedValue({ data: { frete: null, dataEntrega: null, itens: ["tomate"] }, error: null });
+    rpc.mockResolvedValue({ data: { id: "offer-1", frete: null, dataEntrega: null, itens: ["tomate"] }, error: null });
     const consulta = {
       select: (colunas: string) => {
         select(colunas);
@@ -47,13 +50,17 @@ describe("extrairOferta", () => {
   const gravado = () => rpc.mock.calls[0][1];
 
   it("grava a oferta e devolve o que falta", async () => {
-    expect(await extrairOferta(mensagem)).toEqual({ faltando: ["valor do frete", "data de entrega"] });
+    expect(await extrairOferta(mensagem)).toEqual({
+      tipo: "oferta",
+      faltando: ["valor do frete", "data de entrega"],
+      recebida: { requestId: "req-1", quoteId: "quote-1", offerId: "offer-1" },
+    });
     expect(gravado()).toMatchObject({ p_message_id: "msg-1", p_quote_id: "quote-1", p_status: "oferta", p_motivo: null });
   });
 
   it("pergunta o preço do item que falta", async () => {
-    rpc.mockResolvedValue({ data: { frete: 25, dataEntrega: "2026-12-10", itens: [] }, error: null });
-    expect(await extrairOferta(mensagem)).toEqual({ faltando: ["preço de Tomate"] });
+    rpc.mockResolvedValue({ data: { id: "offer-1", frete: 25, dataEntrega: "2026-12-10", itens: [] }, error: null });
+    expect(await extrairOferta(mensagem)).toMatchObject({ faltando: ["preço de Tomate"] });
   });
 
   it("não lê nem envia os limites do dono", async () => {
@@ -64,6 +71,19 @@ describe("extrairOferta", () => {
       { text: expect.stringContaining("1. Tomate: 50 kg") },
       { text: "tomate cx 20kg 89,90" },
     ]);
+  });
+
+  it("informa à IA os preços mais recentes do próprio fornecedor", async () => {
+    const oferta = (created_at: string, preco_embalagem: number) => ({
+      created_at,
+      offer_items: [
+        { request_item_id: "tomate", descricao: "Tomate", preco_embalagem, quantidade_embalagem: 20, fracionavel: false },
+      ],
+    });
+    cotacoes = [{ ...cotacao, offers: [oferta("2026-12-06T10:00:00Z", 99), oferta("2026-12-06T11:00:00Z", 89.9)] }];
+    await extrairOferta(mensagem);
+    const [contexto] = vi.mocked(gerarJson).mock.calls[0][0].partes;
+    expect(contexto).toEqual({ text: expect.stringMatching(/já informou:\nTomate: R\$\s89,90 por 20 kg\n/) });
   });
 
   it("sem cotação aberta não chama a IA", async () => {
@@ -111,5 +131,80 @@ describe("extrairOferta", () => {
     rpc.mockResolvedValue({ data: null, error: null });
     expect(await extrairOferta(mensagem)).toBeNull();
     expect(gravado()).toMatchObject({ p_status: "falha", p_motivo: expect.any(String), p_oferta: null });
+  });
+
+  describe("resposta à contraproposta", () => {
+    const tomateProposto = {
+      requestItemId: "tomate",
+      descricao: "Tomate",
+      precoEmbalagem: 85.4,
+      quantidadeEmbalagem: 20,
+      fracionavel: false,
+    };
+    const pedidos = { itens: [tomateProposto], frete: 12.5, pedidoMinimo: null, dataEntrega: null, formasPagamento: null };
+    const semValores = { tipo: "sem_oferta" as const, itens: [] };
+
+    beforeEach(() => {
+      cotacoes = [{ ...cotacao, counteroffers: [{ id: "contra-1", pedidos, enviada_em: "x", respondida_em: null }] }];
+    });
+
+    const responder = async (dados: Parameters<typeof ofertaIa>[0]) => {
+      vi.mocked(gerarJson).mockResolvedValue(ofertaIa(dados));
+      const resultado = await extrairOferta(mensagem);
+      return { resultado, ...gravado() };
+    };
+
+    it("aceite total aplica os valores pedidos", async () => {
+      expect(await responder({ ...semValores, aceites: ["preco", "frete"] })).toMatchObject({
+        p_status: "oferta",
+        p_oferta: { itens: [tomateProposto], frete: 12.5 },
+        p_counteroffer_id: "contra-1",
+        p_recusou: false,
+      });
+    });
+
+    it("aceite parcial aplica só o que foi aceito, mesmo se a IA marcar recusa", async () => {
+      expect(await responder({ ...semValores, aceites: ["preco"], recusou: true })).toMatchObject({
+        p_oferta: { itens: [tomateProposto], frete: null },
+        p_recusou: false,
+      });
+    });
+
+    it("valor novo tem prioridade sobre o pedido e responde a contraproposta", async () => {
+      expect(await responder({ itens: [itemIa({ preco_embalagem: 87 })], aceites: ["preco"] })).toMatchObject({
+        p_oferta: { itens: [{ precoEmbalagem: 87 }] },
+        p_counteroffer_id: "contra-1",
+      });
+    });
+
+    it("recusa encerra a negociação sem mexer na oferta", async () => {
+      rpc.mockResolvedValue({ data: null, error: null });
+      expect(await responder({ ...semValores, recusou: true })).toMatchObject({
+        resultado: { tipo: "recusa" },
+        p_status: "sem_oferta",
+        p_oferta: null,
+        p_counteroffer_id: "contra-1",
+        p_recusou: true,
+      });
+    });
+
+    it.each([
+      ["outro assunto", { itens: [], formas_pagamento: ["boleto" as const], prazo_pagamento_dias: 14 }],
+      ["adiamento", semValores],
+      ["ponto que não foi pedido", { ...semValores, aceites: ["entrega" as const] }],
+      ["resposta ambígua", { ...semValores, aceites: ["preco" as const], duvidas: ["aceitou o quê?"] }],
+    ])("%s deixa a contraproposta em aberto", async (_nome, dados) => {
+      expect(await responder(dados)).toMatchObject({ p_counteroffer_id: null });
+    });
+
+    it("sem contraproposta em aberto, aceite e recusa são ignorados", async () => {
+      cotacoes = [{ ...cotacao, counteroffers: [{ id: "contra-1", pedidos, enviada_em: "x", respondida_em: "y" }] }];
+      expect(await responder({ ...semValores, aceites: ["preco"], recusou: true })).toMatchObject({
+        p_status: "sem_oferta",
+        p_oferta: null,
+        p_counteroffer_id: null,
+        p_recusou: false,
+      });
+    });
   });
 });
