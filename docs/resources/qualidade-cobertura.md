@@ -12,8 +12,9 @@
 ## Objetivo
 
 Medir a cobertura de testes em todo PR e tornar automática a regra do `docs/best-practices.md`
-(seção 4): a lógica de Custo Real tem **100% de cobertura**. Hoje esse critério
-(`docs/validators/cotacoes.md`, critério 3) só é verificado manualmente, e um PR pode reduzir
+(seção 4): a lógica de Custo Real tem **100% de cobertura**. O mesmo vale para as decisões da negociação
+(`contraproposta.ts` e `aplicarAceites.ts`). Hoje esses critérios (`docs/validators/cotacoes.md`,
+critério 3, e `docs/validators/negociacao.md`, critério 2) só são verificados manualmente, e um PR pode reduzir
 a cobertura sem que ninguém perceba.
 
 ## Escopo
@@ -36,18 +37,19 @@ a cobertura sem que ninguém perceba.
 | Escopo | Meta | Motivo |
 | :--- | :--- | :--- |
 | `src/features/cotacoes/lib/**` (custo real, elegibilidade, ranking) | 100% de linhas, branches, funções e statements | `docs/best-practices.md`, seção 4: core business |
+| `src/features/negociacao/lib/contraproposta.ts` e `aplicarAceites.ts` | 100% de linhas, branches, funções e statements | `docs/validators/negociacao.md`, critério 2 |
 | Restante do projeto | Sem meta: só medido | Ver "Linha de base" |
 
 Se a meta não for atingida, o comando sai com código diferente de 0 e o CI falha.
 
-### 3. Linha de base (06/12/2026, `develop` em `1cc2130`)
+### 3. Linha de base (06/12/2026, `develop` em `3125133`, após o PR #8)
 
 | Métrica | Cobertura |
 | :--- | :--- |
-| Statements | 65,71% (437/665) |
-| Branches | 69,14% (307/444) |
-| Funções | 70,17% (120/171) |
-| Linhas | 64,61% (398/616) |
+| Statements | 64,91% (542/835) |
+| Branches | 66,28% (401/605) |
+| Funções | 68,75% (154/224) |
+| Linhas | 63,91% (487/762) |
 
 A maior parte do que falta está em arquivos com 0% (registrados no TD-24). Uma meta geral só
 faz sentido depois que eles forem tratados; até lá, o número serve para acompanhar a evolução
@@ -74,6 +76,6 @@ mesmos testes e imprime a cobertura no log. Não há passo extra.
 
 ## Integração
 
-Branch `feat/cobertura` a partir da `develop` (após o PR #7). Na mesma branch, fecha a
+Branch `feat/cobertura` a partir da `develop` (após o PR #7), sincronizada depois do PR #8. Na mesma branch, fecha a
 documentação do lint (`qualidade-lint.md` como implementado e TD-17 resolvido), que ficou
 pendente quando o PR #6 foi mergeado. PR `feat/cobertura → develop`.
