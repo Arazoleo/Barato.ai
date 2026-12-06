@@ -23,6 +23,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `backend-supabase.md` | Persistência do onboarding no Supabase (API + banco) |
 | `whatsapp-integracao.md` | Integração com WhatsApp pela Evolution API (webhook + banco) |
 | `qualidade-testes.md` | Testes automatizados e CI |
+| `qualidade-lint.md` | Lint (análise estática) com as regras do `AGENTS.md` no CI |
 | `tech-debt.md` | Registro de débito técnico: remoção, refatoração, defeitos e riscos (regra 9 do SOP) |
 
 ## Validação

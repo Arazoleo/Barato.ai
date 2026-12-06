@@ -5,7 +5,7 @@
 | RN | Pedro Marx Amaral Abreu |
 | RT | Pedro Marx Amaral Abreu |
 | Repositórios afetados | `Barato.ai` |
-| Branch | `feat/qualidade-testes` |
+| Branch | `develop` (atualizado pelo PR de cada entrega) |
 | sql_path | — |
 | Status | em acompanhamento |
 
@@ -50,14 +50,14 @@ Terms on Technical Debt* (MTD Workshop):
 | TD-05 | Código | baixa | `export` usado só no próprio arquivo | `knip` (03/12/2026): `isAnswered` (`lib/flow.ts`), `UFS` (`lib/validators.ts`), `CnpjStatus`/`SubmitStatus` (`hooks/useOnboardingFlow.ts`), `FetchCnpjResult` (`lib/fetchCnpj.ts`), `SubmitResult` (`lib/submitOnboarding.ts`), `CnpjEndereco`/`CnpjInfo`/`CnpjLookupResult` (`src/features/onboarding/lib/cnpj/service.ts`) | Ana | candidato |
 | TD-06 | Código | média | Limpeza do CNPJ repetida | `replace(/[^a-zA-Z0-9]/g, "")` em `src/features/onboarding/lib/cnpj/service.ts`, `lib/fetchCnpj.ts` e `fieldFormats.ts` (`maskCnpj`). Extrair função em `validators.ts`, ao lado de `onlyDigits` — a mesma função resolve TD-10 | Ana | candidato |
 | TD-07 | Código | baixa | Lista de UFs em dois lugares | `UFS` (`lib/validators.ts`) e `ufsPorRegiao` (`config/onboardingFlow.ts`) repetem as 27 siglas | Ana | candidato |
-| TD-08 | Código | baixa | `if` sem chaves (viola `AGENTS.md`) | 17 ocorrências em `lib/flow.ts`, `lib/fieldFormats.ts`, `hooks/useOnboardingFlow.ts`, `components/chat/Composer.tsx`, `components/OnboardingExperience.tsx` | Ana | candidato |
+| TD-08 | Código | baixa | `if` sem chaves (viola `AGENTS.md`) | 18 ocorrências, apontadas como aviso pelo `npm run lint` (regra `curly`, em `warn` até a correção): `lib/flow.ts`, `lib/fieldFormats.ts`, `hooks/useOnboardingFlow.ts`, `components/chat/Composer.tsx`, `components/OnboardingExperience.tsx`. Correção automática, sem mudar comportamento: `npx eslint --fix src`; depois trocar `curly` para `error` em `eslint.config.mjs` | Ana | candidato |
 | TD-09 | Infraestrutura | **alta** | Migration `0001_init.sql` é destrutiva | Começa com `drop table if exists suppliers cascade` / `restaurants` e `drop type ... cascade`. Reexecutar apaga todos os cadastros (e, pelo `cascade`, o que depender deles) | Ana | candidato |
 | TD-10 | Defeito | média | CNPJ gravado sem normalização | `route.ts` valida com `lookupCnpj` (que normaliza), mas `mapToDb.ts` grava `str(answers, "cnpj")` cru. Pelo front o CNPJ chega sempre mascarado; uma chamada direta a `POST /api/onboarding` sem máscara grava o mesmo CNPJ de novo, sem disparar o `409` | Ana | candidato |
 | TD-13 | Infraestrutura | média | Convenções de migration divergentes | `0001_init.sql` (sequencial, RLS desligado) × `20261126000000_*.sql` / `20261202000000_*.sql` (timestamp, RLS ligado) | Ana + Miguel | candidato |
 | TD-14 | Processo | média | Git Flow incompleto | `docs/best-practices.md` não define promoção `develop → main`, `release/`/`hotfix/`, estratégia de merge; documenta `feature/`, equipe usa `feat/`. Sintomas: este arquivo foi criado em paralelo em três branches (03/12/2026); `547c895`, `565cd79` e `e4523c8` foram direto para a `develop`, sem PR nem revisão, e a reorganização de pastas quebrou os imports dos testes do PR aberto (04/12/2026). Pedir *branch protection* na `develop`/`main` (CI verde + 1 aprovação) | Grupo | candidato |
 | TD-15 | Processo | média | `AGENTS.md` com placeholders e sem code style | Tabela de code style aponta para `[REPOSITORIO_BACKEND]`/`[REPOSITORIO_FRONTEND]`; os arquivos `.agents/*code-style.md` não existem | Grupo | candidato |
 | TD-16 | Documentação | média | README com responsáveis desatualizados | Tabela "Contribuidores e Responsabilidades" ainda atribui testes à Larissa | Pedro (após confirmação do grupo) | candidato |
-| TD-17 | Build | média | Sem lint | Nenhuma configuração de ESLint nem script `lint`; análise estática feita ad hoc (`knip`, TD-04/TD-05) | Pedro | candidato |
+| TD-17 | Build | média | Sem lint | Nenhuma configuração de ESLint nem script `lint`; análise estática feita ad hoc (`knip`, TD-04/TD-05). Recurso: `qualidade-lint.md` | Pedro | em andamento |
 | TD-18 | Código | baixa | Regex de horário duplicada | `/^([01]\d|2[0-3]):[0-5]\d$/` em `fieldFormats.ts:62` e `onboardingSchema.ts:45`. Candidata a `isValidHorario` em `validators.ts` | Ana | candidato |
 | TD-19 | Documentação | baixa | `docs/validators` é um arquivo vazio na `main` | `git ls-tree main` mostra `docs/validators` como blob. Já é diretório na `develop`; resolve na promoção `develop → main` | Grupo | candidato |
 | TD-20 | Infraestrutura | baixa | Container da Evolution recebe todos os segredos da aplicação | Desde `547c895`, `docker-compose.yml` usa `env_file: .env`, então o container recebe também `SUPABASE_SERVICE_ROLE_KEY` e `EVOLUTION_WEBHOOK_SECRET`, que ele não usa (só precisa de `AUTHENTICATION_API_KEY`). Só afeta o ambiente local, mas viola o menor privilégio. Proposta: passar só a chave necessária em `environment:` (`AUTHENTICATION_API_KEY: ${AUTHENTICATION_API_KEY}`) | Ana + Miguel | candidato |
