@@ -62,6 +62,7 @@ Terms on Technical Debt* (MTD Workshop):
 | TD-19 | Documentação | baixa | `docs/validators` é um arquivo vazio na `main` | `git ls-tree main` mostra `docs/validators` como blob. Já é diretório na `develop`; resolve na promoção `develop → main` | Grupo | candidato |
 | TD-20 | Infraestrutura | baixa | Container da Evolution recebe todos os segredos da aplicação | Desde `547c895`, `docker-compose.yml` usa `env_file: .env`, então o container recebe também `SUPABASE_SERVICE_ROLE_KEY` e `EVOLUTION_WEBHOOK_SECRET`, que ele não usa (só precisa de `AUTHENTICATION_API_KEY`). Só afeta o ambiente local, mas viola o menor privilégio. Proposta: passar só a chave necessária em `environment:` (`AUTHENTICATION_API_KEY: ${AUTHENTICATION_API_KEY}`) | Ana + Miguel | candidato |
 | TD-21 | Documentação | baixa | Mensagem de erro cita `.env.local` | `src/lib/supabase/server.ts:21` manda "configure .env.local", mas desde `547c895` as variáveis ficam em `.env`. Funciona (o Next lê os dois), só a orientação ficou desatualizada | Ana | candidato |
+| TD-22 | Defeito | média | Mídia do WhatsApp se perde se o download falhar | Em `src/features/whatsapp/lib/handle-message.ts`, a mensagem é gravada antes do download. Se `getMediaBase64` ou o upload falhar, a função lança erro: `media_path` fica nulo, o bot não responde e não há nova tentativa, porque o webhook já devolveu `200` e um reenvio seria ignorado como duplicado. Uma oferta em foto, áudio ou PDF se perde. Recurso: `extracao-ofertas.md` | Miguel | candidato |
 
 ## Resolvidos (histórico)
 
