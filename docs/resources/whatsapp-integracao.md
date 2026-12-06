@@ -151,6 +151,40 @@ Decidida por Leonardo (RN de `extracao-ofertas.md`) em 06/12/2026; Miguel revisa
 - Se o download ou o upload da mídia falhar, o bot pede para enviar de novo (TD-22).
 - As chamadas à Evolution passam a ter timeout de 30 segundos.
 
+## Mudança: números permitidos em teste
+
+Pedida por Leonardo em 06/12/2026, para testar com um número pessoal no lugar do bot; Miguel
+revisa no PR.
+
+- `WHATSAPP_NUMEROS_PERMITIDOS` recebe telefones com DDD, separados por vírgula. Vazia, nada
+  muda: o bot atende todos.
+- Preenchida, a mensagem de qualquer outro número é ignorada antes de chegar ao banco, à IA ou
+  à resposta, e o envio para outro número falha sem chamar a Evolution.
+- Na dúvida, bloqueia: se a variável só tiver valores inválidos, ninguém é atendido, e uma
+  mensagem `@lid` sem telefone é ignorada.
+- A comparação usa DDD + 8 últimos dígitos, como em "Comparação de telefones", mas no código,
+  para decidir antes de acessar o banco.
+- A resposta a um `@lid` é liberada porque só existe para mensagem que já passou pela trava.
+
+Arquivo: `src/features/whatsapp/lib/numerosPermitidos.ts`.
+
+A trava vale para a aplicação. A Evolution continua recebendo todas as conversas do número
+conectado e, por padrão, guarda tudo no Postgres do Docker. Com um número pessoal, desligue
+isso no `.env` antes de ler o QR Code e recrie o container com `docker compose up -d`:
+
+```
+DATABASE_SAVE_DATA_NEW_MESSAGE=false
+DATABASE_SAVE_MESSAGE_UPDATE=false
+DATABASE_SAVE_DATA_CONTACTS=false
+DATABASE_SAVE_DATA_CHATS=false
+DATABASE_SAVE_DATA_LABELS=false
+DATABASE_SAVE_DATA_HISTORIC=false
+DATABASE_SAVE_IS_ON_WHATSAPP=false
+LOG_LEVEL=ERROR,WARN
+```
+
+Sem as mensagens salvas, a Evolution não entrega imagem, áudio nem PDF: o teste é só com texto.
+
 ## Dependências e cuidados
 
 - `suppliers` e `restaurants` são criadas por `supabase/migrations/0001_init.sql`, da
@@ -177,6 +211,7 @@ Centralizadas em `.env` (modelo em `.env.example`), lidas pela aplicação e pel
 | `EVOLUTION_API_KEY` | apikey da instância |
 | `EVOLUTION_INSTANCE` | nome da instância |
 | `EVOLUTION_WEBHOOK_SECRET` | valor esperado no header `x-webhook-secret` |
+| `WHATSAPP_NUMEROS_PERMITIDOS` | opcional, só para testes: únicos números atendidos |
 | `AUTHENTICATION_API_KEY` | chave global do container Evolution (docker-compose) |
 | `SUPABASE_URL` | URL do projeto Supabase, sem `/rest/v1` |
 | `SUPABASE_SERVICE_ROLE_KEY` | chave `service_role` ou secret key `sb_secret_...` |
