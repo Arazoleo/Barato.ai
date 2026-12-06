@@ -28,6 +28,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `negociacao.md` | Contrapropostas automáticas e aprovação da compra pelo dono |
 | `qualidade-testes.md` | Testes automatizados e CI |
 | `qualidade-lint.md` | Lint (análise estática) com as regras do `AGENTS.md` no CI |
+| `qualidade-cobertura.md` | Métricas de cobertura de testes no CI e meta de 100% no Custo Real |
 | `tech-debt.md` | Registro de débito técnico: remoção, refatoração, defeitos e riscos (regra 9 do SOP) |
 
 ## Validação

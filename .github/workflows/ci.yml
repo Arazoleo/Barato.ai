@@ -26,8 +26,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Testes
-        run: npm test
+      # Roda os testes e mede a cobertura; falha se cotacoes/lib (Custo Real) ficar abaixo de 100%.
+      - name: Testes e cobertura
+        run: npm run test:coverage
 
       # Sem variáveis de ambiente: o cliente Supabase só é criado em tempo de execução.
       - name: Build
