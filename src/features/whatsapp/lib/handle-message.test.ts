@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { extrairOferta } from "@/features/extracao/lib/extrairOferta";
-import { negociar } from "@/features/negociacao/lib/negociar";
+import { conversar } from "@/features/conversa/lib/conversar";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 import { handleMessage, type EvolutionMessageData } from "@/features/whatsapp/lib/handle-message";
 
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServer: vi.fn() }));
-vi.mock("@/features/extracao/lib/extrairOferta", () => ({ extrairOferta: vi.fn() }));
-vi.mock("@/features/negociacao/lib/negociar", () => ({ negociar: vi.fn() }));
+vi.mock("@/features/conversa/lib/conversar", () => ({ conversar: vi.fn() }));
 vi.mock("@/features/whatsapp/lib/evolution", () => ({ getMediaBase64: vi.fn(), sendText: vi.fn() }));
 
 const PHONE = "5511987654321@s.whatsapp.net";
@@ -78,7 +76,7 @@ describe("handleMessage", () => {
       vi.stubEnv("WHATSAPP_NUMEROS_PERMITIDOS", "21999999999");
       await handleMessage(message({ key: { id: "MSG1", ...key } }));
       expect(getSupabaseServer).not.toHaveBeenCalled();
-      expect(extrairOferta).not.toHaveBeenCalled();
+      expect(conversar).not.toHaveBeenCalled();
       expect(sendText).not.toHaveBeenCalled();
     },
   );
@@ -90,7 +88,7 @@ describe("handleMessage", () => {
   });
 
   it("grava texto ligado ao remetente e responde", async () => {
-    db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
+    db.rpc.mockResolvedValue({ data: [{ supplier_id: null, restaurant_id: "rest-1" }], error: null });
     await handleMessage(message());
 
     expect(db.rpc).toHaveBeenCalledWith("find_whatsapp_sender", { phone: PHONE });
@@ -102,9 +100,10 @@ describe("handleMessage", () => {
       type: "conversation",
       text_content: "Olá",
       media_mime_type: null,
-      supplier_id: "sup-1",
-      restaurant_id: null,
+      supplier_id: null,
+      restaurant_id: "rest-1",
     });
+    expect(gravado(db)).not.toHaveProperty("atendimento");
     expect(db.upsert.mock.calls[0][1]).toEqual({ onConflict: "message_id", ignoreDuplicates: true });
     expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua mensagem de texto");
   });
@@ -176,61 +175,47 @@ describe("handleMessage", () => {
     expect(gravado(db).text_content).toBe("Cotação");
   });
 
-  it("falha na mídia pede para reenviar e não extrai oferta", async () => {
+  it("falha na mídia pede para reenviar e não entra na conversa", async () => {
     db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
     vi.mocked(getMediaBase64).mockResolvedValue({ buffer: Buffer.from("x"), mimetype: "image/jpeg" });
     db.upload.mockResolvedValue({ error: new Error("upload falhou") });
     await handleMessage(message({ messageType: "imageMessage", message: { imageMessage: {} } }));
     expect(sendText).toHaveBeenCalledExactlyOnceWith(PHONE, "Não consegui abrir o arquivo. Pode enviar de novo?");
-    expect(extrairOferta).not.toHaveBeenCalled();
+    expect(conversar).not.toHaveBeenCalled();
   });
 
-  describe("oferta de fornecedor", () => {
-    const recebida = { requestId: "req-1", quoteId: "quote-1", offerId: "offer-1" };
-
+  describe("fornecedor", () => {
     beforeEach(() => {
       db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
     });
 
-    it("pergunta o que faltou", async () => {
-      vi.mocked(extrairOferta).mockResolvedValue({
-        tipo: "oferta",
-        faltando: ["valor do frete", "data de entrega"],
-        recebida,
-      });
+    const pendente = { atendimento: "pendente", atendimento_em: expect.any(String) };
+
+    it("texto entra na conversa, sem resposta imediata", async () => {
       await handleMessage(message());
-      expect(extrairOferta).toHaveBeenCalledWith({ id: "row-1", supplierId: "sup-1", texto: "Olá", midia: null });
-      expect(sendText).toHaveBeenCalledWith(
-        PHONE,
-        "Recebi sua oferta, obrigado! Para completar, me informe: valor do frete, data de entrega.",
-      );
-      expect(negociar).not.toHaveBeenCalled();
+      expect(gravado(db)).toMatchObject(pendente);
+      expect(conversar).toHaveBeenCalledExactlyOnceWith({ supplierId: "sup-1", messageId: "row-1", destino: PHONE });
+      expect(sendText).not.toHaveBeenCalled();
     });
 
-    it("confirma a oferta completa e negocia", async () => {
-      vi.mocked(extrairOferta).mockResolvedValue({ tipo: "oferta", faltando: [], recebida });
-      await handleMessage(message());
-      expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua oferta completa, obrigado!");
-      expect(negociar).toHaveBeenCalledWith(recebida, PHONE);
+    it("mídia só entra na conversa depois de salva", async () => {
+      vi.mocked(getMediaBase64).mockResolvedValue({ buffer: Buffer.from("x"), mimetype: "image/jpeg" });
+      await handleMessage(message({ messageType: "imageMessage", message: { imageMessage: { caption: "Tabela" } } }));
+      expect(gravado(db)).not.toHaveProperty("atendimento");
+      expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ media_path: "MSG1.jpeg", ...pendente }));
+      expect(conversar).toHaveBeenCalledOnce();
     });
 
-    it("recusa recebe só um agradecimento", async () => {
-      vi.mocked(extrairOferta).mockResolvedValue({ tipo: "recusa" });
-      await handleMessage(message());
-      expect(sendText).toHaveBeenCalledExactlyOnceWith(PHONE, "Tudo bem, obrigado pela resposta!");
-      expect(negociar).not.toHaveBeenCalled();
+    it.each(["stickerMessage", "reactionMessage"])("%s é ignorada", async (messageType) => {
+      await handleMessage(message({ messageType, message: {} }));
+      expect(conversar).not.toHaveBeenCalled();
+      expect(sendText).not.toHaveBeenCalled();
     });
 
-    it("erro na extração não impede a resposta", async () => {
-      vi.mocked(extrairOferta).mockRejectedValue(new Error("falhou"));
-      await handleMessage(message());
-      expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua mensagem de texto");
+    it("vídeo recebe o aviso dos formatos aceitos", async () => {
+      await handleMessage(message({ messageType: "videoMessage", message: {} }));
+      expect(sendText).toHaveBeenCalledExactlyOnceWith(PHONE, expect.stringContaining("texto, áudio, foto ou PDF"));
     });
-  });
-
-  it("restaurante ou número desconhecido não passa pela extração", async () => {
-    await handleMessage(message());
-    expect(extrairOferta).not.toHaveBeenCalled();
   });
 
   it("tipo sem rótulo conhecido responde com o nome do tipo", async () => {

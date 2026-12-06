@@ -14,12 +14,13 @@ async function evolutionPost<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function sendText(number: string, text: string) {
+/** Com `delay`, o WhatsApp mostra "digitando..." por esse tempo (ms) antes do envio. */
+export async function sendText(number: string, text: string, delay?: number) {
   // @lid só chega aqui como resposta a uma mensagem que já passou pela trava.
   if (!number.endsWith("@lid") && !numeroPermitido(number)) {
     throw new Error("Número fora de WHATSAPP_NUMEROS_PERMITIDOS.");
   }
-  return evolutionPost("/message/sendText", { number, text });
+  return evolutionPost<{ key?: { id?: string } }>("/message/sendText", { number, text, delay });
 }
 
 export async function getMediaBase64(messageId: string) {

@@ -57,6 +57,33 @@ describe("normalizarOferta", () => {
     expect(ofertaDe({ itens: [], frete: 25 })).toMatchObject({ itens: [], frete: 25 });
   });
 
+  it.each(["cx c/ 20", "vinte quilo", "caixa de vinte", "o kg", "o maço", "a dúzia"])(
+    "'%s' diz quanto vem",
+    (embalagem_dita) => {
+      expect(normalizar({ itens: [itemIa({ embalagem_dita })] }).status).toBe("oferta");
+    },
+  );
+
+  it.each([
+    ["a dúzia", 12, 12],
+    ["por dz", 12, 12],
+    ["dúzia", 1, 12],
+    ["caixa com 12 dúzias", 12, 144],
+    ["meia dúzia", 0.5, 6],
+  ])("ovo, '%s' lido como %s dúzias: %s unidades", (embalagem_dita, quantidade_embalagem, unidades) => {
+    const ovo = itemIa({ item: 3, unidade: "duzia", embalagem_dita, quantidade_embalagem });
+    expect(ofertaDe({ itens: [ovo] }).itens[0].quantidadeEmbalagem).toBe(unidades);
+  });
+
+  it("'faço a caixa por 87' usa só a embalagem já registrada", () => {
+    const ler = (quantidadeEmbalagem: number) =>
+      normalizarOferta(ofertaIa({ itens: [itemIa({ embalagem_dita: "a caixa" })] }), pedido, TERCA, null, [
+        { requestItemId: pedido[0].id, quantidadeEmbalagem },
+      ]).status;
+    expect(ler(20)).toBe("oferta");
+    expect(ler(10)).toBe("revisao");
+  });
+
   it("sem nada informado é sem_oferta", () => {
     expect(normalizar({ itens: [], formas_pagamento: [] })).toEqual({ status: "sem_oferta" });
     expect(normalizar({ tipo: "sem_oferta", itens: [] })).toEqual({ status: "sem_oferta" });
@@ -66,6 +93,8 @@ describe("normalizarOferta", () => {
     ["dúvida", "duvida", { duvidas: ["preço ilegível"] }],
     ["dúvida em mensagem sem oferta", "duvida", { tipo: "sem_oferta", itens: [], duvidas: ["caixa de quantos kg?"] }],
     ["duas opções", "item_repetido", { itens: [itemIa(), itemIa({ preco_embalagem: 80 })] }],
+    ["caixa sem tamanho", "embalagem_nao_informada", { itens: [itemIa({ embalagem_dita: "a cx" })] }],
+    ["preço sem medida", "embalagem_nao_informada", { itens: [itemIa({ embalagem_dita: null })] }],
     ["preço por pagamento", "preco_varia_por_pagamento", { preco_varia_por_pagamento: true }],
     ["litro para item em kg", "unidade_incompativel", { itens: [itemIa({ unidade: "l" })] }],
     ["unidade desconhecida", "unidade_incompativel", { itens: [itemIa({ unidade: "outra" })] }],

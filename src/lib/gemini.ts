@@ -13,6 +13,9 @@ interface GerarJsonParams {
   instrucoes: string;
   partes: GeminiPart[];
   schema: unknown;
+  temperatura?: number;
+  /** Para quem tem um plano B: só mais uma tentativa, e sem esperar o limite de uso. */
+  rapido?: boolean;
 }
 
 /** Erro que pode passar sozinho: rede, timeout, limite de uso ou serviço fora. */
@@ -49,7 +52,7 @@ async function chamar(params: GerarJsonParams): Promise<unknown> {
         systemInstruction: { parts: [{ text: params.instrucoes }] },
         contents: [{ role: "user", parts: params.partes }],
         generationConfig: {
-          temperature: 0,
+          temperature: params.temperatura ?? 0,
           responseMimeType: "application/json",
           responseJsonSchema: params.schema,
         },
@@ -76,11 +79,11 @@ async function chamar(params: GerarJsonParams): Promise<unknown> {
 
 /** Pede uma resposta em JSON ao Gemini, com até 3 tentativas. Quem chama valida o conteúdo. */
 export async function gerarJson(params: GerarJsonParams): Promise<unknown> {
-  for (const espera of ESPERAS_MS) {
+  for (const espera of params.rapido ? ESPERAS_MS.slice(0, 1) : ESPERAS_MS) {
     try {
       return await chamar(params);
     } catch (error) {
-      if (!(error instanceof ErroTemporario)) {
+      if (!(error instanceof ErroTemporario) || (params.rapido && error.esperaMs > espera)) {
         throw error;
       }
       const { esperaMs } = error;

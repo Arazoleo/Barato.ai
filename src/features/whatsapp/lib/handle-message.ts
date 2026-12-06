@@ -1,12 +1,10 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { extrairOferta, type ResultadoExtracao } from "@/features/extracao/lib/extrairOferta";
-import type { Midia } from "@/features/extracao/lib/lerOferta";
-import { negociar } from "@/features/negociacao/lib/negociar";
+import { conversar } from "@/features/conversa/lib/conversar";
+import { ARQUIVO_NAO_ACEITO } from "@/features/conversa/lib/situacoes";
+import { extractContent, type ContextInfo, type MessageContent } from "@/features/whatsapp/lib/conteudo";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 import { numeroPermitido } from "@/features/whatsapp/lib/numerosPermitidos";
-
-type MediaContent = { mimetype?: string; caption?: string };
 
 export type EvolutionMessageData = {
   key: {
@@ -18,14 +16,8 @@ export type EvolutionMessageData = {
   };
   pushName?: string;
   messageType: string;
-  message?: {
-    conversation?: string;
-    extendedTextMessage?: { text?: string };
-    imageMessage?: MediaContent;
-    audioMessage?: MediaContent;
-    documentMessage?: MediaContent;
-    documentWithCaptionMessage?: { message?: { documentMessage?: MediaContent } };
-  };
+  message?: MessageContent;
+  contextInfo?: ContextInfo;
 };
 
 /** No máximo um vínculo preenchido. */
@@ -43,19 +35,6 @@ const TYPE_LABELS: Record<string, string> = {
   documentMessage: "documento",
   documentWithCaptionMessage: "documento",
 };
-
-function extractContent(message: EvolutionMessageData["message"]) {
-  const media =
-    message?.imageMessage ??
-    message?.audioMessage ??
-    message?.documentMessage ??
-    message?.documentWithCaptionMessage?.message?.documentMessage;
-
-  return {
-    text: message?.conversation ?? message?.extendedTextMessage?.text ?? media?.caption ?? null,
-    media,
-  };
-}
 
 /** "audio/ogg; codecs=opus" -> "ogg" */
 function extensionFromMime(mimetype: string) {
@@ -82,7 +61,7 @@ async function findSender(phoneJid: string | null): Promise<Sender> {
 }
 
 /** Baixa a mídia da Evolution, guarda no bucket e liga à mensagem. */
-async function saveMedia(messageId: string, rowId: string): Promise<Midia> {
+async function saveMedia(messageId: string, rowId: string, atendimento: object) {
   const supabase = getSupabaseServer();
   const media = await getMediaBase64(messageId);
   const path = `${messageId}.${extensionFromMime(media.mimetype)}`;
@@ -96,34 +75,11 @@ async function saveMedia(messageId: string, rowId: string): Promise<Midia> {
 
   const update = await supabase
     .from("whatsapp_messages")
-    .update({ media_path: path, media_mime_type: media.mimetype })
+    .update({ media_path: path, media_mime_type: media.mimetype, ...atendimento })
     .eq("id", rowId);
   if (update.error) {
     throw update.error;
   }
-  return media;
-}
-
-/** Lê a oferta do fornecedor. Erro aqui não impede a resposta. */
-async function readOffer(rowId: string, supplierId: string | null, texto: string | null, midia: Midia | null) {
-  if (!supplierId) {
-    return null;
-  }
-  try {
-    return await extrairOferta({ id: rowId, supplierId, texto, midia });
-  } catch (error) {
-    console.error(`[whatsapp] falha ao extrair a oferta da mensagem ${rowId}`, error);
-    return null;
-  }
-}
-
-function offerReply(offer: ResultadoExtracao) {
-  if (offer.tipo === "recusa") {
-    return "Tudo bem, obrigado pela resposta!";
-  }
-  return offer.faltando.length > 0
-    ? `Recebi sua oferta, obrigado! Para completar, me informe: ${offer.faltando.join(", ")}.`
-    : "Recebi sua oferta completa, obrigado!";
 }
 
 export async function handleMessage(data: EvolutionMessageData) {
@@ -136,6 +92,9 @@ export async function handleMessage(data: EvolutionMessageData) {
   const supabase = getSupabaseServer();
   const { text, media } = extractContent(data.message);
   const sender = await findSender(phoneJid);
+  // Com mídia, a mensagem só entra na conversa depois que o arquivo estiver salvo.
+  const pendente = () =>
+    sender.supplier_id ? { atendimento: "pendente", atendimento_em: new Date().toISOString() } : {};
 
   // upsert por message_id: evita reprocessar eventos reenviados.
   const { data: inserted, error } = await supabase
@@ -153,6 +112,7 @@ export async function handleMessage(data: EvolutionMessageData) {
         supplier_id: sender.supplier_id,
         restaurant_id: sender.restaurant_id,
         payload: data,
+        ...(text && !media ? pendente() : {}),
       },
       { onConflict: "message_id", ignoreDuplicates: true },
     )
@@ -165,10 +125,9 @@ export async function handleMessage(data: EvolutionMessageData) {
   }
 
   const rowId = inserted[0].id as string;
-  let savedMedia: Midia | null = null;
   if (media) {
     try {
-      savedMedia = await saveMedia(key.id, rowId);
+      await saveMedia(key.id, rowId, pendente());
     } catch (mediaError) {
       // Não há reenvio automático do evento: sem este pedido, a oferta se perderia.
       console.error(`[whatsapp] falha ao salvar a mídia de ${key.id}`, mediaError);
@@ -177,11 +136,14 @@ export async function handleMessage(data: EvolutionMessageData) {
     }
   }
 
-  const label = TYPE_LABELS[data.messageType] ?? data.messageType;
-  const offer = await readOffer(rowId, sender.supplier_id, text, savedMedia);
-  await sendText(key.remoteJid, offer ? offerReply(offer) : `Recebi sua mensagem de ${label}`);
-
-  if (offer?.tipo === "oferta" && offer.faltando.length === 0) {
-    await negociar(offer.recebida, key.remoteJid);
+  if (!sender.supplier_id) {
+    const label = TYPE_LABELS[data.messageType] ?? data.messageType;
+    await sendText(key.remoteJid, `Recebi sua mensagem de ${label}`);
+    return;
+  }
+  if (text || media) {
+    await conversar({ supplierId: sender.supplier_id, messageId: rowId, destino: key.remoteJid });
+  } else if (data.messageType === "videoMessage") {
+    await sendText(key.remoteJid, ARQUIVO_NAO_ACEITO);
   }
 }

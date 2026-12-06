@@ -8,6 +8,7 @@ export const itemIa = (dados: Partial<ItemIa> = {}): ItemIa => ({
   descricao: "Tomate",
   preco_embalagem: 89.9,
   quantidade_embalagem: 20,
+  embalagem_dita: "20kg",
   unidade: "kg",
   fracionavel: false,
   ...dados,
@@ -27,6 +28,7 @@ export const ofertaIa = (dados: Partial<OfertaIa> = {}): OfertaIa => ({
   preco_varia_por_pagamento: false,
   aceites: [],
   recusou: false,
+  transcricao: null,
   duvidas: [],
   ...dados,
 });

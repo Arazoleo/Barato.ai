@@ -19,8 +19,18 @@ export const ofertaIaSchema = z.object({
       item: z.number().int().describe("número do item na lista do pedido"),
       descricao: z.string().describe("produto como o fornecedor descreveu"),
       preco_embalagem: z.number().describe("preço em reais de uma embalagem, ou de 1 unidade se for a granel"),
-      quantidade_embalagem: z.number().describe("quanto vem na embalagem; 1 se o preço for por kg, litro ou unidade"),
+      embalagem_dita: z
+        .string()
+        .nullable()
+        .describe(
+          "palavras do fornecedor que dizem quanto vem na embalagem ou que o preço é por unidade: '20kg', 'o quilo', 'a dúzia'; nulo se ele não disse. A quantidade do pedido não serve",
+        ),
       unidade: z.enum(["kg", "g", "l", "ml", "un", "duzia", "outra"]),
+      quantidade_embalagem: z
+        .number()
+        .describe(
+          "quanto vem na embalagem, contado na unidade acima; 1 se o preço for por kg, litro, unidade ou dúzia. 'A dúzia' = 1 duzia, nunca 12; 'caixa com 30 dúzias' = 30 duzia",
+        ),
       fracionavel: z.boolean().describe("true só quando o preço é por kg ou por litro, sem embalagem fechada"),
     }),
   ),
@@ -34,6 +44,10 @@ export const ofertaIaSchema = z.object({
   preco_varia_por_pagamento: z.boolean(),
   aceites: z.array(z.enum(PONTOS)).describe("pontos da contraproposta que o fornecedor aceitou"),
   recusou: z.boolean().describe("true se ele disser que não melhora a oferta"),
+  transcricao: z
+    .string()
+    .nullable()
+    .describe("o que diz o áudio, a foto ou o PDF, resumido; nulo se só houver texto"),
   duvidas: z.array(z.string()).describe("trechos ilegíveis ou contraditórios; nunca informação que só faltou"),
 });
 
