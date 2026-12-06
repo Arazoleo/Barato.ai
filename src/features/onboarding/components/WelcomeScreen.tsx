@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight, Clock, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -17,7 +18,7 @@ interface WelcomeScreenProps {
 
 /**
  * Tela inicial (landing) exibida antes do credenciamento.
- * Apresenta o produto e um único botão que inicia a conversa de cadastro.
+ * Apresenta o produto, inicia o cadastro e leva quem já é cadastrado ao pedido de cotação.
  */
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
   return (
@@ -36,11 +37,17 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
           ofertas. Para começar, vamos credenciar o seu negócio em alguns passos.
         </p>
 
-        <div className="mt-8 flex justify-center">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button onClick={onStart} className="px-6 py-3 text-base">
             Fazer cadastro
             <ArrowRight className="size-5" aria-hidden />
           </Button>
+          <Link
+            href="/pedidos/novo"
+            className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-navy-900 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            Pedir cotação
+          </Link>
         </div>
 
         <ul className="mx-auto mt-12 grid max-w-lg gap-5 sm:grid-cols-3">

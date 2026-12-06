@@ -2,7 +2,7 @@ import type { FieldFormat, InputQuestion } from "@/features/onboarding/types";
 import { isValidEmail, isValidPhone, onlyDigits } from "@/features/onboarding/lib/validators";
 
 /** Máscara de CNPJ alfanumérico: aceita letras e números (XX.XXX.XXX/XXXX-XX). */
-function maskCnpj(value: string) {
+export function maskCnpj(value: string) {
   const d = value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 14);
   return d
     .replace(/^(\w{2})(\w)/, "$1.$2")
