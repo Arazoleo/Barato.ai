@@ -1,5 +1,7 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { extrairOferta } from "@/features/extracao/lib/extrairOferta";
+import type { Midia } from "@/features/extracao/lib/lerOferta";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 
 type MediaContent = { mimetype?: string; caption?: string };
@@ -77,6 +79,48 @@ async function findSender(phoneJid: string | null): Promise<Sender> {
   return (data as Sender[] | null)?.[0] ?? NO_SENDER;
 }
 
+/** Baixa a mídia da Evolution, guarda no bucket e liga à mensagem. */
+async function saveMedia(messageId: string, rowId: string): Promise<Midia> {
+  const supabase = getSupabaseServer();
+  const media = await getMediaBase64(messageId);
+  const path = `${messageId}.${extensionFromMime(media.mimetype)}`;
+
+  const upload = await supabase.storage
+    .from("whatsapp-media")
+    .upload(path, media.buffer, { contentType: media.mimetype, upsert: true });
+  if (upload.error) {
+    throw upload.error;
+  }
+
+  const update = await supabase
+    .from("whatsapp_messages")
+    .update({ media_path: path, media_mime_type: media.mimetype })
+    .eq("id", rowId);
+  if (update.error) {
+    throw update.error;
+  }
+  return media;
+}
+
+/** Resposta quando a mensagem virou oferta; nulo nos outros casos. Erro aqui não impede a resposta. */
+async function offerReply(rowId: string, supplierId: string | null, texto: string | null, midia: Midia | null) {
+  if (!supplierId) {
+    return null;
+  }
+  try {
+    const oferta = await extrairOferta({ id: rowId, supplierId, texto, midia });
+    if (!oferta) {
+      return null;
+    }
+    return oferta.faltando.length > 0
+      ? `Recebi sua oferta, obrigado! Para completar, me informe: ${oferta.faltando.join(", ")}.`
+      : "Recebi sua oferta completa, obrigado!";
+  } catch (error) {
+    console.error(`[whatsapp] falha ao extrair a oferta da mensagem ${rowId}`, error);
+    return null;
+  }
+}
+
 export async function handleMessage(data: EvolutionMessageData) {
   const supabase = getSupabaseServer();
   const { key } = data;
@@ -110,27 +154,20 @@ export async function handleMessage(data: EvolutionMessageData) {
     return;
   }
 
+  const rowId = inserted[0].id as string;
+  let savedMedia: Midia | null = null;
   if (media) {
-    const { buffer, mimetype } = await getMediaBase64(key.id);
-    const path = `${key.id}.${extensionFromMime(mimetype)}`;
-
-    const upload = await supabase.storage
-      .from("whatsapp-media")
-      .upload(path, buffer, { contentType: mimetype, upsert: true });
-    if (upload.error) {
-      throw upload.error;
-    }
-
-    const update = await supabase
-      .from("whatsapp_messages")
-      .update({ media_path: path, media_mime_type: mimetype })
-      .eq("id", inserted[0].id);
-    if (update.error) {
-      throw update.error;
+    try {
+      savedMedia = await saveMedia(key.id, rowId);
+    } catch (mediaError) {
+      // Não há reenvio automático do evento: sem este pedido, a oferta se perderia.
+      console.error(`[whatsapp] falha ao salvar a mídia de ${key.id}`, mediaError);
+      await sendText(key.remoteJid, "Não consegui abrir o arquivo. Pode enviar de novo?");
+      return;
     }
   }
 
-  // Resposta provisória; o agente de cotações substitui isto.
   const label = TYPE_LABELS[data.messageType] ?? data.messageType;
-  await sendText(key.remoteJid, `Recebi sua mensagem de ${label}`);
+  const reply = await offerReply(rowId, sender.supplier_id, text, savedMedia);
+  await sendText(key.remoteJid, reply ?? `Recebi sua mensagem de ${label}`);
 }

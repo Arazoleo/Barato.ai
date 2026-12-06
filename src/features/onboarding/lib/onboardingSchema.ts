@@ -47,6 +47,13 @@ const horario = z
 const diaSemana = z.enum(["seg", "ter", "qua", "qui", "sex", "sab", "dom"]);
 const canal = z.enum(["whatsapp", "email"]);
 
+export const categoriaSchema = z.enum([
+  "hortifruti", "carnes_aves", "peixes_frutos_mar", "laticinios", "bebidas",
+  "graos_cereais", "congelados", "mercearia", "embalagens", "outros",
+]);
+
+export const formaPagamentoSchema = z.enum(["pix", "boleto", "cartao", "dinheiro", "prazo"]);
+
 // ───────────────────────── Endereço (vindo do CNPJ, editável) ─────────────────────────
 const endereco = {
   logradouro: texto,
@@ -82,20 +89,14 @@ const fornecedorSchema = z.object({
   tipoConta: z.literal("fornecedor"),
   ...comuns,
   categorias: z
-    .array(
-      z.enum([
-        "hortifruti", "carnes_aves", "peixes_frutos_mar", "laticinios", "bebidas",
-        "graos_cereais", "congelados", "mercearia", "embalagens", "outros",
-      ]),
-      { error: "Selecione ao menos uma categoria." },
-    )
+    .array(categoriaSchema, { error: "Selecione ao menos uma categoria." })
     .min(1, "Selecione ao menos uma categoria."),
   produtos: texto,
   pedidoMinimo: z
     .string({ error: "Informe o pedido mínimo." })
     .refine((v) => Number.isFinite(Number(v)) && Number(v) >= 0, "Informe um valor válido."),
   formasPagamento: z
-    .array(z.enum(["pix", "boleto", "cartao", "dinheiro", "prazo"]), {
+    .array(formaPagamentoSchema, {
       error: "Selecione ao menos uma forma de pagamento.",
     })
     .min(1, "Selecione ao menos uma forma de pagamento."),
