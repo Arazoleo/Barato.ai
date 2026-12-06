@@ -57,6 +57,9 @@ Esta entrega **não altera nenhum arquivo de código existente**.
 Novo passo `npm run lint` em `.github/workflows/ci.yml`, depois do typecheck e antes dos
 testes. Falha com erro de lint; avisos aparecem no log sem falhar.
 
+Com o ESLint instalado, o `next build` também roda o lint (comportamento padrão do Next 15):
+erro de lint passa a quebrar o build; avisos só aparecem no log.
+
 ## Fora de escopo nesta fase
 
 - Corrigir violações existentes (fica com os donos dos itens no `tech-debt.md`).
