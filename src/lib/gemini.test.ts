@@ -41,6 +41,23 @@ describe("gerarJson", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("espera o tempo que o Gemini pede no 429", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('{"retryDelay": "14s"}', { status: 429 }))
+      .mockResolvedValueOnce(resposta("{}"));
+    const resultado = gerarJson(params);
+    await vi.advanceTimersByTimeAsync(14_900);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await resultado).toEqual({});
+  });
+
+  it("cota do dia esgotada não tenta de novo", async () => {
+    fetchMock.mockResolvedValue(new Response('{"retryDelay": "30000s"}', { status: 429 }));
+    expect(await executar()).toHaveProperty("erro");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("desiste depois de 3 falhas de rede ou timeout", async () => {
     fetchMock.mockRejectedValue(new Error("rede"));
     expect(await executar()).toEqual({ erro: "Gemini não respondeu." });
