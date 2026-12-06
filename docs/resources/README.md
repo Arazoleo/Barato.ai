@@ -25,6 +25,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `cotacoes.md` | Pedidos, cotações e ofertas: modelo de dados, custo real e ranking |
 | `pedidos.md` | Tela de pedidos, busca de fornecedores e envio das cotações |
 | `extracao-ofertas.md` | Extração de ofertas de texto, áudio, foto e PDF com o Gemini |
+| `negociacao.md` | Contrapropostas automáticas e aprovação da compra pelo dono |
 | `qualidade-testes.md` | Testes automatizados e CI |
 | `qualidade-lint.md` | Lint (análise estática) com as regras do `AGENTS.md` no CI |
 | `tech-debt.md` | Registro de débito técnico: remoção, refatoração, defeitos e riscos (regra 9 do SOP) |
