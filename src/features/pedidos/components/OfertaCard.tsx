@@ -9,7 +9,7 @@ const textoDoMotivo: Record<Motivo, string> = {
   itens_faltando: "Não informou o preço de todos os itens",
   frete_nao_informado: "Frete não informado",
   entrega_nao_informada: "Data de entrega não informada",
-  preco_acima_do_limite: "Preço acima do seu limite",
+  custo_acima_do_limite: "Custo real acima do seu limite",
   entrega_fora_do_prazo: "Entrega depois da sua data limite",
   pagamento_incompativel: "Não aceita as suas formas de pagamento",
   abaixo_do_pedido_minimo: "Abaixo do pedido mínimo",
@@ -21,6 +21,8 @@ interface OfertaCardProps {
   itens: ItemPedido[];
   /** Ausente quando a oferta está fora do ranking. */
   posicao?: number;
+  destaque?: boolean;
+  children?: React.ReactNode;
 }
 
 function Linha({ nome, valor }: { nome: string; valor: string }) {
@@ -32,15 +34,15 @@ function Linha({ nome, valor }: { nome: string; valor: string }) {
   );
 }
 
-export function OfertaCard({ dados, itens, posicao }: OfertaCardProps) {
+export function OfertaCard({ dados, itens, posicao, destaque = posicao === 1, children }: OfertaCardProps) {
   const { oferta, avaliacao, fornecedor } = dados;
-  const { custo, motivos, faltaPedidoMinimoCentavos } = avaliacao;
+  const { custo, motivos, faltaPedidoMinimoCentavos, acimaDoLimiteCentavos } = avaliacao;
 
   return (
     <li
       className={cn(
         "space-y-3 rounded-2xl border bg-white p-4 sm:p-5",
-        posicao === 1 ? "border-brand-500 ring-1 ring-brand-500" : "border-slate-200",
+        destaque ? "border-brand-500 ring-1 ring-brand-500" : "border-slate-200",
       )}
     >
       <div className="flex items-start justify-between gap-4">
@@ -64,6 +66,7 @@ export function OfertaCard({ dados, itens, posicao }: OfertaCardProps) {
             <li key={motivo}>
               {textoDoMotivo[motivo]}
               {motivo === "abaixo_do_pedido_minimo" && `: faltam ${formatarCentavos(faltaPedidoMinimoCentavos)}`}
+              {motivo === "custo_acima_do_limite" && `: ${formatarCentavos(acimaDoLimiteCentavos)} a mais`}
             </li>
           ))}
         </ul>
@@ -91,6 +94,7 @@ export function OfertaCard({ dados, itens, posicao }: OfertaCardProps) {
           }
         />
       </dl>
+      {children}
     </li>
   );
 }

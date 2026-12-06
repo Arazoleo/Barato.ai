@@ -7,16 +7,25 @@ import { postJson } from "@/features/pedidos/lib/postJson";
 
 const INTERVALO_MS = 10_000;
 
-/** Ações do pedido aberto. Também atualiza a página para mostrar as ofertas que chegam. */
-export function PedidoAcoes({ token, podeReenviar }: { token: string; podeReenviar: boolean }) {
+interface PedidoAcoesProps {
+  token: string;
+  aberto: boolean;
+  podeReenviar: boolean;
+}
+
+/** Ações do pedido. Enquanto ele está aberto, atualiza a página para mostrar as ofertas que chegam. */
+export function PedidoAcoes({ token, aberto, podeReenviar }: PedidoAcoesProps) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!aberto) {
+      return;
+    }
     const timer = setInterval(() => router.refresh(), INTERVALO_MS);
     return () => clearInterval(timer);
-  }, [router]);
+  }, [router, aberto]);
 
   const executar = async (acao: "reenviar" | "encerrar") => {
     setOcupado(true);
@@ -39,9 +48,11 @@ export function PedidoAcoes({ token, podeReenviar }: { token: string; podeReenvi
             Tentar enviar de novo
           </Button>
         )}
-        <Button variant="secondary" disabled={ocupado} onClick={() => executar("encerrar")}>
-          Encerrar pedido
-        </Button>
+        {aberto && (
+          <Button variant="secondary" disabled={ocupado} onClick={() => executar("encerrar")}>
+            Encerrar pedido
+          </Button>
+        )}
       </div>
       {erro && (
         <p role="alert" className="text-sm font-medium text-red-600">

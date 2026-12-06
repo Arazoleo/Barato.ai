@@ -1,5 +1,7 @@
 import { ehDiaValido, proximoDiaDaSemana, somarDias } from "@/lib/datas";
-import type { ItemPedido, Unidade } from "@/features/cotacoes/types";
+import type { ItemOferta, ItemPedido, Unidade } from "@/features/cotacoes/types";
+import { aplicarAceites } from "@/features/negociacao/lib/aplicarAceites";
+import type { Aceite } from "@/features/negociacao/types";
 import type { OfertaIa } from "@/features/extracao/lib/ofertaSchema";
 
 export type MotivoRevisao =
@@ -13,13 +15,7 @@ export type MotivoRevisao =
 
 /** Campos que a mensagem informou, prontos para o banco. Nulo mantém o valor da oferta anterior. */
 export interface OfertaNormalizada {
-  itens: {
-    requestItemId: string;
-    descricao: string;
-    precoEmbalagem: number;
-    quantidadeEmbalagem: number;
-    fracionavel: boolean;
-  }[];
+  itens: ItemOferta[];
   frete: number | null;
   taxas: number | null;
   pedidoMinimo: number | null;
@@ -104,11 +100,15 @@ function normalizarItem(item: OfertaIa["itens"][number], pedido: Pick<ItemPedido
   };
 }
 
-/** Converte a resposta da IA; `hoje` é o dia da mensagem. Na dúvida, manda para revisão. */
+/**
+ * Converte a resposta da IA; `hoje` é o dia da mensagem. Na dúvida, manda para revisão.
+ * Com `aceite`, completa a oferta com os valores que a contraproposta pediu.
+ */
 export function normalizarOferta(
   ia: OfertaIa,
   pedido: Pick<ItemPedido, "id" | "unidade">[],
   hoje: string,
+  aceite: Aceite | null = null,
 ): Normalizacao {
   if (ia.preco_varia_por_pagamento) {
     return { status: "revisao", motivo: "preco_varia_por_pagamento" };
@@ -120,12 +120,12 @@ export function normalizarOferta(
   if (ia.duvidas.length > 0) {
     return { status: "revisao", motivo: "duvida" };
   }
-  if (ia.tipo === "sem_oferta") {
+  if (ia.tipo === "sem_oferta" && !aceite) {
     return { status: "sem_oferta" };
   }
 
   try {
-    const oferta: OfertaNormalizada = {
+    const informada: OfertaNormalizada = {
       itens: ia.itens.map((item) => normalizarItem(item, pedido)),
       frete: opcional(ia.frete, 2),
       taxas: opcional(ia.taxas, 2),
@@ -135,6 +135,7 @@ export function normalizarOferta(
       prazoPagamentoDias: opcional(ia.prazo_pagamento_dias, 0),
       validaAte: resolverDia(ia.valida_ate, hoje),
     };
+    const oferta = aceite ? aplicarAceites(informada, aceite) : informada;
     const { itens, ...condicoes } = oferta;
     const vazia = itens.length === 0 && Object.values(condicoes).every((valor) => valor === null);
     return vazia ? { status: "sem_oferta" } : { status: "oferta", oferta };

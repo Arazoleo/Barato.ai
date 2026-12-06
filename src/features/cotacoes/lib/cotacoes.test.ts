@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { calcularCustoReal } from "@/features/cotacoes/lib/custoReal";
-import { avaliarOferta } from "@/features/cotacoes/lib/elegibilidade";
+import { avaliarOferta, calcularLimiteCentavos } from "@/features/cotacoes/lib/elegibilidade";
 import { montarRanking } from "@/features/cotacoes/lib/ranking";
 import type { ItemOferta, ItemPedido, Motivo, Oferta, Pedido } from "@/features/cotacoes/types";
 
 const HOJE = "2026-12-06";
-const tomate: ItemPedido = { id: "tomate", produto: "Tomate", quantidade: 50, unidade: "kg", precoMax: 5 };
+const tomate: ItemPedido = { id: "tomate", produto: "Tomate", quantidade: 50, unidade: "kg", precoMax: 6 };
 const pedido: Pedido = { itens: [tomate], entregaAte: "2026-12-10", formasPagamento: ["pix", "boleto"] };
 const cadastro = { pedidoMinimo: null, formasPagamento: ["pix"] };
 
 const item = (dados: Partial<ItemOferta> = {}): ItemOferta => ({
   requestItemId: "tomate",
+  descricao: "Tomate",
   precoEmbalagem: 89.9,
   quantidadeEmbalagem: 20,
   fracionavel: false,
@@ -104,7 +105,7 @@ describe("avaliarOferta", () => {
     ["itens_faltando", { itens: [] }],
     ["frete_nao_informado", { frete: null }],
     ["entrega_nao_informada", { dataEntrega: null }],
-    ["preco_acima_do_limite", { itens: [item({ precoEmbalagem: 100.01 })] }],
+    ["custo_acima_do_limite", { frete: 30.31 }],
     ["entrega_fora_do_prazo", { dataEntrega: "2026-12-11" }],
     ["pagamento_incompativel", { formasPagamento: ["cartao"] }],
     ["abaixo_do_pedido_minimo", { pedidoMinimo: 300 }],
@@ -123,12 +124,26 @@ describe("avaliarOferta", () => {
 
   it("aceita valores iguais aos limites", () => {
     const noLimite = {
-      itens: [item({ precoEmbalagem: 100 })],
+      frete: 30.3,
       dataEntrega: "2026-12-10",
-      pedidoMinimo: 300,
+      pedidoMinimo: 269.7,
       validaAte: HOJE,
     };
     expect(avaliar(noLimite).motivos).toEqual([]);
+  });
+
+  it("o limite vale para o total entregue, não para o preço de cada produto", () => {
+    const freteGratis = { itens: [item({ precoEmbalagem: 52, quantidadeEmbalagem: 10 })], frete: 0 };
+    const limite = (precoMax: number) => ({ ...pedido, itens: [{ ...tomate, precoMax }] });
+    // 5,20 o kg com frete grátis = 260,00; 4,80 o kg com frete de 40,00 = 280,00.
+    const motivos = (dados: Partial<Oferta>) => avaliarOferta(limite(5.4), oferta(dados), cadastro, HOJE);
+    expect(motivos(freteGratis).motivos).toEqual([]);
+    expect(motivos(B)).toMatchObject({ motivos: ["custo_acima_do_limite"], acimaDoLimiteCentavos: 1000 });
+  });
+
+  it("soma o limite de todos os itens", () => {
+    const ovo: ItemPedido = { id: "ovo", produto: "Ovo", quantidade: 2.5, unidade: "kg", precoMax: 1.01 };
+    expect(calcularLimiteCentavos([tomate, ovo])).toBe(30000 + 253);
   });
 
   it("informa quanto falta para o pedido mínimo", () => {

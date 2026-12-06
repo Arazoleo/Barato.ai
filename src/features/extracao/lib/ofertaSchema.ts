@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PONTOS } from "@/features/negociacao/types";
 import { formaPagamentoSchema } from "@/features/onboarding/lib/onboardingSchema";
 
 /** Uma das três formas; as outras ficam nulas. */
@@ -31,6 +32,8 @@ export const ofertaIaSchema = z.object({
   prazo_pagamento_dias: z.number().int().nullable(),
   valida_ate: quando,
   preco_varia_por_pagamento: z.boolean(),
+  aceites: z.array(z.enum(PONTOS)).describe("pontos da contraproposta que o fornecedor aceitou"),
+  recusou: z.boolean().describe("true se ele disser que não melhora a oferta"),
   duvidas: z.array(z.string()).describe("trechos ilegíveis ou contraditórios; nunca informação que só faltou"),
 });
 

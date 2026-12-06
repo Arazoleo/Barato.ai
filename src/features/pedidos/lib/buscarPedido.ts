@@ -7,6 +7,7 @@ import { montarRanking, type OfertaAvaliada } from "@/features/cotacoes/lib/rank
 import type { ItemPedido, Oferta, Unidade } from "@/features/cotacoes/types";
 
 interface OfferRow {
+  id: string;
   frete: number | null;
   taxas: number;
   pedido_minimo: number | null;
@@ -17,6 +18,7 @@ interface OfferRow {
   created_at: string;
   offer_items: {
     request_item_id: string;
+    descricao: string;
     preco_embalagem: number;
     quantidade_embalagem: number;
     fracionavel: boolean;
@@ -26,12 +28,17 @@ interface OfferRow {
 interface QuoteRow {
   id: string;
   enviada_em: string | null;
-  suppliers: { nome: string; pedido_minimo: number | null; formas_pagamento: string[] };
+  negociacao_encerrada: boolean;
+  aviso_final_em: string | null;
+  suppliers: { nome: string; telefone: string; pedido_minimo: number | null; formas_pagamento: string[] };
   offers: OfferRow[];
   offer_extractions: { status: string }[];
+  counteroffers: { enviada_em: string | null; respondida_em: string | null }[];
 }
 
 interface PedidoRow {
+  approved_offer_id: string | null;
+  max_rodadas: number;
   status: "aberto" | "encerrado" | "cancelado";
   categoria: string;
   entrega_ate: string;
@@ -47,12 +54,20 @@ interface PedidoRow {
 }
 
 export interface OfertaDoFornecedor extends OfertaAvaliada {
+  offerId: string;
   quoteId: string;
   fornecedor: string;
   formasPagamento: string[];
+  pedidoMinimo: number;
 }
 
-export type SituacaoCotacao = "nao_enviada" | "aguardando" | "em_revisao" | "respondida";
+export type SituacaoCotacao =
+  | "nao_enviada"
+  | "aguardando"
+  | "em_revisao"
+  | "negociando"
+  | "respondida"
+  | "aviso_pendente";
 
 export interface PedidoDetalhado {
   status: PedidoRow["status"];
@@ -62,14 +77,29 @@ export interface PedidoDetalhado {
   itens: ItemPedido[];
   ranking: OfertaDoFornecedor[];
   foraDoRanking: OfertaDoFornecedor[];
-  cotacoes: { id: string; fornecedor: string; situacao: SituacaoCotacao }[];
+  /** Compra aprovada pelo dono, com o telefone do fornecedor. */
+  aprovada: (OfertaDoFornecedor & { telefone: string }) | null;
+  maxRodadas: number;
+  cotacoes: {
+    id: string;
+    fornecedor: string;
+    situacao: SituacaoCotacao;
+    rodadasEnviadas: number;
+    negociacaoEncerrada: boolean;
+  }[];
 }
 
-function situacaoDa(quote: QuoteRow): SituacaoCotacao {
+function situacaoDa(quote: QuoteRow, aprovado: boolean): SituacaoCotacao {
+  if (aprovado && quote.enviada_em && !quote.aviso_final_em) {
+    return "aviso_pendente";
+  }
   // A mensagem mais recente manda: uma correção ilegível não pode parecer já tratada.
   const ultimaLeitura = quote.offer_extractions[0]?.status;
   if (ultimaLeitura === "revisao" || ultimaLeitura === "falha") {
     return "em_revisao";
+  }
+  if (!aprovado && quote.counteroffers.some((c) => c.enviada_em && !c.respondida_em)) {
+    return "negociando";
   }
   if (quote.offers.length > 0) {
     return "respondida";
@@ -81,6 +111,7 @@ function paraOferta(row: OfferRow): Oferta {
   return {
     itens: row.offer_items.map((item) => ({
       requestItemId: item.request_item_id,
+      descricao: item.descricao,
       precoEmbalagem: item.preco_embalagem,
       quantidadeEmbalagem: item.quantidade_embalagem,
       fracionavel: item.fracionavel,
@@ -98,23 +129,29 @@ function paraOferta(row: OfferRow): Oferta {
 
 const tokenValido = (token: string) => z.uuid().safeParse(token).success;
 
-/** Carrega o pedido pelo link secreto, com as ofertas avaliadas. Nulo se não existir. */
+/** Carrega o pedido pelo link secreto. Nulo se não existir. */
 export async function buscarPedido(token: string): Promise<PedidoDetalhado | null> {
-  if (!tokenValido(token)) {
-    return null;
-  }
+  return tokenValido(token) ? carregarPedido("access_token", token) : null;
+}
+
+/** Carrega o pedido com as ofertas avaliadas. */
+export async function carregarPedido(
+  coluna: "id" | "access_token",
+  valor: string,
+): Promise<PedidoDetalhado | null> {
   const { data, error } = await getSupabaseServer()
     .from("purchase_requests")
     .select(
-      `status, categoria, entrega_ate, formas_pagamento,
+      `status, approved_offer_id, max_rodadas, categoria, entrega_ate, formas_pagamento,
        purchase_request_items(id, produto, quantidade, unidade, preco_max),
-       quotes(id, enviada_em,
-         suppliers(nome, pedido_minimo, formas_pagamento),
-         offers(frete, taxas, pedido_minimo, data_entrega, formas_pagamento, prazo_pagamento_dias, valida_ate,
-           created_at, offer_items(request_item_id, preco_embalagem, quantidade_embalagem, fracionavel)),
-         offer_extractions(status))`,
+       quotes(id, enviada_em, negociacao_encerrada, aviso_final_em,
+         suppliers(nome, telefone, pedido_minimo, formas_pagamento),
+         offers(id, frete, taxas, pedido_minimo, data_entrega, formas_pagamento, prazo_pagamento_dias, valida_ate,
+           created_at, offer_items(request_item_id, descricao, preco_embalagem, quantidade_embalagem, fracionavel)),
+         offer_extractions(status),
+         counteroffers(enviada_em, respondida_em))`,
     )
-    .eq("access_token", token)
+    .eq(coluna, valor)
     .order("posicao", { referencedTable: "purchase_request_items" })
     .order("created_at", { referencedTable: "quotes.offers", ascending: false })
     .limit(1, { referencedTable: "quotes.offers" })
@@ -147,17 +184,24 @@ export async function buscarPedido(token: string): Promise<PedidoDetalhado | nul
     };
     return [
       {
+        offerId: ultima.id,
         quoteId: quote.id,
         fornecedor: quote.suppliers.nome,
         formasPagamento: oferta.formasPagamento ?? cadastro.formasPagamento,
+        pedidoMinimo: oferta.pedidoMinimo ?? cadastro.pedidoMinimo ?? 0,
         oferta,
         avaliacao: avaliarOferta(pedido, oferta, cadastro, hoje),
       },
     ];
   });
 
+  const aprovada = ofertas.find(({ offerId }) => offerId === row.approved_offer_id);
+  const cotacaoAprovada = row.quotes.find((quote) => quote.id === aprovada?.quoteId);
+
   return {
     ...pedido,
+    maxRodadas: row.max_rodadas,
+    aprovada: aprovada && cotacaoAprovada ? { ...aprovada, telefone: cotacaoAprovada.suppliers.telefone } : null,
     status: row.status,
     categoria: row.categoria,
     ranking: montarRanking(ofertas),
@@ -165,24 +209,31 @@ export async function buscarPedido(token: string): Promise<PedidoDetalhado | nul
     cotacoes: row.quotes.map((quote) => ({
       id: quote.id,
       fornecedor: quote.suppliers.nome,
-      situacao: situacaoDa(quote),
+      situacao: situacaoDa(quote, row.approved_offer_id !== null),
+      rodadasEnviadas: quote.counteroffers.filter((c) => c.enviada_em).length,
+      negociacaoEncerrada: quote.negociacao_encerrada,
     })),
   };
 }
 
-/** Id do pedido, só enquanto ele está aberto. */
-export async function buscarIdDoPedidoAberto(token: string): Promise<string | null> {
+export interface ResumoPedido {
+  id: string;
+  status: PedidoRow["status"];
+  approved_offer_id: string | null;
+}
+
+/** Dados mínimos para as ações sobre o pedido. */
+export async function buscarResumoDoPedido(token: string): Promise<ResumoPedido | null> {
   if (!tokenValido(token)) {
     return null;
   }
   const { data, error } = await getSupabaseServer()
     .from("purchase_requests")
-    .select("id")
+    .select("id, status, approved_offer_id")
     .eq("access_token", token)
-    .eq("status", "aberto")
     .maybeSingle();
   if (error) {
     throw error;
   }
-  return (data?.id as string | undefined) ?? null;
+  return data as ResumoPedido | null;
 }

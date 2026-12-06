@@ -1,6 +1,6 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { sendText } from "@/features/whatsapp/lib/evolution";
+import { enviarERegistrar } from "@/features/pedidos/lib/enviarERegistrar";
 import { montarMensagemCotacao, numeroWhatsapp, type DadosCotacao } from "@/features/pedidos/lib/mensagemCotacao";
 
 interface PedidoParaEnvio {
@@ -9,24 +9,6 @@ interface PedidoParaEnvio {
   restaurants: Pick<DadosCotacao, "bairro" | "municipio" | "uf">;
   purchase_request_items: DadosCotacao["itens"];
   quotes: { id: string; enviada_em: string | null; suppliers: { telefone: string } }[];
-}
-
-async function enviar(quoteId: string, telefone: string, mensagem: string) {
-  let resultado: { enviada_em: string } | { erro_envio: string };
-  try {
-    await sendText(numeroWhatsapp(telefone), mensagem);
-    resultado = { enviada_em: new Date().toISOString() };
-  } catch (error) {
-    console.error(`[pedidos] falha ao enviar a cotação ${quoteId}`, error);
-    resultado = { erro_envio: error instanceof Error ? error.message.slice(0, 500) : "erro desconhecido" };
-  }
-  const { error } = await getSupabaseServer()
-    .from("quotes")
-    .update({ erro_envio: null, ...resultado, updated_at: new Date().toISOString() })
-    .eq("id", quoteId);
-  if (error) {
-    console.error(`[pedidos] falha ao registrar o envio da cotação ${quoteId}`, error);
-  }
 }
 
 /** Envia as cotações do pedido que ainda não foram enviadas. Falha em uma não impede as outras. */
@@ -53,6 +35,12 @@ export async function enviarCotacoes(requestId: string) {
   await Promise.all(
     pedido.quotes
       .filter((quote) => quote.enviada_em === null)
-      .map((quote) => enviar(quote.id, quote.suppliers.telefone, mensagem)),
+      .map((quote) =>
+        enviarERegistrar({
+          registro: { tabela: "quotes", id: quote.id, colunaData: "enviada_em", colunaErro: "erro_envio" },
+          destino: numeroWhatsapp(quote.suppliers.telefone),
+          mensagem,
+        }),
+      ),
   );
 }
