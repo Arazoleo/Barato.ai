@@ -7,7 +7,7 @@
 | Repositórios afetados | `Barato.ai` |
 | Branch | `feat/lint` |
 | sql_path | — |
-| Status | rascunho |
+| Status | implementado |
 
 ## Objetivo
 
@@ -80,5 +80,5 @@ desenvolvimento + script `lint`), `.github/workflows/ci.yml`, `docs/resources/te
 
 ## Integração
 
-Branch `feat/lint` a partir da `develop` (após o PR #5). PR `feat/lint → develop`. Resolve o
-TD-17.
+Integrada pelo PR #6 (`feat/lint → develop`), mergeado em 06/12/2026 com o CI verde. Resolveu o
+TD-17. O status foi atualizado depois, junto com a entrega de cobertura (`qualidade-cobertura.md`).
