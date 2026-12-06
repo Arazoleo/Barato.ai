@@ -26,6 +26,7 @@ Recurso correspondente: `docs/resources/pedidos.md`.
 | 5 | Token inexistente | Página 404 |
 | 6 | Celular (375 px) | Formulário e resultado sem rolagem horizontal |
 | 7 | Em `/pedidos/novo`, clicar em "Voltar ao início" | Abre a tela inicial (`/`); o link tem foco visível ao navegar pelo teclado |
+| 8 | Avaliar o HTML de `/pedidos/novo` no AMAWeb | Nota 10, sem erros; o leitor de tela anuncia o grupo "Formas de pagamento aceitas" |
 
 ## Rastreabilidade
 
@@ -35,4 +36,4 @@ Recurso correspondente: `docs/resources/pedidos.md`.
 | Automático 4 | Busca de fornecedores |
 | Automáticos 5 a 7 | Mensagem ao fornecedor |
 | Automático 8 | Fluxo |
-| Funcionais 1 a 7 | Telas, API e Acesso |
+| Funcionais 1 a 8 | Telas, API e Acesso |

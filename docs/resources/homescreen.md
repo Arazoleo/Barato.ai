@@ -39,6 +39,10 @@ inicia a conversa de cadastro.
 - **Pular para o conteúdo:** o `AppShell` (moldura de todas as páginas) começa com o link
   "Pular para o conteúdo", invisível até receber o foco pelo Tab, que leva ao `<main
   id="conteudo">`. Atende ao eMAG e à WCAG 2.4.1; apontado pelo avaliador AMAWeb em 06/12/2026.
+- **Contraste:** o destaque em laranja dos títulos ("negócio" na tela inicial e "Grupo
+  Barato.ai" no chat) usa `accent-600` (3,36:1 sobre branco), que atende ao mínimo da WCAG AA
+  para texto grande (3:1). O `accent-500` dava 2,80:1. O logo (laranja sobre azul-marinho,
+  6,03:1) e os ícones decorativos continuam com `accent-500`.
 - **Cancelar o cadastro:** o botão "Cancelar cadastro" (no topo do chat) abre um modal de
   confirmação no visual do site (`<dialog>` nativo, no lugar do `window.confirm` do navegador),
   com "Continuar cadastro" (foco inicial; também por Esc ou clique fora) e "Sim, cancelar".
