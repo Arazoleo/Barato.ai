@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { extrairOferta } from "@/features/extracao/lib/extrairOferta";
+import { negociar } from "@/features/negociacao/lib/negociar";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 import { handleMessage, type EvolutionMessageData } from "@/features/whatsapp/lib/handle-message";
 
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServer: vi.fn() }));
 vi.mock("@/features/extracao/lib/extrairOferta", () => ({ extrairOferta: vi.fn() }));
+vi.mock("@/features/negociacao/lib/negociar", () => ({ negociar: vi.fn() }));
 vi.mock("@/features/whatsapp/lib/evolution", () => ({ getMediaBase64: vi.fn(), sendText: vi.fn() }));
 
 const PHONE = "5511987654321@s.whatsapp.net";
@@ -166,24 +168,39 @@ describe("handleMessage", () => {
   });
 
   describe("oferta de fornecedor", () => {
+    const recebida = { requestId: "req-1", quoteId: "quote-1", offerId: "offer-1" };
+
     beforeEach(() => {
       db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
     });
 
     it("pergunta o que faltou", async () => {
-      vi.mocked(extrairOferta).mockResolvedValue({ faltando: ["valor do frete", "data de entrega"] });
+      vi.mocked(extrairOferta).mockResolvedValue({
+        tipo: "oferta",
+        faltando: ["valor do frete", "data de entrega"],
+        recebida,
+      });
       await handleMessage(message());
       expect(extrairOferta).toHaveBeenCalledWith({ id: "row-1", supplierId: "sup-1", texto: "Olá", midia: null });
       expect(sendText).toHaveBeenCalledWith(
         PHONE,
         "Recebi sua oferta, obrigado! Para completar, me informe: valor do frete, data de entrega.",
       );
+      expect(negociar).not.toHaveBeenCalled();
     });
 
-    it("confirma a oferta completa", async () => {
-      vi.mocked(extrairOferta).mockResolvedValue({ faltando: [] });
+    it("confirma a oferta completa e negocia", async () => {
+      vi.mocked(extrairOferta).mockResolvedValue({ tipo: "oferta", faltando: [], recebida });
       await handleMessage(message());
       expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua oferta completa, obrigado!");
+      expect(negociar).toHaveBeenCalledWith(recebida, PHONE);
+    });
+
+    it("recusa recebe só um agradecimento", async () => {
+      vi.mocked(extrairOferta).mockResolvedValue({ tipo: "recusa" });
+      await handleMessage(message());
+      expect(sendText).toHaveBeenCalledExactlyOnceWith(PHONE, "Tudo bem, obrigado pela resposta!");
+      expect(negociar).not.toHaveBeenCalled();
     });
 
     it("erro na extração não impede a resposta", async () => {

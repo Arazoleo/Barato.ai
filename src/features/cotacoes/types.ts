@@ -5,7 +5,7 @@ export interface ItemPedido {
   produto: string;
   quantidade: number;
   unidade: Unidade;
-  /** Reais por unidade, sem frete. */
+  /** Quanto o dono aceita pagar por unidade já entregue, com frete e taxas. */
   precoMax: number;
 }
 
@@ -17,6 +17,8 @@ export interface Pedido {
 
 export interface ItemOferta {
   requestItemId: string;
+  /** Como o fornecedor descreveu o produto. */
+  descricao: string;
   precoEmbalagem: number;
   quantidadeEmbalagem: number;
   fracionavel: boolean;
@@ -45,7 +47,7 @@ export type Motivo =
   | "itens_faltando"
   | "frete_nao_informado"
   | "entrega_nao_informada"
-  | "preco_acima_do_limite"
+  | "custo_acima_do_limite"
   | "entrega_fora_do_prazo"
   | "pagamento_incompativel"
   | "abaixo_do_pedido_minimo"
@@ -70,4 +72,6 @@ export interface Avaliacao {
   motivos: Motivo[];
   /** Quanto falta para o pedido mínimo; 0 quando não falta. */
   faltaPedidoMinimoCentavos: number;
+  /** Quanto o custo real passa do limite do pedido; 0 quando não passa. */
+  acimaDoLimiteCentavos: number;
 }

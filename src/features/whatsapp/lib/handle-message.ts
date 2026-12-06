@@ -1,7 +1,8 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { extrairOferta } from "@/features/extracao/lib/extrairOferta";
+import { extrairOferta, type ResultadoExtracao } from "@/features/extracao/lib/extrairOferta";
 import type { Midia } from "@/features/extracao/lib/lerOferta";
+import { negociar } from "@/features/negociacao/lib/negociar";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 
 type MediaContent = { mimetype?: string; caption?: string };
@@ -102,23 +103,26 @@ async function saveMedia(messageId: string, rowId: string): Promise<Midia> {
   return media;
 }
 
-/** Resposta quando a mensagem virou oferta; nulo nos outros casos. Erro aqui não impede a resposta. */
-async function offerReply(rowId: string, supplierId: string | null, texto: string | null, midia: Midia | null) {
+/** Lê a oferta do fornecedor. Erro aqui não impede a resposta. */
+async function readOffer(rowId: string, supplierId: string | null, texto: string | null, midia: Midia | null) {
   if (!supplierId) {
     return null;
   }
   try {
-    const oferta = await extrairOferta({ id: rowId, supplierId, texto, midia });
-    if (!oferta) {
-      return null;
-    }
-    return oferta.faltando.length > 0
-      ? `Recebi sua oferta, obrigado! Para completar, me informe: ${oferta.faltando.join(", ")}.`
-      : "Recebi sua oferta completa, obrigado!";
+    return await extrairOferta({ id: rowId, supplierId, texto, midia });
   } catch (error) {
     console.error(`[whatsapp] falha ao extrair a oferta da mensagem ${rowId}`, error);
     return null;
   }
+}
+
+function offerReply(offer: ResultadoExtracao) {
+  if (offer.tipo === "recusa") {
+    return "Tudo bem, obrigado pela resposta!";
+  }
+  return offer.faltando.length > 0
+    ? `Recebi sua oferta, obrigado! Para completar, me informe: ${offer.faltando.join(", ")}.`
+    : "Recebi sua oferta completa, obrigado!";
 }
 
 export async function handleMessage(data: EvolutionMessageData) {
@@ -168,6 +172,10 @@ export async function handleMessage(data: EvolutionMessageData) {
   }
 
   const label = TYPE_LABELS[data.messageType] ?? data.messageType;
-  const reply = await offerReply(rowId, sender.supplier_id, text, savedMedia);
-  await sendText(key.remoteJid, reply ?? `Recebi sua mensagem de ${label}`);
+  const offer = await readOffer(rowId, sender.supplier_id, text, savedMedia);
+  await sendText(key.remoteJid, offer ? offerReply(offer) : `Recebi sua mensagem de ${label}`);
+
+  if (offer?.tipo === "oferta" && offer.faltando.length === 0) {
+    await negociar(offer.recebida, key.remoteJid);
+  }
 }

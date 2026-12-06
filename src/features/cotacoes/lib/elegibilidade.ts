@@ -1,16 +1,19 @@
 import { calcularCustoReal, emCentavos, emMilesimos } from "@/features/cotacoes/lib/custoReal";
-import type { Avaliacao, CondicoesCadastro, Motivo, Oferta, Pedido } from "@/features/cotacoes/types";
+import type {
+  Avaliacao,
+  CondicoesCadastro,
+  ItemPedido,
+  Motivo,
+  Oferta,
+  Pedido,
+} from "@/features/cotacoes/types";
 
-function temPrecoAcimaDoLimite(pedido: Pedido, oferta: Oferta) {
-  return pedido.itens.some((item) => {
-    const ofertado = oferta.itens.find((o) => o.requestItemId === item.id);
-    // Compara sem dividir: preço / quantidade > limite.
-    return (
-      ofertado !== undefined &&
-      emCentavos(ofertado.precoEmbalagem) * 1000 >
-        emCentavos(item.precoMax) * emMilesimos(ofertado.quantidadeEmbalagem)
-    );
-  });
+/** Máximo que o dono aceita pagar pelo pedido inteiro, já entregue. */
+export function calcularLimiteCentavos(itens: ItemPedido[]): number {
+  return itens.reduce(
+    (soma, item) => soma + Math.round((emCentavos(item.precoMax) * emMilesimos(item.quantidade)) / 1000),
+    0,
+  );
 }
 
 /** Calcula o custo e lista todos os motivos que tiram a oferta do ranking. */
@@ -33,11 +36,15 @@ export function avaliarOferta(
     ? Math.max(0, emCentavos(pedidoMinimo) - custo.subtotalCentavos)
     : 0;
 
+  // Compara o total, e não cada preço: um produto mais caro com frete grátis pode custar menos.
+  const acimaDoLimiteCentavos =
+    custo.totalCentavos === null ? 0 : Math.max(0, custo.totalCentavos - calcularLimiteCentavos(pedido.itens));
+
   const regras: [Motivo, boolean][] = [
     ["itens_faltando", !cobreTudo],
     ["frete_nao_informado", oferta.frete === null],
     ["entrega_nao_informada", oferta.dataEntrega === null],
-    ["preco_acima_do_limite", temPrecoAcimaDoLimite(pedido, oferta)],
+    ["custo_acima_do_limite", acimaDoLimiteCentavos > 0],
     ["entrega_fora_do_prazo", oferta.dataEntrega !== null && oferta.dataEntrega > pedido.entregaAte],
     ["pagamento_incompativel", !formas.some((forma) => pedido.formasPagamento.includes(forma))],
     ["abaixo_do_pedido_minimo", faltaPedidoMinimoCentavos > 0],
@@ -48,5 +55,6 @@ export function avaliarOferta(
     custo,
     motivos: regras.filter(([, seAplica]) => seAplica).map(([motivo]) => motivo),
     faltaPedidoMinimoCentavos,
+    acimaDoLimiteCentavos,
   };
 }

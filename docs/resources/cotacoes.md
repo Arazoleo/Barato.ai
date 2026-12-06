@@ -23,7 +23,7 @@ O cálculo e o ranking são código comum, sem IA: a mesma entrada dá sempre o 
 
 O dono define quatro limites em cada pedido:
 
-1. preço máximo por item;
+1. preço máximo por item, já entregue (D4);
 2. prazo máximo de entrega;
 3. formas de pagamento aceitas;
 4. número máximo de rodadas de negociação.
@@ -35,7 +35,7 @@ O dono define quatro limites em cada pedido:
 | D1 | Como comparar fornecedores que não vendem todos os itens? | Cada pedido tem uma só categoria, e só entra no ranking a oferta que cobre todos os itens | Comparar totais de listas diferentes dá resultado errado. Combinar fornecedores fica para depois |
 | D2 | O que fazer quando a compra fica abaixo do pedido mínimo? | A oferta sai do ranking, e o sistema mostra quanto falta | O pedido não seria aceito como está, e o valor que falta serve para negociar |
 | D3 | O prazo de pagamento entra no custo? | Não. Ele só desempata: com custo igual, ganha o prazo maior | Converter prazo em reais exige uma taxa de juros que ninguém definiu |
-| D4 | O preço máximo por item inclui o frete? | Não. O limite vale para o preço do produto por kg, litro ou unidade | O frete é do pedido inteiro e já pesa no custo real |
+| D4 | O preço máximo por item inclui o frete? | Sim (revista no mesmo dia). O dono informa quanto aceita pagar por kg, litro ou unidade já entregue, e a comparação é pelo custo real do pedido inteiro | Na primeira versão, sem o frete, a oferta de menor custo real (R$ 260,00, com frete grátis) ficou fora do ranking e ganhou uma de R$ 280,00 |
 
 ## Modelo de dados
 
@@ -65,7 +65,7 @@ suppliers ──────< quotes ─< offers ─< offer_items
 | `produto` | text | obrigatório |
 | `quantidade` | numeric(12,3) | maior que 0 |
 | `unidade` | text | `kg`, `l` ou `un` |
-| `preco_max` | numeric(12,2) | limite 1, em reais por `unidade`, maior que 0 |
+| `preco_max` | numeric(12,2) | limite 1, em reais por `unidade` já entregue, maior que 0 |
 
 ### `quotes`: cotação de um pedido com um fornecedor
 
@@ -143,7 +143,7 @@ aplicam, porque a negociação vai usá-los.
 | `itens_faltando` | não cobre todos os itens do pedido (D1) |
 | `frete_nao_informado` | `frete` nulo |
 | `entrega_nao_informada` | `data_entrega` nula |
-| `preco_acima_do_limite` | preço por unidade de algum item maior que `preco_max` (D4) |
+| `custo_acima_do_limite` | custo real maior que a soma de `preco_max` × `quantidade` dos itens (D4); informa quanto passa |
 | `entrega_fora_do_prazo` | `data_entrega` depois de `entrega_ate` |
 | `pagamento_incompativel` | nenhuma forma de pagamento em comum |
 | `abaixo_do_pedido_minimo` | soma dos itens, sem frete e taxas, menor que o pedido mínimo (D2); informa quanto falta |
@@ -160,7 +160,7 @@ Valor igual ao limite é aceito.
 
 ### Exemplo
 
-Pedido: 50 kg de tomate, com preço máximo de R$ 5,00 por kg.
+Pedido: 50 kg de tomate, com máximo de R$ 6,00 por kg já entregue: limite de R$ 300,00.
 
 | Oferta | Preço por kg | Itens | Frete | Custo real | Resultado |
 | :--- | :--- | :--- | :--- | :--- | :--- |
