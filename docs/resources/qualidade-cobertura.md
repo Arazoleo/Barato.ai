@@ -7,7 +7,7 @@
 | Repositórios afetados | `Barato.ai` |
 | Branch | `feat/cobertura` |
 | sql_path | — |
-| Status | rascunho |
+| Status | implementado |
 
 ## Objetivo
 
@@ -78,4 +78,4 @@ mesmos testes e imprime a cobertura no log. Não há passo extra.
 
 Branch `feat/cobertura` a partir da `develop` (após o PR #7), sincronizada depois do PR #8. Na mesma branch, fecha a
 documentação do lint (`qualidade-lint.md` como implementado e TD-17 resolvido), que ficou
-pendente quando o PR #6 foi mergeado. PR `feat/cobertura → develop`.
+pendente quando o PR #6 foi mergeado. Integrada pelo PR #9 (`feat/cobertura → develop`).
