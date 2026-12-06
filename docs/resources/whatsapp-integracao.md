@@ -137,6 +137,18 @@ nesta (registrada em `tech-debt.md`, seção "Itens resolvidos nesta fase").
   falhava ao carregar.
 - O resto do comportamento do webhook e do processamento não muda.
 
+## Mudança: extração de ofertas
+
+Decidida por Leonardo (RN de `extracao-ofertas.md`) em 06/12/2026; Miguel revisa no PR.
+
+- Depois de gravar a mensagem e a mídia, o `handle-message.ts` chama `extrairOferta` quando o
+  remetente é um fornecedor.
+- Se a mensagem virar oferta, a resposta confirma o recebimento e pergunta o que faltou. Nos
+  outros casos, continua a resposta provisória.
+- Um erro na extração vai para o log e não impede a resposta.
+- Se o download ou o upload da mídia falhar, o bot pede para enviar de novo (TD-22).
+- As chamadas à Evolution passam a ter timeout de 30 segundos.
+
 ## Dependências e cuidados
 
 - `suppliers` e `restaurants` são criadas por `supabase/migrations/0001_init.sql`, da

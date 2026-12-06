@@ -23,6 +23,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `backend-supabase.md` | Persistência do onboarding no Supabase (API + banco) |
 | `whatsapp-integracao.md` | Integração com WhatsApp pela Evolution API (webhook + banco) |
 | `cotacoes.md` | Pedidos, cotações e ofertas: modelo de dados, custo real e ranking |
+| `pedidos.md` | Tela de pedidos, busca de fornecedores e envio das cotações |
 | `extracao-ofertas.md` | Extração de ofertas de texto, áudio, foto e PDF com o Gemini |
 | `qualidade-testes.md` | Testes automatizados e CI |
 | `qualidade-lint.md` | Lint (análise estática) com as regras do `AGENTS.md` no CI |

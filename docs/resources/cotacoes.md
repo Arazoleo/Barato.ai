@@ -55,6 +55,7 @@ suppliers ──────< quotes ─< offers ─< offer_items
 | `formas_pagamento` | text[] | limite 3, ao menos uma, do catálogo do onboarding |
 | `max_rodadas` | int | limite 4, de 0 em diante; 0 significa não negociar |
 | `status` | text | `aberto`, `encerrado` ou `cancelado` |
+| `access_token` | uuid, único | link secreto do pedido (`pedidos.md`) |
 
 ### `purchase_request_items`: itens do pedido
 
@@ -73,6 +74,7 @@ suppliers ──────< quotes ─< offers ─< offer_items
 | `request_id` | uuid, FK `purchase_requests` | apagada junto com o pedido |
 | `supplier_id` | uuid, FK `suppliers` | fornecedor com cotação não pode ser apagado, para manter o histórico |
 | `status` | text | `aberta` ou `encerrada` |
+| `enviada_em`, `erro_envio` | timestamptz, text | resultado do envio (`pedidos.md`) |
 
 Há uma cotação por par `request_id` + `supplier_id`.
 
@@ -184,12 +186,11 @@ recebem a data de hoje como parâmetro.
 
 ## Dependências de outras frentes
 
-- **Produto e back-end (Ana):** tela e API para o restaurante criar o pedido. Hoje o
-  onboarding não pergunta produtos, quantidades nem limites. Até lá, os pedidos de teste
-  entram por SQL.
+- **Produto e back-end (Ana):** a tela e a API para criar o pedido entram nesta mesma entrega
+  (`pedidos.md`), por decisão do RN em 06/12/2026.
 
 ## Fora de escopo nesta fase
 
-- Busca de fornecedores, inclusive cruzar dias de entrega e de recebimento.
+- Cruzar dias de entrega do fornecedor e de recebimento do restaurante.
 - Contrapropostas, aprovação do dono e fechamento do pedido.
 - Dividir um pedido entre fornecedores e comparar marca ou qualidade.

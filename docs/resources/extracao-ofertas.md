@@ -5,9 +5,9 @@
 | RN | Leonardo Arazo de Oliveira Araújo |
 | RT | Leonardo Arazo de Oliveira Araújo |
 | Repositórios afetados | `Barato.ai` (lógica de servidor + banco) |
-| Branch | `feat/extracao-ofertas` (a criar, depois de `feat/cotacoes`) |
-| sql_path | `supabase/migrations/20261206000100_offer_extractions.sql` (a criar) |
-| Status | rascunho |
+| Branch | `feat/cotacoes` |
+| sql_path | `supabase/migrations/20261206000100_offer_extractions.sql` |
+| Status | aprovado |
 
 ## Objetivo
 
@@ -22,10 +22,11 @@ decisões ficam no código.
 ```
 handleMessage (WhatsApp) grava a mensagem e a mídia
   → a mensagem tem supplier_id?        não: não extrai
-  → acha a cotação aberta do fornecedor
+  → acha a cotação aberta e já enviada ao fornecedor
   → Gemini devolve JSON
   → Zod valida; o código converte unidades e datas
   → grava a extração e, se houver oferta, uma nova linha em offers
+  → responde ao fornecedor; se faltar item, frete ou data de entrega, pergunta
 ```
 
 A extração nunca impede a resposta ao fornecedor: qualquer erro é registrado e o fluxo segue.
@@ -87,6 +88,8 @@ O que o fornecedor não informou vem nulo. A IA não deve completar nem estimar 
   ocorrência; "terça", dito numa terça, é a da semana seguinte.
 - **Complemento:** se já existe oferta na cotação, os campos informados substituem os
   anteriores e os demais são mantidos. Assim, "o frete é 25" completa a oferta sem apagar preços.
+  A junção é feita no banco (`save_offer_extraction`), com a cotação travada, porque o
+  fornecedor costuma mandar várias mensagens seguidas, processadas ao mesmo tempo.
 - **Rodada:** fica em 0 até existir a negociação.
 - **Arquivos:** aceita JPEG, PNG, WebP, OGG, MP3, WAV e PDF de até 10 MB. Os demais vão para
   `revisao`.
@@ -109,7 +112,8 @@ Vale a mesma convenção de `cotacoes.md`: `id`, `created_at`, RLS ligado e aces
 
 Vão para `revisao`, sem gravar oferta: cotação ambígua, dúvida apontada pela IA, duas opções
 para o mesmo item, preço que muda conforme o pagamento, unidade incompatível, arquivo não
-aceito e valor inválido. Ainda não há tela de revisão; a consulta é pela tabela.
+aceito e valor inválido. A tela do pedido avisa quando a última
+resposta de um fornecedor não pôde ser lida. Com cotação ambígua, o registro fica só na tabela.
 
 Oferta incompleta, como uma sem frete, **não** vai para `revisao`: é gravada, e a
 elegibilidade de `cotacoes.md` aponta o que falta.
@@ -121,22 +125,23 @@ elegibilidade de `cotacoes.md` aponta o que falta.
 | `supabase/migrations/20261206000100_offer_extractions.sql` | Tabela de extrações |
 | `src/lib/gemini.ts` | Cliente do Gemini, com timeout e novas tentativas; também servirá à negociação |
 | `src/features/extracao/lib/ofertaSchema.ts` | Schema da resposta da IA (Zod) |
-| `src/features/extracao/lib/normalizarOferta.ts` | Unidades, datas e complemento (funções puras) |
+| `src/features/extracao/lib/normalizarOferta.ts` | Unidades, datas e casos de revisão (funções puras) |
+| `src/features/extracao/lib/lerOferta.ts` | Instruções para a IA e envio da mensagem |
 | `src/features/extracao/lib/extrairOferta.ts` | Orquestra o fluxo |
-| `src/features/extracao/avaliacao/` | Exemplos fictícios e script de avaliação, fora do CI |
+| `src/features/extracao/avaliacao/` | Mensagens fictícias avaliadas com o Gemini real, fora do CI |
 
 Alterações em arquivos existentes: `.env.example` (nova variável) e
 `src/features/whatsapp/lib/handle-message.ts` (chamada da extração).
 
 ## Dependências de outras frentes
 
-- **Canais de mensagem (Miguel):** aprovar a chamada em `handle-message.ts` e atualizar
-  `whatsapp-integracao.md`. Se o download da mídia falhar, não há nova tentativa e a oferta
-  se perde (TD-22 em `tech-debt.md`).
+- **Canais de mensagem (Miguel):** a chamada em `handle-message.ts` entra nesta entrega, por
+  decisão do RN em 06/12/2026, e Miguel revisa no PR. Se o download da mídia falhar, o bot pede para enviar de novo
+  (TD-22).
 
 ## Fora de escopo nesta fase
 
 - Respostas por e-mail, que ainda não tem integração.
-- Pedir ao fornecedor o que faltou, que é parte da negociação.
+- Garantir a ordem quando duas mensagens seguidas informam valores diferentes para o mesmo campo.
 - Planilhas, documentos do Word e vídeos.
 - Reprocessar automaticamente as extrações com `falha`.

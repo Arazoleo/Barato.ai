@@ -25,7 +25,9 @@ inicia a conversa de cadastro.
 
 - Selo "Assistente de compras com IA".
 - Título e subtítulo apresentando o Grupo Barato.ai.
-- Botão único **"Fazer cadastro"**, que chama `onStart()` e abre o chat de credenciamento.
+- Botão principal **"Fazer cadastro"**, que chama `onStart()` e abre o chat de credenciamento.
+- Botão secundário **"Pedir cotação"**, que leva a `/pedidos/novo` (recurso `pedidos.md`),
+  para restaurantes já cadastrados.
 - Três benefícios (ícone + título + legenda): Economia real, Mais tempo, Compras seguras.
 
 ## Navegação
