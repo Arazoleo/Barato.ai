@@ -97,7 +97,7 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
           )}
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
-              Bem-vindo(a) ao <span className="text-accent-500">Grupo Barato.ai</span>!
+              Bem-vindo(a) ao <span className="text-accent-600">Grupo Barato.ai</span>!
             </h1>
             <p className="mt-2 max-w-2xl pr-28 text-sm text-slate-600">
               Vamos credenciar seu negócio em alguns passos. Assim, você automatiza suas cotações
