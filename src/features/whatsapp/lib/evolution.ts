@@ -1,4 +1,5 @@
 import "server-only";
+import { numeroPermitido } from "@/features/whatsapp/lib/numerosPermitidos";
 
 async function evolutionPost<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${process.env.EVOLUTION_API_URL}${path}/${process.env.EVOLUTION_INSTANCE}`, {
@@ -13,7 +14,11 @@ async function evolutionPost<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export function sendText(number: string, text: string) {
+export async function sendText(number: string, text: string) {
+  // @lid só chega aqui como resposta a uma mensagem que já passou pela trava.
+  if (!number.endsWith("@lid") && !numeroPermitido(number)) {
+    throw new Error("Número fora de WHATSAPP_NUMEROS_PERMITIDOS.");
+  }
   return evolutionPost("/message/sendText", { number, text });
 }
 

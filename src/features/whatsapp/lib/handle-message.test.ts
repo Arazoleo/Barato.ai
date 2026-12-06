@@ -69,6 +69,24 @@ describe("handleMessage", () => {
   afterEach(() => {
     vi.resetAllMocks();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([{ remoteJid: PHONE }, { remoteJid: "123@lid" }, { remoteJid: "123@lid", senderPn: PHONE }])(
+    "com a trava, ignora quem está fora da lista: %j",
+    async (key) => {
+      vi.stubEnv("WHATSAPP_NUMEROS_PERMITIDOS", "21999999999");
+      await handleMessage(message({ key: { id: "MSG1", ...key } }));
+      expect(getSupabaseServer).not.toHaveBeenCalled();
+      expect(extrairOferta).not.toHaveBeenCalled();
+      expect(sendText).not.toHaveBeenCalled();
+    },
+  );
+
+  it("com a trava, atende quem está na lista", async () => {
+    vi.stubEnv("WHATSAPP_NUMEROS_PERMITIDOS", "(11) 98765-4321");
+    await handleMessage(message({ key: { id: "MSG1", remoteJid: "123@lid", senderPn: PHONE } }));
+    expect(sendText).toHaveBeenCalledOnce();
   });
 
   it("grava texto ligado ao remetente e responde", async () => {
