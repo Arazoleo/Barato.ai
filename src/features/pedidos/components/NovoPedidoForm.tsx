@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { ChoiceChip } from "@/features/onboarding/components/chat/ChoiceChip";
 import { maskCnpj } from "@/features/onboarding/lib/fieldFormats";
 import type { Unidade } from "@/features/cotacoes/types";
+import { PreencherPedido } from "@/features/pedidos/components/PreencherPedido";
 import { categorias, formasPagamento } from "@/features/pedidos/lib/catalogos";
+import { MAX_ITENS, MAX_PRODUTO } from "@/features/pedidos/lib/limites";
+import type { PedidoLido } from "@/features/pedidos/lib/montarPedido";
 import { postJson } from "@/features/pedidos/lib/postJson";
 
 interface ItemForm {
@@ -62,6 +65,27 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
   const alternarForma = (forma: string) =>
     setFormas((atual) => (atual.includes(forma) ? atual.filter((f) => f !== forma) : [...atual, forma]));
 
+  const preencher = (lido: PedidoLido) => {
+    setErro(null);
+    setCategoria(lido.categoria);
+    setItens(
+      lido.itens.map((item, i) => ({
+        id: proximoId + i,
+        produto: item.produto,
+        quantidade: item.quantidade?.toString() ?? "",
+        unidade: item.unidade,
+        precoMax: item.precoMax?.toString() ?? "",
+      })),
+    );
+    setProximoId((id) => id + lido.itens.length);
+    if (lido.entregaAte) {
+      setEntregaAte(lido.entregaAte);
+    }
+    if (lido.formasPagamento.length > 0) {
+      setFormas(lido.formasPagamento);
+    }
+  };
+
   const enviar = async (event: React.FormEvent) => {
     event.preventDefault();
     if (formas.length === 0) {
@@ -93,6 +117,8 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
 
   return (
     <form onSubmit={enviar} className="space-y-5">
+      <PreencherPedido aoLer={preencher} />
+
       <section className={`${cardClass} grid gap-4 sm:grid-cols-2`}>
         <Campo label="CNPJ do restaurante cadastrado">
           <input
@@ -130,7 +156,7 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
                 <input
                   required
                   minLength={2}
-                  maxLength={80}
+                  maxLength={MAX_PRODUTO}
                   value={item.produto}
                   onChange={(e) => alterarItem(item.id, { produto: e.target.value })}
                   placeholder="Ex: Tomate italiano"
@@ -184,7 +210,7 @@ export function NovoPedidoForm({ hoje }: { hoje: string }) {
             </li>
           ))}
         </ul>
-        <Button variant="secondary" onClick={adicionarItem} disabled={itens.length >= 30}>
+        <Button variant="secondary" onClick={adicionarItem} disabled={itens.length >= MAX_ITENS}>
           <Plus className="size-4" aria-hidden />
           Adicionar item
         </Button>

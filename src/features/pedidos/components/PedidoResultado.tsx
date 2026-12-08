@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { calcularLimiteCentavos } from "@/features/cotacoes/lib/elegibilidade";
+import { NovosFornecedores } from "@/features/fornecedores/components/NovosFornecedores";
 import { AprovarOferta } from "@/features/pedidos/components/AprovarOferta";
 import { OfertaCard } from "@/features/pedidos/components/OfertaCard";
 import { PedidoAcoes } from "@/features/pedidos/components/PedidoAcoes";
@@ -100,6 +101,7 @@ export function PedidoResultado({ pedido, token }: { pedido: PedidoDetalhado; to
             ))}
           </ul>
         )}
+        {aberto && <NovosFornecedores token={token} categoria={rotulos(categorias, [pedido.categoria])} />}
       </section>
 
       <Link href="/pedidos/novo" className="inline-block text-sm font-semibold text-brand-600 hover:underline">

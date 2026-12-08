@@ -3,9 +3,9 @@ import { PONTOS } from "@/features/negociacao/types";
 import { formaPagamentoSchema } from "@/features/onboarding/lib/onboardingSchema";
 
 /** Uma das três formas; as outras ficam nulas. */
-const quando = z
+export const quando = z
   .object({
-    data: z.string().nullable().describe("AAAA-MM-DD, só quando o fornecedor disser o dia do mês"),
+    data: z.string().nullable().describe("AAAA-MM-DD, só quando a mensagem disser o dia do mês"),
     dia_semana: z.enum(["dom", "seg", "ter", "qua", "qui", "sex", "sab"]).nullable(),
     em_dias: z.number().int().nullable().describe("0 para hoje, 1 para amanhã, N para 'em N dias'"),
   })

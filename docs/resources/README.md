@@ -24,6 +24,8 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `whatsapp-integracao.md` | Integração com WhatsApp pela Evolution API (webhook + banco) |
 | `cotacoes.md` | Pedidos, cotações e ofertas: modelo de dados, custo real e ranking |
 | `pedidos.md` | Tela de pedidos, busca de fornecedores e envio das cotações |
+| `pedido-inteligente.md` | Preenchimento do pedido por texto, áudio, foto ou PDF com o Gemini |
+| `busca-fornecedores.md` | Busca de atacadistas da cidade nos dados abertos de CNPJ, para o dono convidar |
 | `extracao-ofertas.md` | Extração de ofertas de texto, áudio, foto e PDF com o Gemini |
 | `negociacao.md` | Contrapropostas automáticas e aprovação da compra pelo dono |
 | `conversa.md` | Conversa natural com o fornecedor no WhatsApp: lotes de mensagens, memória e respostas da IA |

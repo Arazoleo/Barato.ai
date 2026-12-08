@@ -104,6 +104,7 @@ O restaurante cria o pedido em `/pedidos/novo`, os fornecedores compatíveis rec
 src/
   app/pedidos/, app/api/pedidos/   telas e rotas do pedido
   features/pedidos/                formulário, resultado e envio das cotações
+  features/fornecedores/           busca de atacadistas para o dono convidar
   features/cotacoes/lib/           custo real, limites e ranking (sem IA)
   features/extracao/lib/           leitura das respostas com o Gemini
   features/conversa/lib/           conversa com o fornecedor no WhatsApp
