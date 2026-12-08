@@ -60,6 +60,15 @@ Após os testes do TD-24 (parte da qualidade, branch `feat/testes-servidor`):
 | Funções | 72,76% (163/224) |
 | Linhas | 68,63% (523/762) |
 
+Em 07/12/2026, `develop` em `297830f`, após os PRs #13 e #14 (426 testes):
+
+| Métrica | Cobertura |
+| :--- | :--- |
+| Statements | 74,29% (942/1268) |
+| Branches | 72,42% (709/979) |
+| Funções | 75,6% (248/328) |
+| Linhas | 73,41% (848/1155) |
+
 A maior parte do que falta está em arquivos com 0% (registrados no TD-24). Uma meta geral só
 faz sentido depois que eles forem tratados; até lá, o número serve para acompanhar a evolução
 a cada PR.
