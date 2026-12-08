@@ -30,16 +30,22 @@ export function Composer({
   const format = question ? fieldFormats[question.format] : undefined;
 
   useEffect(() => {
-    if (question) inputRef.current?.focus();
+    if (question) {
+      inputRef.current?.focus();
+    }
   }, [question]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!question) return;
+    if (!question) {
+      return;
+    }
     const trimmed = value.trim();
     const validationError = validateInput(question, trimmed);
     setError(validationError);
-    if (!validationError) onSubmit(trimmed);
+    if (!validationError) {
+      onSubmit(trimmed);
+    }
   };
 
   const errorId = question ? `${question.id}-error` : undefined;
@@ -67,7 +73,9 @@ export function Composer({
           value={value}
           onChange={(e) => {
             setValue(format?.mask ? format.mask(e.target.value) : e.target.value);
-            if (error) setError(null);
+            if (error) {
+              setError(null);
+            }
           }}
           disabled={!question}
           type={format?.inputType ?? "text"}

@@ -11,6 +11,8 @@ import { OnboardingChat } from "./OnboardingChat";
 export function OnboardingExperience() {
   const [started, setStarted] = useState(false);
 
-  if (!started) return <WelcomeScreen onStart={() => setStarted(true)} />;
+  if (!started) {
+    return <WelcomeScreen onStart={() => setStarted(true)} />;
+  }
   return <OnboardingChat onFinish={() => setStarted(false)} />;
 }

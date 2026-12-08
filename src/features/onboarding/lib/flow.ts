@@ -28,8 +28,12 @@ export function resolvePrompt(question: Question, answers: Answers) {
 }
 
 export function formatAnswer(question: Question, value: AnswerValue | undefined): string {
-  if (value === undefined) return "";
-  if (question.type === "input") return value === "" ? "Sem complemento" : String(value);
+  if (value === undefined) {
+    return "";
+  }
+  if (question.type === "input") {
+    return value === "" ? "Sem complemento" : String(value);
+  }
   const values = Array.isArray(value) ? value : [value];
   return values
     .map((v) => question.options.find((o) => o.value === v)?.label ?? v)
@@ -37,6 +41,8 @@ export function formatAnswer(question: Question, value: AnswerValue | undefined)
 }
 
 export function getCurrentStepId(cursor: Cursor): string {
-  if (cursor === REVIEW_CURSOR || cursor === DONE_CURSOR) return REVIEW_STEP_ID;
+  if (cursor === REVIEW_CURSOR || cursor === DONE_CURSOR) {
+    return REVIEW_STEP_ID;
+  }
   return onboardingQuestions.find((q) => q.id === cursor)?.stepId ?? onboardingSteps[0].id;
 }
