@@ -10,6 +10,8 @@ const reais = (valor: number) => formatarCentavos(emCentavos(valor));
 export const MENSAGEM_ENCERRAMENTO =
   "Olá! A cotação do Barato.ai foi encerrada, e desta vez o restaurante escolheu outra oferta. Obrigado por participar!";
 
+const MAX_PONTOS_NA_FRASE = 3;
+
 type ItemDescrito = Pick<ItemPedido, "id" | "produto" | "unidade">;
 
 /** "Tomate: R$ 89,90 por 20 kg" */
@@ -19,6 +21,41 @@ export function descreverPrecos(ofertados: ItemOferta[], itens: ItemDescrito[]):
     const quantidade = `${formatarQuantidade(ofertado.quantidadeEmbalagem)} ${item.unidade}`;
     return `${item.produto}: ${reais(ofertado.precoEmbalagem)} por ${quantidade}`;
   });
+}
+
+const lista = new Intl.ListFormat("pt-BR");
+
+/** Oferta registrada, em uma linha por condição informada. */
+export function descreverOferta(oferta: Contraproposta, itens: ItemDescrito[]): string {
+  return [
+    ...descreverPrecos(oferta.itens, itens),
+    ...(oferta.frete === null ? [] : [`Frete: ${reais(oferta.frete)}`]),
+    ...(oferta.pedidoMinimo === null ? [] : [`Pedido mínimo: ${reais(oferta.pedidoMinimo)}`]),
+    ...(oferta.dataEntrega === null ? [] : [`Entrega: ${formatarDia(oferta.dataEntrega)}`]),
+    ...(oferta.formasPagamento ? [`Pagamento: ${rotulos(formasPagamento, oferta.formasPagamento)}`] : []),
+  ].join("\n");
+}
+
+/** Contraproposta em uma frase: "Tomate a R$ 85,40 (20 kg)". Nulo se for longa demais para isso. */
+export function descreverProposta(proposta: Contraproposta, itens: ItemDescrito[]): string | null {
+  const pontos = proposta.itens.map((ofertado) => {
+    const item = itens.find(({ id }) => id === ofertado.requestItemId)!;
+    const quantidade = `${formatarQuantidade(ofertado.quantidadeEmbalagem)} ${item.unidade}`;
+    return `${item.produto} a ${reais(ofertado.precoEmbalagem)} (${quantidade})`;
+  });
+  if (proposta.frete !== null) {
+    pontos.push(proposta.frete === 0 ? "frete grátis" : `frete a ${reais(proposta.frete)}`);
+  }
+  if (proposta.pedidoMinimo !== null) {
+    pontos.push(`um pedido de ${reais(proposta.pedidoMinimo)} sem contar o frete`);
+  }
+  if (proposta.dataEntrega !== null) {
+    pontos.push(`entrega até ${formatarDia(proposta.dataEntrega)}`);
+  }
+  if (proposta.formasPagamento !== null) {
+    pontos.push(`pagamento em ${rotulos(formasPagamento, proposta.formasPagamento)}`);
+  }
+  return pontos.length <= MAX_PONTOS_NA_FRASE ? lista.format(pontos) : null;
 }
 
 /** Só cita valores que partem da oferta do fornecedor ou condições que a cotação já trazia. */

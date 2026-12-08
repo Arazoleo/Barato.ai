@@ -1,20 +1,22 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { sendText } from "@/features/whatsapp/lib/evolution";
+import { enviarNaConversa, type LigacaoDaMensagem } from "@/features/conversa/lib/enviarNaConversa";
 
 interface Envio {
   /** Linha e colunas que guardam o resultado. */
   registro: { tabela: "quotes" | "counteroffers"; id: string; colunaData: string; colunaErro: string };
   destino: string;
   mensagem: string;
+  /** Guarda a mensagem na memória da conversa. Não usar com dados do restaurante. */
+  conversa?: LigacaoDaMensagem;
 }
 
 /** Envia pelo WhatsApp e grava quando foi ou por que falhou. Não lança erro. */
-export async function enviarERegistrar({ registro, destino, mensagem }: Envio): Promise<void> {
+export async function enviarERegistrar({ registro, destino, mensagem, conversa }: Envio): Promise<void> {
   const { tabela, id, colunaData, colunaErro } = registro;
   let resultado: Record<string, string | null>;
   try {
-    await sendText(destino, mensagem);
+    await enviarNaConversa(destino, mensagem, conversa);
     resultado = { [colunaData]: new Date().toISOString(), [colunaErro]: null };
   } catch (error) {
     console.error(`[whatsapp] falha no envio (${tabela} ${id})`, error);

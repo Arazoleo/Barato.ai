@@ -52,6 +52,17 @@ describe("gerarJson", () => {
     expect(await resultado).toEqual({});
   });
 
+  it.each([
+    ["", 2],
+    ['{"retryDelay": "14s"}', 1],
+  ])("no modo rápido, com erro '%s', faz %i tentativa(s)", async (corpo, tentativas) => {
+    fetchMock.mockImplementation(async () => new Response(corpo, { status: 429 }));
+    const resultado = expect(gerarJson({ ...params, rapido: true })).rejects.toThrow("429");
+    await vi.runAllTimersAsync();
+    await resultado;
+    expect(fetchMock).toHaveBeenCalledTimes(tentativas);
+  });
+
   it("cota do dia esgotada não tenta de novo", async () => {
     fetchMock.mockResolvedValue(new Response('{"retryDelay": "30000s"}', { status: 429 }));
     expect(await executar()).toHaveProperty("erro");

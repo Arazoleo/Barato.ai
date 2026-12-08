@@ -1,29 +1,34 @@
 import "server-only";
 import { diaEmSaoPaulo } from "@/lib/datas";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import type { ItemPedido } from "@/features/cotacoes/types";
 import { decidirContraproposta } from "@/features/negociacao/lib/contraproposta";
-import { montarContraproposta } from "@/features/negociacao/lib/mensagens";
+import type { Contraproposta } from "@/features/negociacao/types";
 import { carregarPedido } from "@/features/pedidos/lib/buscarPedido";
-import { enviarERegistrar } from "@/features/pedidos/lib/enviarERegistrar";
 
-/** O fornecedor costuma mandar várias mensagens seguidas: espera para negociar a oferta final. */
-const ESPERA_MS = 15_000;
-
-export interface OfertaRecebida {
+interface OfertaAtual {
   requestId: string;
   quoteId: string;
   offerId: string;
 }
 
-/** Envia uma contraproposta, se ainda houver rodada e algo a pedir. */
-export async function negociar({ requestId, quoteId, offerId }: OfertaRecebida, destino: string) {
-  await new Promise((resolve) => setTimeout(resolve, ESPERA_MS));
+interface ContrapropostaReservada {
+  id: string;
+  proposta: Contraproposta;
+  itens: ItemPedido[];
+}
 
+/** Reserva uma contraproposta para envio, ou nulo se não houver rodada ou o que pedir. */
+export async function reservarContraproposta({
+  requestId,
+  quoteId,
+  offerId,
+}: OfertaAtual): Promise<ContrapropostaReservada | null> {
   const pedido = await carregarPedido("id", requestId);
   const atual = [...(pedido?.ranking ?? []), ...(pedido?.foraDoRanking ?? [])].find((o) => o.quoteId === quoteId);
   const cotacao = pedido?.cotacoes.find(({ id }) => id === quoteId);
   if (!pedido || !cotacao || atual?.offerId !== offerId) {
-    return;
+    return null;
   }
   const rodada = cotacao.rodadasEnviadas + 1;
   if (
@@ -32,15 +37,15 @@ export async function negociar({ requestId, quoteId, offerId }: OfertaRecebida, 
     cotacao.negociacaoEncerrada ||
     rodada > pedido.maxRodadas
   ) {
-    return;
+    return null;
   }
 
   const proposta = decidirContraproposta({ ...atual, pedido, rodada });
   if (!proposta) {
-    return;
+    return null;
   }
 
-  // O banco confere tudo de novo com a cotação travada: só uma mensagem consegue a rodada.
+  // O banco confere tudo de novo com a cotação travada: só um lote consegue a rodada.
   const { data: id, error } = await getSupabaseServer().rpc("start_counteroffer", {
     p_quote_id: quoteId,
     p_offer_id: offerId,
@@ -50,11 +55,5 @@ export async function negociar({ requestId, quoteId, offerId }: OfertaRecebida, 
   if (error) {
     throw error;
   }
-  if (id) {
-    await enviarERegistrar({
-      registro: { tabela: "counteroffers", id: id as string, colunaData: "enviada_em", colunaErro: "erro_envio" },
-      destino,
-      mensagem: montarContraproposta(proposta, pedido.itens),
-    });
-  }
+  return id ? { id: id as string, proposta, itens: pedido.itens } : null;
 }

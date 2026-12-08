@@ -14,8 +14,8 @@
 Pedir condições melhores aos fornecedores, dentro do número de rodadas que o dono definiu, e
 fechar a compra só depois da aprovação dele.
 
-O código decide o que pedir e com quais valores. As mensagens são textos fixos. A IA só
-interpreta a resposta do fornecedor.
+O código decide o que pedir e com quais valores. A IA interpreta a resposta do fornecedor e,
+desde `conversa.md`, escreve a contraproposta em volta dos valores que o código coloca.
 
 ## Regras de negócio
 
@@ -44,8 +44,7 @@ Depois de gravar uma oferta, se todas as condições valerem:
 - o fornecedor não recusou a contraproposta anterior;
 - há algo a pedir.
 
-O bot confirma o recebimento na hora e espera 15 segundos antes de negociar. Se chegar outra
-mensagem que mude a oferta, quem negocia é ela: o fornecedor costuma mandar várias seguidas.
+A contraproposta vai na resposta ao lote de mensagens que completou a oferta (`conversa.md`).
 Enquanto uma contraproposta está sem resposta, o bot não envia outra.
 
 ## O que pedir
@@ -95,11 +94,11 @@ A IA recebe a lista do que foi pedido e devolve mais dois campos:
 | Não dá para saber o que foi aceito | `revisao`; a oferta anterior continua valendo |
 
 Se a mensagem trouxer um valor e um aceite para o mesmo ponto, vale o valor escrito. Um
-aceite nunca cria valores: sem contraproposta aguardando resposta, ele é ignorado. Assim, um
+aceite nunca cria valores: sem contraproposta aguardando resposta, ou marcada por ele (`conversa.md`), é ignorado. Assim, um
 "ok, valeu" depois de "faço por 87" não vira aceite do valor que o agente tinha pedido.
 
-A IA passa a receber os preços que o próprio fornecedor já informou e o texto da
-contraproposta, que ele já conhece. Assim, "faço a caixa por 87" usa o tamanho de caixa já
+A IA recebe a oferta registrada do próprio fornecedor, a conversa e o texto da contraproposta,
+que ele já conhece. Assim, "faço a caixa por 87" usa o tamanho de caixa já
 combinado. O preço máximo continua fora.
 
 ## Aprovação do dono
@@ -161,7 +160,7 @@ pode rodar de novo.
 | `src/features/negociacao/lib/contraproposta.ts` | Decide o que pedir (função pura) |
 | `src/features/negociacao/lib/aplicarAceites.ts` | Aplica os valores aceitos (função pura) |
 | `src/features/negociacao/lib/mensagens.ts` | Textos da contraproposta, da confirmação e do encerramento |
-| `src/features/negociacao/lib/negociar.ts` | Verifica as condições, grava e envia |
+| `src/features/negociacao/lib/negociar.ts` | Verifica as condições e reserva a rodada |
 | `src/features/negociacao/lib/aprovarOferta.ts` | Confere e grava a aprovação |
 | `src/features/negociacao/lib/enviarAvisosFinais.ts` | Confirma com o vencedor e avisa os outros |
 | `src/features/pedidos/lib/enviarERegistrar.ts` | Envio pelo WhatsApp com registro do resultado, comum a todas as mensagens |

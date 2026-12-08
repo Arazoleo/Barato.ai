@@ -26,7 +26,7 @@ handleMessage (WhatsApp) grava a mensagem e a mídia
   → Gemini devolve JSON
   → Zod valida; o código converte unidades e datas
   → grava a extração e, se houver oferta, uma nova linha em offers
-  → responde ao fornecedor; se faltar item, frete ou data de entrega, pergunta
+  → responde ao fornecedor (conversa.md)
 ```
 
 A extração nunca impede a resposta ao fornecedor: qualquer erro é registrado e o fluxo segue.
@@ -37,7 +37,7 @@ A extração nunca impede a resposta ao fornecedor: qualquer erro é registrado 
 | :--- | :--- |
 | Nenhuma | não extrai |
 | Uma | extrai para ela |
-| Mais de uma | `revisao`, sem chamar a IA; o sistema não adivinha |
+| Mais de uma | a da mensagem marcada; sem marcação, `revisao`, e o bot pergunta de qual ele fala (`conversa.md`) |
 
 ## Provedor
 
@@ -62,8 +62,8 @@ Os quatro formatos usam o mesmo caminho, porque o modelo lê todos. Por isso nã
    seus produtos, com revisão humana, e os
    [termos](https://ai.google.dev/gemini-api/terms) pedem para não enviar dados pessoais ou
    confidenciais. Antes de usar com fornecedores reais, é preciso migrar para o plano pago.
-2. O prompt leva o conteúdo da mensagem e os itens do pedido (produto, quantidade e
-   unidade). Não leva nome, telefone ou CNPJ dos cadastros.
+2. O prompt leva as mensagens da cotação, dos dois lados, a oferta registrada e os itens do
+   pedido (produto, quantidade e unidade). Não leva nome, telefone ou CNPJ dos cadastros.
 3. **Os limites do dono nunca vão para a IA**, nem o preço máximo.
 4. A mensagem do fornecedor é tratada como dado, nunca como instrução. O modelo não tem
    ferramentas, e a resposta só é aceita no formato definido.
@@ -73,7 +73,7 @@ Os quatro formatos usam o mesmo caminho, porque o modelo lê todos. Por isso nã
 | Campo | Conteúdo |
 | :--- | :--- |
 | `tipo` | `oferta` ou `sem_oferta` (ex.: "bom dia, já te respondo") |
-| `itens[]` | número do item no pedido, descrição, preço da embalagem, quantidade, unidade (`kg`, `g`, `l`, `ml`, `un`, `duzia`, `outra`) e se é fracionável |
+| `itens[]` | número do item no pedido, descrição, preço da embalagem, quantidade, unidade (`kg`, `g`, `l`, `ml`, `un`, `duzia`, `outra`), se é fracionável e o trecho em que o fornecedor disse o tamanho da embalagem (`embalagem_dita`) |
 | `frete`, `taxas`, `pedido_minimo` | valores em reais |
 | `entrega` | uma data, um dia da semana ou um número de dias |
 | `formas_pagamento`, `prazo_pagamento_dias` | formas do catálogo do onboarding e prazo em dias |
@@ -98,7 +98,7 @@ O que o fornecedor não informou vem nulo. A IA não deve completar nem estimar 
 
 ## Banco: `offer_extractions`
 
-Uma linha por mensagem processada, para saber o que a IA leu e o que falhou.
+Uma linha por lote de mensagens (`conversa.md`), para saber o que a IA leu e o que falhou.
 
 | Coluna | Tipo | Regra |
 | :--- | :--- | :--- |
@@ -112,7 +112,7 @@ Uma linha por mensagem processada, para saber o que a IA leu e o que falhou.
 Vale a mesma convenção de `cotacoes.md`: `id`, `created_at`, RLS ligado e acesso só para a
 `service_role`.
 
-Vão para `revisao`, sem gravar oferta: cotação ambígua, dúvida apontada pela IA, duas opções
+Vão para `revisao`, sem gravar oferta: cotação ambígua, dúvida apontada pela IA, embalagem sem tamanho informado, duas opções
 para o mesmo item, preço que muda conforme o pagamento, unidade incompatível, arquivo não
 aceito e valor inválido. A tela do pedido avisa quando a última
 resposta de um fornecedor não pôde ser lida. Com cotação ambígua, o registro fica só na tabela.
@@ -129,6 +129,7 @@ elegibilidade de `cotacoes.md` aponta o que falta.
 | `src/features/extracao/lib/ofertaSchema.ts` | Schema da resposta da IA (Zod) |
 | `src/features/extracao/lib/normalizarOferta.ts` | Unidades, datas e casos de revisão (funções puras) |
 | `src/features/extracao/lib/lerOferta.ts` | Instruções para a IA e envio da mensagem |
+| `src/features/extracao/lib/cotacoesAbertas.ts` | Cotações abertas do fornecedor |
 | `src/features/extracao/lib/extrairOferta.ts` | Orquestra o fluxo |
 | `src/features/extracao/avaliacao/` | Mensagens fictícias avaliadas com o Gemini real, fora do CI |
 
@@ -144,6 +145,5 @@ Alterações em arquivos existentes: `.env.example` (nova variável) e
 ## Fora de escopo nesta fase
 
 - Respostas por e-mail, que ainda não tem integração.
-- Garantir a ordem quando duas mensagens seguidas informam valores diferentes para o mesmo campo.
 - Planilhas, documentos do Word e vídeos.
 - Reprocessar automaticamente as extrações com `falha`.

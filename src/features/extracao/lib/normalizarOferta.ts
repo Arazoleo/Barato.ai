@@ -8,6 +8,7 @@ export type MotivoRevisao =
   | "mais_de_uma_cotacao"
   | "arquivo_nao_aceito"
   | "duvida"
+  | "embalagem_nao_informada"
   | "item_repetido"
   | "preco_varia_por_pagamento"
   | "unidade_incompativel"
@@ -39,7 +40,20 @@ const CONVERSOES: Partial<Record<OfertaIa["itens"][number]["unidade"], [Unidade,
   duzia: ["un", 12],
 };
 
+type EmbalagemRegistrada = Pick<ItemOferta, "requestItemId" | "quantidadeEmbalagem">;
+
 const VALOR_MAXIMO = 1_000_000;
+
+const EMBALAGEM = /(?<!\p{L})(?:cx|caix|sac|sc|fardo|fd|pacot|pct|engradad|balde|gal[ãa]o|lata|bandej|embalage|pallet)/iu;
+const MEDIDA =
+  /\d|quilo|kilo|kg|grama|litro|d[úu]zia|unidade|meia|dois|duas|tr[êe]s|quatro|cinco|seis|oito|dez|doze|quinze|vinte|trinta|quarenta|cinquenta/i;
+
+const UMA_DUZIA = /^(?:(?:por|pela|cada|na|a|uma)\s+)*(?:d[úu]zia|dz)\.?$/i;
+
+/** A IA às vezes supõe que a caixa tem a quantidade do pedido: "a cx por 150" não diz quanto vem. */
+function disseQuantoVem(trecho: string | null): boolean {
+  return Boolean(trecho?.trim()) && (MEDIDA.test(trecho!) || !EMBALAGEM.test(trecho!));
+}
 
 class EmRevisao extends Error {
   constructor(readonly motivo: MotivoRevisao) {
@@ -81,20 +95,34 @@ function resolverDia(quando: OfertaIa["entrega"], hoje: string): string | null {
   return null;
 }
 
-function normalizarItem(item: OfertaIa["itens"][number], pedido: Pick<ItemPedido, "id" | "unidade">[]) {
+function normalizarItem(
+  item: OfertaIa["itens"][number],
+  pedido: Pick<ItemPedido, "id" | "unidade">[],
+  registrados: EmbalagemRegistrada[],
+) {
   const pedida = pedido[item.item - 1];
   if (!pedida) {
     throw new EmRevisao("valor_invalido");
   }
   const [unidade, fator] = CONVERSOES[item.unidade] ?? [];
-  if (unidade !== pedida.unidade || fator === undefined) {
+  // "A dúzia" às vezes vem da IA como 12 dúzias.
+  const umaDuzia = item.unidade === "duzia" && UMA_DUZIA.test(item.embalagem_dita?.trim() ?? "");
+  const quantidade = (umaDuzia ? 1 : item.quantidade_embalagem) * (fator ?? NaN);
+  // "Faço a caixa por 87" só vale para a embalagem que ele já tinha informado.
+  const registrada = registrados.some(
+    (r) => r.requestItemId === pedida.id && Math.abs(r.quantidadeEmbalagem - quantidade) < 1e-6,
+  );
+  if (!registrada && !disseQuantoVem(item.embalagem_dita)) {
+    throw new EmRevisao("embalagem_nao_informada");
+  }
+  if (unidade !== pedida.unidade) {
     throw new EmRevisao("unidade_incompativel");
   }
   return {
     requestItemId: pedida.id,
     descricao: item.descricao,
     precoEmbalagem: numero(item.preco_embalagem, 2, 0.01),
-    quantidadeEmbalagem: numero(item.quantidade_embalagem * fator, 3, 0.001),
+    quantidadeEmbalagem: numero(quantidade, 3, 0.001),
     // Não existe meia unidade: só peso e volume são vendidos a granel.
     fracionavel: item.fracionavel && unidade !== "un",
   };
@@ -103,12 +131,14 @@ function normalizarItem(item: OfertaIa["itens"][number], pedido: Pick<ItemPedido
 /**
  * Converte a resposta da IA; `hoje` é o dia da mensagem. Na dúvida, manda para revisão.
  * Com `aceite`, completa a oferta com os valores que a contraproposta pediu.
+ * `registrados` são os itens que o fornecedor já informou.
  */
 export function normalizarOferta(
   ia: OfertaIa,
   pedido: Pick<ItemPedido, "id" | "unidade">[],
   hoje: string,
   aceite: Aceite | null = null,
+  registrados: EmbalagemRegistrada[] = [],
 ): Normalizacao {
   if (ia.preco_varia_por_pagamento) {
     return { status: "revisao", motivo: "preco_varia_por_pagamento" };
@@ -126,7 +156,7 @@ export function normalizarOferta(
 
   try {
     const informada: OfertaNormalizada = {
-      itens: ia.itens.map((item) => normalizarItem(item, pedido)),
+      itens: ia.itens.map((item) => normalizarItem(item, pedido, registrados)),
       frete: opcional(ia.frete, 2),
       taxas: opcional(ia.taxas, 2),
       pedidoMinimo: opcional(ia.pedido_minimo, 2),
