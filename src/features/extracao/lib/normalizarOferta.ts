@@ -30,7 +30,7 @@ export type Normalizacao =
   | { status: "sem_oferta" }
   | { status: "revisao"; motivo: MotivoRevisao };
 
-const CONVERSOES: Partial<Record<OfertaIa["itens"][number]["unidade"], [Unidade, number]>> = {
+export const CONVERSOES: Partial<Record<OfertaIa["itens"][number]["unidade"], [Unidade, number]>> = {
   kg: ["kg", 1],
   g: ["kg", 0.001],
   l: ["l", 1],
@@ -59,7 +59,8 @@ function numero(valor: number, casas: number, minimo = 0): number {
 
 const opcional = (valor: number | null, casas: number) => (valor === null ? null : numero(valor, casas));
 
-function resolverDia(quando: OfertaIa["entrega"], hoje: string): string | null {
+/** Lança erro se a data já passou ou não existe. */
+export function resolverDia(quando: OfertaIa["entrega"], hoje: string): string | null {
   if (!quando) {
     return null;
   }

@@ -26,13 +26,13 @@ export interface ContextoConversa {
   contraproposta?: string;
 }
 
-const MIMES_ACEITOS = new Set([
+export const MIMES_ACEITOS = new Set([
   "image/jpeg", "image/png", "image/webp", "audio/ogg", "audio/mpeg", "audio/mp3", "audio/wav", "application/pdf",
 ]);
-const TAMANHO_MAXIMO = 10 * 1024 * 1024;
+export const TAMANHO_MAXIMO = 10 * 1024 * 1024;
 
 /** "audio/ogg; codecs=opus" -> "audio/ogg" */
-const mimeBase = (mimetype: string) => mimetype.split(";")[0].trim().toLowerCase();
+export const mimeBase = (mimetype: string) => mimetype.split(";")[0].trim().toLowerCase();
 
 export function midiaAceita({ buffer, mimetype }: Midia): boolean {
   return MIMES_ACEITOS.has(mimeBase(mimetype)) && buffer.length <= TAMANHO_MAXIMO;

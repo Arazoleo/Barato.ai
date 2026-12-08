@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { diaEmSaoPaulo, ehDiaValido } from "@/lib/datas";
 import { categoriaSchema, formaPagamentoSchema } from "@/features/onboarding/lib/onboardingSchema";
+import { MAX_ITENS, MAX_PRODUTO, VALOR_MAXIMO } from "@/features/pedidos/lib/limites";
 
 const decimal = (casas: number, mensagem: string) =>
   z
     .number({ error: mensagem })
     .positive(mensagem)
-    .max(1_000_000, mensagem)
+    .max(VALOR_MAXIMO, mensagem)
     .refine((v) => Math.abs(v - Number(v.toFixed(casas))) < 1e-9, `Use até ${casas} casas decimais.`);
 
 /** Validação do pedido no servidor. */
@@ -16,14 +17,14 @@ export const pedidoSchema = z.object({
   itens: z
     .array(
       z.object({
-        produto: z.string().trim().min(2, "Informe o produto.").max(80, "Use até 80 caracteres."),
+        produto: z.string().trim().min(2, "Informe o produto.").max(MAX_PRODUTO, `Use até ${MAX_PRODUTO} caracteres.`),
         quantidade: decimal(3, "Informe a quantidade."),
         unidade: z.enum(["kg", "l", "un"]),
         precoMax: decimal(2, "Informe o preço máximo."),
       }),
     )
     .min(1, "Inclua ao menos um item.")
-    .max(30, "Use até 30 itens por pedido."),
+    .max(MAX_ITENS, `Use até ${MAX_ITENS} itens por pedido.`),
   entregaAte: z
     .string({ error: "Informe a data limite." })
     .refine(ehDiaValido, "Informe uma data válida.")
