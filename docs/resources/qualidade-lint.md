@@ -82,3 +82,34 @@ desenvolvimento + script `lint`), `.github/workflows/ci.yml`, `docs/resources/te
 
 Integrada pelo PR #6 (`feat/lint → develop`), mergeado em 06/12/2026 com o CI verde. Resolveu o
 TD-17. O status foi atualizado depois, junto com a entrega de cobertura (`qualidade-cobertura.md`).
+
+## Mudança: TD-08 corrigido e `curly` como `error`
+
+Branch `chore/lint-curly-postcss`. Combinado com Ana, dona do TD-08 e do código do onboarding.
+
+- Correção das 18 ocorrências de `if` sem chaves. Todas são `if (condição) instrução;` numa
+  linha só, sem `else`. O `npx eslint --fix src` adiciona as chaves, mas deixa
+  `if (x) {return y;}` na mesma linha, o que viola outra regra do `AGENTS.md` ("nunca colocar
+  corpo de bloco na mesma linha que a abertura"). Por isso cada uma vira um bloco de três
+  linhas, com a indentação do arquivo. Sem mudança de comportamento:
+
+  ```ts
+  if (x) {
+    return y;
+  }
+  ```
+
+  Ocorrências por arquivo:
+
+  | Arquivo (`src/features/onboarding/`) | Ocorrências |
+  | :--- | :--- |
+  | `lib/fieldFormats.ts` | 7 |
+  | `components/chat/Composer.tsx` | 4 |
+  | `hooks/useOnboardingFlow.ts` | 3 |
+  | `lib/flow.ts` | 3 |
+  | `components/OnboardingExperience.tsx` | 1 |
+
+- Com zero violações, `curly` passa de `warn` para `error` em `eslint.config.mjs` (regra da
+  seção 3: "quando as violações chegam a zero, a regra passa a `error`"). A partir daí, `if` sem
+  chaves quebra o CI e o build.
+- Resultado esperado: `npm run lint` sem nenhum aviso. Resolve o TD-08.

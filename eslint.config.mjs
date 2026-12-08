@@ -11,8 +11,7 @@ const config = [
   {
     // Regras do AGENTS.md (seção "Code Style").
     rules: {
-      // warn até o código existente ser corrigido (TD-08); depois passa a error.
-      curly: ["warn", "all"],
+      curly: ["error", "all"],
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },

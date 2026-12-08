@@ -91,13 +91,17 @@ function reducer(state: FlowState, action: FlowAction): FlowState {
         cnpjLookup: { status: "loading", cnpj: action.cnpj, fields: null, error: null },
       };
     case "cnpjReady":
-      if (state.cnpjLookup.cnpj !== action.cnpj) return state;
+      if (state.cnpjLookup.cnpj !== action.cnpj) {
+        return state;
+      }
       return {
         ...state,
         cnpjLookup: { status: "ready", cnpj: action.cnpj, fields: action.fields, error: null },
       };
     case "cnpjError":
-      if (state.cnpjLookup.cnpj !== action.cnpj) return state;
+      if (state.cnpjLookup.cnpj !== action.cnpj) {
+        return state;
+      }
       // Mantém o cursor no CNPJ para o usuário corrigir e reenviar.
       return {
         ...state,
@@ -162,7 +166,9 @@ export function useOnboardingFlow() {
   // O estado inicial intocado nunca é salvo, então o primeiro render não sobrescreve o progresso gravado.
   // Após a conclusão (cursor DONE), não reescrevemos o rascunho: ele é descartado em complete().
   useEffect(() => {
-    if (state === initialState || state.cursor === DONE_CURSOR) return;
+    if (state === initialState || state.cursor === DONE_CURSOR) {
+      return;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 

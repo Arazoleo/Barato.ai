@@ -32,6 +32,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `qualidade-testes.md` | Testes automatizados e CI |
 | `qualidade-lint.md` | Lint (análise estática) com as regras do `AGENTS.md` no CI |
 | `qualidade-cobertura.md` | Métricas de cobertura de testes no CI e meta de 100% no Custo Real |
+| `qualidade-dependencias.md` | Vulnerabilidades em dependências (`npm audit`) |
 | `tech-debt.md` | Registro de débito técnico: remoção, refatoração, defeitos e riscos (regra 9 do SOP) |
 
 ## Validação

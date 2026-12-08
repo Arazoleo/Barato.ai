@@ -26,3 +26,12 @@ Recurso correspondente: `docs/resources/qualidade-lint.md`.
 
 Cada linha da tabela "Regras do `AGENTS.md`" do documento de recurso corresponde a uma regra
 em `eslint.config.mjs`.
+
+## Mudança: TD-08 corrigido e `curly` como `error`
+
+| # | Critério | Como verificar |
+| :--- | :--- | :--- |
+| 9 | Nenhuma violação | `npm run lint` sai com código 0 e sem avisos (`0 problems`) |
+| 10 | `curly` bloqueia | `eslint.config.mjs` tem `curly: ["error", "all"]`; arquivo temporário com `if (x) return;` gera **erro** em `npx eslint <arquivo>` |
+| 11 | Só chaves adicionadas | `git diff --stat origin/develop -- src` lista apenas os 5 arquivos da tabela; no diff, cada uma das 18 linhas removidas `if (...) instrução;` volta como `if (...) {`, a mesma instrução na linha seguinte e `}`, sem outra linha alterada |
+| 12 | Nada quebrou | `npm run test:coverage`, `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` e `npm run build` saem com código 0 |
