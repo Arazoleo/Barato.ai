@@ -11,7 +11,7 @@ import { AprovarOferta } from "@/features/orders/components/AprovarOferta";
 import { Conversas } from "@/features/orders/components/Conversas";
 import { OfertaCard } from "@/features/orders/components/OfertaCard";
 import { PedidoAcoes } from "@/features/orders/components/PedidoAcoes";
-import { podeNegociar } from "@/features/negotiation/lib/contraproposta";
+import { podeAprovar, podeNegociar } from "@/features/negotiation/lib/contraproposta";
 import { RecusarOferta } from "@/features/orders/components/RecusarOferta";
 import { proximoPasso } from "@/features/orders/lib/proximoPasso";
 import type { Conversa } from "@/features/orders/lib/buscarConversas";
@@ -56,7 +56,7 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
   const acoes = (dados: OfertaDoFornecedor) =>
     aberto && (
       <div className="flex flex-wrap items-start gap-2">
-        {dados.avaliacao.motivos.length === 0 && (
+        {podeAprovar(dados.avaliacao) && (
           <AprovarOferta token={token} dados={dados} />
         )}
         {podeNegociar(dados.avaliacao) && (

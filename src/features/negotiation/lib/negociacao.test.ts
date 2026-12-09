@@ -3,7 +3,7 @@ import { calcularCustoReal } from "@/features/quotes/lib/custoReal";
 import { avaliarOferta } from "@/features/quotes/lib/elegibilidade";
 import type { ItemOferta, Oferta, Pedido } from "@/features/quotes/types";
 import { aplicarAceites } from "@/features/negotiation/lib/aplicarAceites";
-import { decidirContraproposta } from "@/features/negotiation/lib/contraproposta";
+import { decidirContraproposta, podeAprovar } from "@/features/negotiation/lib/contraproposta";
 import { aguardandoResposta } from "@/features/negotiation/lib/contrapropostas";
 import { MENSAGEM_ENCERRAMENTO, montarConfirmacao, montarContraproposta } from "@/features/negotiation/lib/mensagens";
 import { DesejoInvalido, montarPedidoDoDono, type Desejo } from "@/features/negotiation/lib/pedidoDoDono";
@@ -92,6 +92,22 @@ describe("decidirContraproposta", () => {
   it("o preço máximo não muda o que é pedido", () => {
     const comLimite = (precoMax: number) => ({ ...pedido, itens: [{ ...pedido.itens[0], precoMax }] });
     expect(decidir({}, 1, comLimite(6))).toEqual(decidir({}, 1, comLimite(50)));
+  });
+});
+
+describe("podeAprovar", () => {
+  it.each<[string, Partial<Oferta>, boolean]>([
+    ["dentro dos limites", {}, true],
+    ["custo acima do limite", { itens: [item(120)] }, true],
+    ["entrega atrasada", { dataEntrega: "2026-12-12" }, true],
+    ["pagamento incompatível", { formasPagamento: ["cartao"] }, true],
+    ["abaixo do pedido mínimo", { pedidoMinimo: 300 }, false],
+    ["sem frete", { frete: null }, false],
+    ["sem data de entrega", { dataEntrega: null }, false],
+    ["sem itens", { itens: [] }, false],
+    ["vencida", { validaAte: "2026-12-01" }, false],
+  ])("%s: %s", (_nome, dados, esperado) => {
+    expect(podeAprovar(situacao(dados).avaliacao)).toBe(esperado);
   });
 });
 
