@@ -12,6 +12,9 @@ Recurso: `docs/resources/radar-demanda.md`.
 - [ ] `POST /api/radar/proposals`: 404 para restaurante sem `receber_ofertas`; 409 com proposta nas últimas 24 h; 201 no caso válido.
 - [ ] O radar não devolve nome nem id de restaurante sem `receber_ofertas`.
 
+- [ ] `pedidoDaProposta`: escolhe a primeira categoria do fornecedor com necessidade; itens sem preço máximo; sem necessidade da categoria, usa a primeira categoria do fornecedor sem itens.
+- [ ] `POST /api/orders` com `propostaId` do próprio restaurante chama `aceitarConvite` com o fornecedor da proposta; de outro restaurante, não chama; `propostaId` inválido dá 400.
+
 ## Manuais (Leonardo)
 
 - [ ] Rodar o SQL no Supabase.
@@ -19,3 +22,4 @@ Recurso: `docs/resources/radar-demanda.md`.
 - [ ] Como fornecedor da mesma UF: ver o calor no bairro, o "Em alta", a análise e o restaurante na lista.
 - [ ] "Escrever com IA", editar e enviar; o restaurante vê a proposta no card e no sino.
 - [ ] Desligar "Receber propostas": o restaurante some da lista, mas o calor do bairro continua.
+- [ ] Na proposta, "Cotar com o agente" abre o pedido preenchido; ao enviar, o fornecedor recebe a cotação no WhatsApp e o agente negocia.
