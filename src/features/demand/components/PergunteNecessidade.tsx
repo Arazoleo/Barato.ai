@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bot, Loader2, MessageCircle, SendHorizontal, X } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { ConexaoDireta } from "@/features/demand/components/ConexaoDireta";
 import { AssistantMessage } from "@/features/onboarding/components/chat/AssistantMessage";
 import { UserMessage } from "@/features/onboarding/components/chat/UserMessage";
 import { MAX_TEXTO_NECESSIDADE, type Necessidade } from "@/features/demand/lib/necessidades";
@@ -27,6 +27,7 @@ export function PergunteNecessidade({ nome }: { nome: string }) {
   const [conversa, setConversa] = useState<{ voce: string; bot: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [conectar, setConectar] = useState<{ id: string; fornecedor: string } | null>(null);
 
   useEffect(() => {
     fetch("/api/needs")
@@ -182,10 +183,10 @@ export function PergunteNecessidade({ nome }: { nome: string }) {
                 </div>
                 <p className="text-sm whitespace-pre-line text-slate-600">{proposta.mensagem}</p>
                 <div className="mt-auto flex flex-wrap gap-2">
-                  <Link href={`/orders/new?proposta=${proposta.id}`} className={buttonClass()}>
+                  <Button onClick={() => setConectar({ id: proposta.id, fornecedor: proposta.fornecedor })}>
                     <Bot className="size-4" aria-hidden />
                     Cotar com o agente
-                  </Link>
+                  </Button>
                   <a
                     href={linkDoWhatsApp(proposta.telefone, `Olá, ${proposta.fornecedor}! Vi sua proposta no Barato.ai.`)}
                     target="_blank"
@@ -201,6 +202,7 @@ export function PergunteNecessidade({ nome }: { nome: string }) {
           </ul>
         </div>
       )}
+      {conectar && <ConexaoDireta propostaId={conectar.id} fornecedor={conectar.fornecedor} onFechar={() => setConectar(null)} />}
     </section>
   );
 }

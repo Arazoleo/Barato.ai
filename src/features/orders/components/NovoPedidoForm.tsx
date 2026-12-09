@@ -38,13 +38,11 @@ interface NovoPedidoFormProps {
   hoje: string;
   /** Quantos fornecedores cadastrados recebem o pedido, por categoria. */
   fornecedores: Record<string, number>;
-  /** Pedido que o dono quer repetir, ou o começo vindo de uma proposta do radar. */
+  /** Pedido que o dono quer repetir. */
   anterior: (PedidoInicial & Partial<Pick<PedidoDetalhado, "formasPagamento" | "maxRodadas">>) | null;
-  /** Proposta do radar que originou o pedido: a cotação vai só para o fornecedor dela. */
-  propostaId?: string;
 }
 
-export function NovoPedidoForm({ hoje, fornecedores, anterior, propostaId }: NovoPedidoFormProps) {
+export function NovoPedidoForm({ hoje, fornecedores, anterior }: NovoPedidoFormProps) {
   const router = useRouter();
   const [categoria, setCategoria] = useState(anterior?.categoria ?? "");
   const [itens, setItens] = useState<ItemForm[]>(
@@ -118,7 +116,6 @@ export function NovoPedidoForm({ hoje, fornecedores, anterior, propostaId }: Nov
         entregaAte,
         formasPagamento: formas,
         maxRodadas: Number(maxRodadas),
-        propostaId,
       });
       router.push(`/orders/${token}`);
     } catch (error) {
@@ -284,7 +281,7 @@ export function NovoPedidoForm({ hoje, fornecedores, anterior, propostaId }: Nov
       )}
       <Button type="submit" disabled={enviando} className="w-full py-3 sm:w-auto sm:px-6">
         {enviando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-        {enviando ? "Enviando..." : propostaId ? "Enviar ao fornecedor" : "Enviar aos fornecedores"}
+        {enviando ? "Enviando..." : "Enviar aos fornecedores"}
       </Button>
     </form>
   );

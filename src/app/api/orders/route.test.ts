@@ -38,6 +38,7 @@ afterEach(() => {
 });
 
 const quotesDelete = { eq: vi.fn(), neq: vi.fn(), is: vi.fn() };
+const quotesSelect = { eq: vi.fn(), maybeSingle: vi.fn() };
 const from = vi.fn();
 
 it("201: sem proposta, cria o pedido e envia para os fornecedores da região", async () => {
@@ -55,7 +56,9 @@ describe("com proposta do próprio restaurante", () => {
     quotesDelete.eq.mockReturnValue(quotesDelete);
     quotesDelete.neq.mockReturnValue(quotesDelete);
     quotesDelete.is.mockResolvedValue({ error: null });
-    from.mockReturnValue({ delete: () => quotesDelete });
+    quotesSelect.eq.mockReturnValue(quotesSelect);
+    quotesSelect.maybeSingle.mockResolvedValue({ data: { id: "q1" }, error: null });
+    from.mockReturnValue({ delete: () => quotesDelete, select: () => quotesSelect });
     vi.mocked(getSupabaseServer).mockReturnValue({ rpc, from } as never);
     vi.mocked(aceitarConvite).mockResolvedValue("enviada");
   });
@@ -63,6 +66,8 @@ describe("com proposta do próprio restaurante", () => {
   it("a cotação vai só para o fornecedor da proposta", async () => {
     const res = await criar({ ...pedido(), propostaId: PROPOSTA });
     expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ token: "tok", quoteId: "q1" });
+    expect(quotesSelect.eq).toHaveBeenCalledWith("supplier_id", "s1");
     expect(buscarPropostaDoRestaurante).toHaveBeenCalledWith(PROPOSTA, "r1");
     expect(rpc).toHaveBeenCalledWith("create_purchase_request", { p_restaurant_id: "r1", p_pedido: pedido() });
     expect(from).toHaveBeenCalledWith("quotes");
@@ -75,7 +80,10 @@ describe("com proposta do próprio restaurante", () => {
 
   it("se a cotação não sai ou a limpeza falha, o pedido continua criado", async () => {
     vi.mocked(aceitarConvite).mockResolvedValueOnce("telefone_repetido");
-    expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(201);
+    quotesSelect.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    const semCotacao = await criar({ ...pedido(), propostaId: PROPOSTA });
+    expect(semCotacao.status).toBe(201);
+    expect(await semCotacao.json()).toEqual({ token: "tok" });
     quotesDelete.is.mockResolvedValueOnce({ error: new Error("banco") });
     expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(201);
     expect(aceitarConvite).toHaveBeenCalledTimes(1);
