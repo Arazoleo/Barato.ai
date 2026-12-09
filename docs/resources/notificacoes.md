@@ -22,7 +22,7 @@
 - **Aviso por e-mail (nova melhor oferta):** quando uma oferta completa assume o 1º lugar no ranking de um pedido aberto, o sistema envia um e-mail HTML ao e-mail comercial do restaurante (`restaurants.email`) com o fornecedor, o custo real, a economia em relação ao limite, entrega, pagamento e link direto para `/orders/{token}`.
   - Cada oferta gera no máximo um e-mail (`purchase_requests.melhor_oferta_notificada_id`).
   - O restaurante pode ligar ou desligar o envio por e-mail em `/notifications` (`restaurants.notificar_email`, ligado por padrão).
-  - Envio via API HTTP do Resend (`RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` no `.env`). Sem essas variáveis configuradas, ou em caso de falha no provedor, o erro é apenas registrado no log e o atendimento do WhatsApp segue normalmente.
+  - Envio via API HTTP do Resend (`RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` no `.env`). Sem essas variáveis configuradas, ou em caso de falha ou demora de mais de 5 segundos no provedor, o erro é apenas registrado no log e o atendimento do WhatsApp segue normalmente.
 
 ## Como funciona
 

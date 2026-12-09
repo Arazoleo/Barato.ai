@@ -45,6 +45,7 @@ describe("enviarEmail", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({ Authorization: "Bearer re_test_123" }),
+        signal: expect.any(AbortSignal),
       }),
     );
   });

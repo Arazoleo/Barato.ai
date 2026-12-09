@@ -12,6 +12,8 @@ export type ResultadoEmail =
   | { enviado: false; motivo: "nao_configurado" };
 
 const RESEND_URL = "https://api.resend.com/emails";
+/** O agente só responde ao fornecedor depois do envio: um Resend lento não pode segurar a conversa. */
+const TIMEOUT_MS = 5_000;
 
 /** Envia e-mail transacional via Resend (HTTP). Sem chave configurada, não falha nem trava o fluxo. */
 export async function enviarEmail({ para, assunto, html, texto }: EmailParams): Promise<ResultadoEmail> {
@@ -19,7 +21,7 @@ export async function enviarEmail({ para, assunto, html, texto }: EmailParams): 
   const from = process.env.EMAIL_FROM?.trim();
 
   if (!apiKey || !from) {
-    console.info(`[email] envio ignorado (RESEND_API_KEY/EMAIL_FROM não configurados): "${assunto}" -> ${para}`);
+    console.info(`[email] envio ignorado (RESEND_API_KEY/EMAIL_FROM não configurados): "${assunto}"`);
     return { enviado: false, motivo: "nao_configurado" };
   }
 
@@ -36,6 +38,7 @@ export async function enviarEmail({ para, assunto, html, texto }: EmailParams): 
       html,
       text: texto,
     }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
   if (!res.ok) {
