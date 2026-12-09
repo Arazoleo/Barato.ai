@@ -76,8 +76,9 @@ pelo formulário de pedido:
   é a mais próxima que o restaurante anotou (sem data, hoje + 3 dias); todas as formas de pagamento vêm marcadas; 2
   rodadas de negociação. O dono pode mudar tudo, tirar e pôr itens.
 - **"Conectar agora"** cria o pedido (`POST /api/orders` com `propostaId`) e a cotação vai **só para o fornecedor da
-  proposta**: o servidor tira os fornecedores que a busca por região incluiu (ainda sem mensagem) e manda a cotação
-  para ele com a regra do convite (`aceitarConvite`, `convite-pedido.md`), mesmo fora da região. Sem mandar se o
+  proposta**: o servidor grava o pedido e os itens sem os fornecedores da região (`criarPedidoDireto.ts`, sem a
+  `create_purchase_request`; o `service_role` não pode apagar cotações em produção) e manda a cotação para ele com a
+  regra do convite (`aceitarConvite`, `convite-pedido.md`), mesmo fora da região. Sem mandar se o
   telefone estiver em mais de um cadastro.
 - A resposta traz o `quoteId` e a tela abre direto a conversa do agente com o fornecedor (`/conversations?c={quoteId}`),
   que atualiza sozinha. Sem cotação (telefone repetido), abre o pedido.
