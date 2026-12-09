@@ -17,8 +17,8 @@ const estiloDoTema = () =>
 export interface MapaDeFornecedores {
   /** Sai do globo e chega na cidade. Resolve no fim do voo. */
   voarAte: (centro: Posicao) => Promise<void>;
-  /** Solta um pino por fornecedor localizado e enquadra todos. */
-  mostrar: (fornecedores: FornecedorNoMapa[]) => void;
+  /** Solta um pino por fornecedor localizado e enquadra todos, com o ponto de quem procura. */
+  mostrar: (fornecedores: FornecedorNoMapa[], voce: Posicao | null) => void;
   limpar: () => void;
   destacar: (cnpj: string) => void;
   destruir: () => void;
@@ -67,6 +67,7 @@ export async function criarMapa(container: HTMLElement, aoEscolher: (cnpj: strin
   const tema = new MutationObserver(() => mapa.setStyle(estiloDoTema()));
   tema.observe(document.documentElement, { attributeFilter: ["data-theme"] });
 
+  let marcadorVoce: Marker | null = null;
   const pinos = new Map<string, { marcador: Marker; posicao: Posicao }>();
 
   return {
@@ -77,7 +78,7 @@ export async function criarMapa(container: HTMLElement, aoEscolher: (cnpj: strin
         mapa.once("moveend", () => resolve());
         mapa.flyTo({ center: centro, zoom: 9.5, duration: VOO_MS, curve: 1.6 });
       }),
-    mostrar: (fornecedores) => {
+    mostrar: (fornecedores, voce) => {
       girando = false;
       const area = new maplibre.LngLatBounds();
       fornecedores.forEach(({ cnpj, nome, posicao }) => {
@@ -98,6 +99,13 @@ export async function criarMapa(container: HTMLElement, aoEscolher: (cnpj: strin
         pinos.set(cnpj, { marcador, posicao });
         area.extend(posicao);
       });
+      if (voce) {
+        const ponto = document.createElement("div");
+        ponto.className = "ponto-voce";
+        ponto.title = "Você está aqui";
+        marcadorVoce = new maplibre.Marker({ element: ponto }).setLngLat(voce).addTo(mapa);
+        area.extend(voce);
+      }
       if (!area.isEmpty()) {
         mapa.fitBounds(area, { padding: { top: 90, bottom: 60, left: 50, right: 50 }, maxZoom: 13, duration: 1_500 });
       }
@@ -105,6 +113,7 @@ export async function criarMapa(container: HTMLElement, aoEscolher: (cnpj: strin
     limpar: () => {
       pinos.forEach(({ marcador }) => marcador.remove());
       pinos.clear();
+      marcadorVoce?.remove();
     },
     destacar: (escolhido) => {
       pinos.forEach(({ marcador }, cnpj) => {

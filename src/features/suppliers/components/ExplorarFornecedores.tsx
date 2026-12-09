@@ -7,19 +7,34 @@ import { NumeroVivo } from "@/components/ui/NumeroVivo";
 import { cn } from "@/lib/cn";
 import { Fornecedor, idDoCard } from "@/features/suppliers/components/Fornecedor";
 import { criarMapa, ENTRE_PINOS_MS, type MapaDeFornecedores } from "@/features/suppliers/components/mapa";
-import type { FornecedorNoMapa, Posicao } from "@/features/suppliers/lib/buscarNaReceita";
+import type { FornecedorEncontrado, FornecedorNoMapa, Posicao } from "@/features/suppliers/lib/buscarNaReceita";
+import {
+  cidadeDe,
+  distanciaKm,
+  localizarTodos,
+  minhaPosicao,
+  ordenarPorDistancia,
+  type Cidade,
+} from "@/features/suppliers/lib/localizacao";
 import { ChoiceChip } from "@/features/onboarding/components/chat/ChoiceChip";
 import { categorias, rotulos } from "@/features/orders/lib/catalogos";
 import { postJson } from "@/features/orders/lib/postJson";
 
+const MAXIMO = 20;
+
+/** De onde a busca parte. */
+type Base = "perto" | "cadastro";
+
 interface ExplorarFornecedoresProps {
+  /** Cidade do cadastro do restaurante e o centro dela. */
   municipio: string;
+  uf: string;
   centro: Posicao | null;
   categoriaInicial: string;
 }
 
-/** Procura no mapa atacadistas da cidade que ainda não estão no Barato.ai. O dono convida pelo próprio telefone. */
-export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: ExplorarFornecedoresProps) {
+/** Procura no mapa atacadistas perto do dono, ou na cidade do cadastro, que ainda não estão no Barato.ai. O dono convida pelo próprio telefone. */
+export function ExplorarFornecedores({ municipio, uf, centro, categoriaInicial }: ExplorarFornecedoresProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<MapaDeFornecedores | null>(null);
   const [categoria, setCategoria] = useState(categoriaInicial);
@@ -29,10 +44,13 @@ export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: Ex
   const [semMapa, setSemMapa] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [base, setBase] = useState<Base>("perto");
+  /** Cidade, nula enquanto localiza, e posição da última busca. Sem posição, a busca foi pela cidade do cadastro. */
+  const [onde, setOnde] = useState<{ municipio: string | null; voce: Posicao | null }>({ municipio, voce: null });
 
   const nomeDaCategoria = rotulos(categorias, [categoria]).toLowerCase();
   const convite = fornecedores
-    ? `Olá! Tenho um restaurante em ${municipio} e faço cotações de ${nomeDaCategoria} pelo Barato.ai. ` +
+    ? `Olá! Tenho um restaurante em ${onde.municipio} e faço cotações de ${nomeDaCategoria} pelo Barato.ai. ` +
       `Para receber meus próximos pedidos, é só se cadastrar: ${window.location.origin}`
     : "";
   const noMapa = fornecedores?.filter(({ posicao }) => posicao).length ?? 0;
@@ -76,13 +94,34 @@ export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: Ex
   const buscar = async () => {
     recomecar(categoria);
     setBuscando(true);
+    setOnde({ municipio: base === "perto" ? null : municipio, voce: null });
     try {
-      const [resposta] = await Promise.all([
-        postJson<{ fornecedores: FornecedorNoMapa[] }>("/api/suppliers", { categoria }),
-        centro && mapaRef.current?.voarAte(centro),
-      ]);
-      setFornecedores(resposta.fornecedores);
-      mapaRef.current?.mostrar(resposta.fornecedores);
+      let voce: Posicao | null = null;
+      let cidade: Cidade = { municipio, uf };
+      if (base === "perto") {
+        try {
+          voce = await minhaPosicao();
+          cidade = await cidadeDe(voce);
+        } catch (error) {
+          console.error("Localização indisponível", error);
+          voce = null;
+          setErro(`Não consegui usar sua localização, então procurei em ${municipio}. Confira a permissão do navegador.`);
+        }
+      }
+      setOnde({ municipio: cidade.municipio, voce });
+      const partida = voce ?? centro;
+      const procurar = async () => {
+        const { fornecedores: todos } = await postJson<{ fornecedores: FornecedorEncontrado[] }>("/api/suppliers", {
+          categoria,
+          cidade,
+        });
+        return voce
+          ? ordenarPorDistancia(await localizarTodos(todos, cidade, voce), voce).slice(0, MAXIMO)
+          : localizarTodos(todos.slice(0, MAXIMO), cidade, partida);
+      };
+      const [achados] = await Promise.all([procurar(), partida && mapaRef.current?.voarAte(partida)]);
+      setFornecedores(achados);
+      mapaRef.current?.mostrar(achados, voce);
     } catch (error) {
       setErro(error instanceof Error ? error.message : "Não foi possível buscar.");
     } finally {
@@ -104,7 +143,7 @@ export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: Ex
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-titulo sm:text-3xl">Encontrar fornecedores</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Atacadistas de {municipio} que ainda não estão no Barato.ai. Quem você convidar e se cadastrar recebe os seus
+          Atacadistas da região que ainda não estão no Barato.ai. Quem você convidar e se cadastrar recebe os seus
           próximos pedidos.
         </p>
       </header>
@@ -118,6 +157,20 @@ export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: Ex
               multiple={false}
               selected={categoria === opcao.value}
               onClick={() => !buscando && recomecar(opcao.value)}
+            />
+          ))}
+        </div>
+        <div role="radiogroup" aria-label="Onde procurar" className="flex flex-wrap gap-2">
+          {[
+            { value: "perto", label: "Perto de mim" },
+            { value: "cadastro", label: `Cidade do cadastro: ${municipio}` },
+          ].map((opcao) => (
+            <ChoiceChip
+              key={opcao.value}
+              option={opcao}
+              multiple={false}
+              selected={base === opcao.value}
+              onClick={() => !buscando && setBase(opcao.value as Base)}
             />
           ))}
         </div>
@@ -154,11 +207,11 @@ export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: Ex
             role="status"
             className="pointer-events-none absolute top-4 left-4 max-w-[70%] rounded-2xl bg-navy-900/90 px-4 py-2 text-sm font-medium text-white shadow-lg empty:hidden"
           >
-            {buscando && `Procurando atacadistas de ${nomeDaCategoria} em ${municipio}...`}
+            {buscando && `Procurando atacadistas de ${nomeDaCategoria} ${onde.municipio ? `em ${onde.municipio}` : "perto de você"}...`}
             {fornecedores && (
               <>
                 <NumeroVivo valor={fornecedores.length} className="mr-1 text-lg font-bold text-accent-500" />
-                {fornecedores.length === 1 ? "encontrado" : "encontrados"}
+                {fornecedores.length === 1 ? "encontrado" : "encontrados"} em {onde.municipio}
                 {noMapa < fornecedores.length && `, ${noMapa} no mapa`}
               </>
             )}
@@ -174,8 +227,8 @@ export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: Ex
             <div className="space-y-3 lg:flex lg:h-[34rem] lg:flex-col">
               <p className="text-xs text-slate-600">
                 {fornecedores.length === 0
-                  ? `Nenhum atacadista novo de ${nomeDaCategoria} em ${municipio}. Tente outra categoria.`
-                  : "Dados públicos da Receita Federal, que podem estar desatualizados. O pino mostra a região do CEP."}
+                  ? `Nenhum atacadista novo de ${nomeDaCategoria} em ${onde.municipio}. Tente outra categoria.`
+                  : "Dados públicos da Receita Federal, que podem estar desatualizados. O pino pode ser aproximado."}
               </p>
               {fornecedores.length > 0 && (
                 <>
@@ -189,6 +242,7 @@ export function ExplorarFornecedores({ municipio, centro, categoriaInicial }: Ex
                         key={dados.cnpj}
                         dados={dados}
                         convite={convite}
+                        km={onde.voce && dados.posicao && distanciaKm(onde.voce, dados.posicao)}
                         ativo={escolhido === dados.cnpj}
                         atrasoMs={i * ENTRE_PINOS_MS}
                         aoVerNoMapa={() => escolher(dados.cnpj)}
