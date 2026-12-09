@@ -38,3 +38,9 @@ Os avisos da lista são montados a partir das 100 cotações mais recentes. O ba
 | `POST /api/notifications/seen` | `200`; `401` sem login |
 | `PATCH /api/notifications/preferences` com `{ notificarEmail }` | `200 { notificarEmail }`; `400` dados inválidos; `401` sem conta de restaurante |
 | `POST /api/notifications/test-email` | `200 { ok: true, para }` envia um e-mail de exemplo ao e-mail do restaurante; `401` sem conta de restaurante; `503` provedor não configurado; `502` falha no provedor |
+
+## Propostas do radar (09/12/2026, branch `feat/radar-demanda`)
+
+O restaurante recebe o aviso "{fornecedor} mandou uma proposta para você" (tipo `proposta`), que leva ao card de
+necessidades do painel. Regras em `radar-demanda.md`. Se a tabela `supplier_proposals` não existir, o sino mostra só
+os avisos das cotações.

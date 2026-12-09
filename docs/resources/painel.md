@@ -50,3 +50,8 @@ se o pedido está aberto. Só leitura: quem fala com o fornecedor é o agente.
 | Economia da negociação | Diferença entre a primeira oferta e a compra, por pedido e no mês |
 | Edição do cadastro | Dados do restaurante e do fornecedor |
 | Recuperação de senha | Depende de um serviço de e-mail |
+
+## Necessidades da semana (09/12/2026, branch `feat/radar-demanda`)
+
+O painel do restaurante tem o card "O que você vai precisar", em que o bot pergunta o que ele vai comprar e mostra as
+propostas dos fornecedores. O fornecedor ganha a página **Radar** no menu. Regras em `radar-demanda.md`.

@@ -7,6 +7,7 @@ import {
   Handshake,
   Loader2,
   Mail,
+  Megaphone,
   MessageCircleX,
   PackageSearch,
   Send,
@@ -30,6 +31,7 @@ const icones: Record<TipoNotificacao, { icone: LucideIcon; cor: string }> = {
   negociacao: { icone: Handshake, cor: "bg-brand-50 text-link-forte" },
   recusa: { icone: MessageCircleX, cor: "bg-slate-100 text-slate-600" },
   atencao: { icone: TriangleAlert, cor: "bg-accent-50 text-accent-600" },
+  proposta: { icone: Megaphone, cor: "bg-accent-50 text-accent-600" },
 };
 
 type Filtro = "todas" | "melhor_oferta" | "oferta" | "atencao" | "cotacao" | "negociacao" | "venda";

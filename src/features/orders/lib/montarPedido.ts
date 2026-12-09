@@ -44,7 +44,8 @@ function cobertura(item: ItemIa, unidade: Unidade, embalagem: number | null, qua
   }
 }
 
-function montarItem(item: ItemIa, avisos: string[]): ItemLido {
+/** Item da lista com a quantidade total, calculada pelo código. Anota em `avisos` o que o dono precisa preencher. */
+export function montarItem(item: ItemIa, avisos: string[]): ItemLido {
   const produto = item.produto.trim().slice(0, MAX_PRODUTO);
   const [medida, fator] = CONVERSOES[item.unidade] ?? [];
   const embalagem = fator && item.tamanho_embalagem ? item.tamanho_embalagem * fator : null;

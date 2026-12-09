@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LogOut, MapPinned, MessagesSquare, ShoppingBasket } from "lucide-react";
+import { LayoutDashboard, LogOut, MapPinned, MessagesSquare, Radar, ShoppingBasket } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Conta } from "@/features/account/lib/sessao";
 
-const paginas = [
-  { href: "/dashboard", nome: "Painel", icone: LayoutDashboard, soRestaurante: false },
-  { href: "/conversations", nome: "Conversas", icone: MessagesSquare, soRestaurante: true },
-  { href: "/orders/new", nome: "Cotar", icone: ShoppingBasket, soRestaurante: true },
-  { href: "/suppliers", nome: "Fornecedores", icone: MapPinned, soRestaurante: true },
+/** Sem `para`, a página é das duas contas. */
+const paginas: { href: string; nome: string; icone: typeof Radar; para?: Conta["tipo"] }[] = [
+  { href: "/dashboard", nome: "Painel", icone: LayoutDashboard },
+  { href: "/radar", nome: "Radar", icone: Radar, para: "fornecedor" },
+  { href: "/conversations", nome: "Conversas", icone: MessagesSquare, para: "restaurante" },
+  { href: "/orders/new", nome: "Cotar", icone: ShoppingBasket, para: "restaurante" },
+  { href: "/suppliers", nome: "Fornecedores", icone: MapPinned, para: "restaurante" },
 ];
 
 const itemClass =
@@ -30,7 +32,7 @@ export function Navegacao({ tipo }: Pick<Conta, "tipo">) {
       className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-white/10 bg-navy-900 px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:static lg:justify-start lg:gap-1 lg:border-0 lg:p-0"
     >
       {paginas
-        .filter(({ soRestaurante }) => !soRestaurante || tipo === "restaurante")
+        .filter(({ para }) => !para || para === tipo)
         .map(({ href, nome, icone: Icone }) => (
           <Link
             key={href}

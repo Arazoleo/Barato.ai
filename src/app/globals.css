@@ -31,6 +31,7 @@
   --animate-fluxo: fluxo 900ms linear infinite;
   --animate-pino: pino 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-radar: spin 2.4s linear infinite;
+  --animate-barra: barra 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* No escuro, as classes das telas são as mesmas: só o valor das cores muda. */
@@ -114,6 +115,12 @@
   }
 }
 
+@keyframes barra {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -166,4 +173,36 @@ body {
 /* Onde está quem procura, também criado fora do React. */
 .ponto-voce {
   @apply size-4 rounded-full border-2 border-white bg-brand-600 shadow-lg ring-8 ring-brand-500/30;
+}
+
+/* Pinos do radar de demanda (src/features/demand/components/mapaDeCalor.ts). */
+.pino-radar {
+  @apply grid size-6 cursor-pointer place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none;
+
+  span {
+    @apply relative size-3.5 animate-pino rounded-full border-2 border-white bg-accent-500 shadow-lg;
+  }
+
+  span::after {
+    content: "";
+    @apply absolute -inset-1.5 animate-ping rounded-full bg-accent-500/60;
+  }
+
+  &[data-ativo="true"] span {
+    @apply size-5 bg-white;
+  }
+}
+
+.pino-radar-fora span {
+  @apply bg-slate-400;
+}
+
+.pino-radar-fora span::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pino-radar span::after {
+    display: none;
+  }
 }

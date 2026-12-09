@@ -1,6 +1,7 @@
 import { MapPin, MapPinOff, MessageCircle, Phone } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { FornecedorNoMapa } from "@/features/suppliers/lib/buscarNaReceita";
+import { linkDoWhatsApp } from "@/features/demand/lib/texto";
 import { maskPhone } from "@/features/onboarding/lib/fieldFormats";
 
 const linkClass =
@@ -43,7 +44,7 @@ export function Fornecedor({ dados, convite, km, ativo, atrasoMs, aoVerNoMapa }:
         </a>
         {celular && (
           <a
-            href={`https://wa.me/55${telefone}?text=${encodeURIComponent(convite)}`}
+            href={linkDoWhatsApp(telefone, convite)}
             target="_blank"
             rel="noreferrer"
             aria-label={`Convidar ${nome} no WhatsApp`}
