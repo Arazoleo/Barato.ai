@@ -25,6 +25,7 @@ vi.mock("@/features/extraction/lib/extrairOferta", () => ({
   registrarAmbigua: vi.fn(),
 }));
 vi.mock("@/features/negotiation/lib/negociar", () => ({ reservarContraproposta: vi.fn() }));
+vi.mock("@/features/notifications/lib/notificarMelhorOferta", () => ({ notificarMelhorOferta: vi.fn() }));
 vi.mock("@/features/orders/lib/enviarCotacoes", () => ({ buscarTextoDaCotacao: async () => "• Frango: 10 kg" }));
 vi.mock("@/features/whatsapp/lib/evolution", () => ({ sendText: vi.fn() }));
 
