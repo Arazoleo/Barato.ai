@@ -1,6 +1,7 @@
 import { calcularLimiteCentavos } from "@/features/quotes/lib/elegibilidade";
 import { aguardandoResposta } from "@/features/negotiation/lib/contrapropostas";
 import type { PedidoDetalhado } from "@/features/orders/lib/buscarPedido";
+import type { ItemPedido } from "@/features/quotes/types";
 
 export interface Andamento {
   contatados: number;
@@ -39,8 +40,14 @@ export function resumirPainel(pedidos: PedidoDetalhado[]) {
   };
 }
 
+/** O que a conta precisa da compra: os itens do pedido e o custo da oferta aprovada. */
+export interface CompraParaEconomia {
+  aprovada: { avaliacao: { custo: { totalCentavos: number | null } } } | null;
+  itens: ItemPedido[];
+}
+
 /** Quanto a compra ficou abaixo do limite do dono. Nulo se não houve compra. */
-export function abaixoDoLimiteCentavos({ aprovada, itens }: Pick<PedidoDetalhado, "aprovada" | "itens">): number | null {
+export function abaixoDoLimiteCentavos({ aprovada, itens }: CompraParaEconomia): number | null {
   const total = aprovada?.avaliacao.custo.totalCentavos ?? null;
   return total === null ? null : calcularLimiteCentavos(itens) - total;
 }
@@ -68,3 +75,5 @@ export function situacaoParaFornecedor(cotacao: CotacaoRecebida): SituacaoDoForn
   }
   return cotacao.offers.length > 0 ? "enviada" : "responder";
 }
+
+

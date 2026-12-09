@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LogOut, MapPinned, MessagesSquare, Radar, ShoppingBasket } from "lucide-react";
+import { LayoutDashboard, LogOut, MapPinned, MessagesSquare, PiggyBank, Radar, ShoppingBasket } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Conta } from "@/features/account/lib/sessao";
 
@@ -13,6 +13,7 @@ const paginas: { href: string; nome: string; icone: typeof Radar; para?: Conta["
   { href: "/conversations", nome: "Conversas", icone: MessagesSquare, para: "restaurante" },
   { href: "/orders/new", nome: "Cotar", icone: ShoppingBasket, para: "restaurante" },
   { href: "/suppliers", nome: "Fornecedores", icone: MapPinned, para: "restaurante" },
+  { href: "/savings", nome: "Economia", icone: PiggyBank, para: "restaurante" },
 ];
 
 const itemClass =
