@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Campo, inputClass } from "@/features/pedidos/components/Campo";
 import { ChoiceChip } from "@/features/onboarding/components/chat/ChoiceChip";
 import { maskCnpj } from "@/features/onboarding/lib/fieldFormats";
 import type { Unidade } from "@/features/cotacoes/types";
@@ -27,20 +28,9 @@ const unidades: { value: Unidade; label: string }[] = [
   { value: "un", label: "unidade" },
 ];
 
-const inputClass =
-  "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-navy-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500 focus:outline-none";
 const cardClass = "rounded-2xl border border-slate-200 bg-white p-4 sm:p-5";
 
 const itemVazio = (id: number): ItemForm => ({ id, produto: "", quantidade: "", unidade: "kg", precoMax: "" });
-
-function Campo({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
-  return (
-    <label className={className}>
-      <span className="text-xs font-medium text-slate-600">{label}</span>
-      {children}
-    </label>
-  );
-}
 
 export function NovoPedidoForm({ hoje }: { hoje: string }) {
   const router = useRouter();

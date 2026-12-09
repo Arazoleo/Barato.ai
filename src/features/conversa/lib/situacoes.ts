@@ -18,9 +18,18 @@ export const faltaInformar = (faltando: string[]): Situacao => ({
   textoFixo: `Anotado, obrigado! Só falta me passar: ${lista.format(faltando)}.`,
 });
 
+const ENCAIXE_DA_PROPOSTA =
+  "Escreva {proposta} exatamente uma vez, no lugar do que você pede: o sistema troca por um texto como \"Tomate a R$ ... (20 kg) e frete a R$ ...\". Exemplo de encaixe: \"Consegue fazer {proposta}?\". Diga, com suas palavras, que se não der ele pode falar até onde chega.";
+
 export const contraproposta = (proposta: string, textoFixo: string): Situacao => ({
-  objetivo:
-    "Agradeça pela oferta e peça uma condição melhor. Escreva {proposta} exatamente uma vez, no lugar do que você pede: o sistema troca por um texto como \"Tomate a R$ ... (20 kg) e frete a R$ ...\". Exemplo de encaixe: \"Consegue fazer {proposta}?\". Diga, com suas palavras, que se não der ele pode falar até onde chega.",
+  objetivo: `Agradeça pela oferta e peça uma condição melhor. ${ENCAIXE_DA_PROPOSTA}`,
+  textoFixo,
+  proposta,
+});
+
+/** O dono recusou a oferta: é o bot que volta a chamar o fornecedor. */
+export const pedidoDoDono = (proposta: string, textoFixo: string): Situacao => ({
+  objetivo: `Ele não escreveu nada agora: é você que volta a falar com ele. Conte que o restaurante viu a oferta e perguntou se dá para melhorar. ${ENCAIXE_DA_PROPOSTA}`,
   textoFixo,
   proposta,
 });

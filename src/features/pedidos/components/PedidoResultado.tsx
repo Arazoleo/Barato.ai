@@ -4,7 +4,9 @@ import { NovosFornecedores } from "@/features/fornecedores/components/NovosForne
 import { AprovarOferta } from "@/features/pedidos/components/AprovarOferta";
 import { OfertaCard } from "@/features/pedidos/components/OfertaCard";
 import { PedidoAcoes } from "@/features/pedidos/components/PedidoAcoes";
-import type { PedidoDetalhado, SituacaoCotacao } from "@/features/pedidos/lib/buscarPedido";
+import { podeNegociar } from "@/features/negociacao/lib/contraproposta";
+import { RecusarOferta } from "@/features/pedidos/components/RecusarOferta";
+import type { OfertaDoFornecedor, PedidoDetalhado, SituacaoCotacao } from "@/features/pedidos/lib/buscarPedido";
 import { categorias, formasPagamento, rotulos } from "@/features/pedidos/lib/catalogos";
 import { formatarCentavos, formatarDia, formatarQuantidade } from "@/features/pedidos/lib/formato";
 
@@ -20,11 +22,27 @@ const textoDaSituacao: Record<SituacaoCotacao, string> = {
 const tituloClass = "text-lg font-semibold text-navy-900";
 
 export function PedidoResultado({ pedido, token }: { pedido: PedidoDetalhado; token: string }) {
-  const { ranking, foraDoRanking, cotacoes, itens, aprovada } = pedido;
+  const { ranking, foraDoRanking, recusadas, cotacoes, itens, aprovada } = pedido;
   const aberto = pedido.status === "aberto";
   const podeReenviar = cotacoes.some(
     ({ situacao }) => situacao === "aviso_pendente" || (aberto && situacao === "nao_enviada"),
   );
+  const acoes = (dados: OfertaDoFornecedor) =>
+    aberto && (
+      <div className="flex flex-wrap items-start gap-2">
+        {dados.avaliacao.motivos.length === 0 && <AprovarOferta token={token} dados={dados} />}
+        {podeNegociar(dados.avaliacao) && <RecusarOferta token={token} dados={dados} itens={itens} />}
+      </div>
+    );
+  const respostaARecusa = ({ quoteId }: OfertaDoFornecedor) => {
+    const cotacao = cotacoes.find(({ id }) => id === quoteId);
+    if (cotacao?.situacao === "negociando") {
+      return "Pedimos uma condição melhor e estamos esperando a resposta.";
+    }
+    return cotacao?.negociacaoEncerrada
+      ? "O fornecedor disse que não consegue melhorar."
+      : "Nenhum pedido em aberto com este fornecedor.";
+  };
 
   return (
     <>
@@ -60,13 +78,13 @@ export function PedidoResultado({ pedido, token }: { pedido: PedidoDetalhado; to
           <h2 className={tituloClass}>Melhores ofertas</h2>
           {ranking.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-slate-300 p-5 text-sm text-slate-600">
-              Nenhuma oferta dentro dos seus limites{aberto ? " até agora." : "."}
+              Nenhuma {recusadas.length > 0 && "outra "}oferta dentro dos seus limites{aberto ? " até agora." : "."}
             </p>
           ) : (
             <ol className="space-y-3">
               {ranking.map((dados, i) => (
                 <OfertaCard key={dados.quoteId} dados={dados} itens={itens} posicao={i + 1}>
-                  {aberto && <AprovarOferta token={token} dados={dados} />}
+                  {acoes(dados)}
                 </OfertaCard>
               ))}
             </ol>
@@ -79,7 +97,23 @@ export function PedidoResultado({ pedido, token }: { pedido: PedidoDetalhado; to
           <h2 className={tituloClass}>Fora do ranking</h2>
           <ul className="space-y-3">
             {foraDoRanking.map((dados) => (
-              <OfertaCard key={dados.quoteId} dados={dados} itens={itens} />
+              <OfertaCard key={dados.quoteId} dados={dados} itens={itens}>
+                {acoes(dados)}
+              </OfertaCard>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!aprovada && recusadas.length > 0 && (
+        <section className="space-y-3">
+          <h2 className={tituloClass}>Recusadas por você</h2>
+          <ul className="space-y-3">
+            {recusadas.map((dados) => (
+              <OfertaCard key={dados.quoteId} dados={dados} itens={itens}>
+                {aberto && <p className="text-sm text-slate-600">{respostaARecusa(dados)}</p>}
+                {acoes(dados)}
+              </OfertaCard>
             ))}
           </ul>
         </section>

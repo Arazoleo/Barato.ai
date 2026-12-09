@@ -62,6 +62,7 @@ export function descreverProposta(proposta: Contraproposta, itens: ItemDescrito[
 export function montarContraproposta(
   proposta: Contraproposta,
   itens: ItemDescrito[],
+  abertura = "Consegue melhorar a oferta nestas condições?",
 ): string {
   const pontos = descreverPrecos(proposta.itens, itens);
   if (proposta.frete !== null) {
@@ -77,7 +78,7 @@ export function montarContraproposta(
     pontos.push(`Pagamento em: ${rotulos(formasPagamento, proposta.formasPagamento)}`);
   }
   return [
-    "Consegue melhorar a oferta nestas condições?",
+    abertura,
     "",
     ...pontos.map((ponto) => `• ${ponto}`),
     "",

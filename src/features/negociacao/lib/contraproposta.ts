@@ -23,29 +23,51 @@ function comDesconto(itens: ItemOferta[], percentual: number): ItemOferta[] {
   });
 }
 
-interface SituacaoDaOferta {
+/** A oferta está completa e ainda vale. */
+export const podeNegociar = ({ motivos }: Avaliacao) =>
+  !motivos.some((motivo) => IMPEDEM_NEGOCIACAO.includes(motivo));
+
+export interface SituacaoDaOferta {
   pedido: Pedido;
   oferta: Oferta;
   avaliacao: Avaliacao;
   pedidoMinimo: number;
-  rodada: number;
 }
 
-/** Decide o que pedir ao fornecedor nesta rodada, ou nulo se não houver o que pedir. */
-export function decidirContraproposta(situacao: SituacaoDaOferta): Contraproposta | null {
-  const { pedido, oferta, avaliacao, pedidoMinimo, rodada } = situacao;
-  const { motivos } = avaliacao;
-  if (motivos.some((motivo) => IMPEDEM_NEGOCIACAO.includes(motivo))) {
-    return null;
-  }
-
-  const proposta: Contraproposta = {
+/** Condições da cotação que a oferta não cumpre. Sem elas, aceitar o resto não a leva ao ranking. */
+export function condicoesDaCotacao({ pedido, avaliacao: { motivos } }: SituacaoDaOferta): Contraproposta {
+  return {
     itens: [],
     frete: null,
     pedidoMinimo: null,
     dataEntrega: motivos.includes("entrega_fora_do_prazo") ? pedido.entregaAte : null,
     formasPagamento: motivos.includes("pagamento_incompativel") ? pedido.formasPagamento : null,
   };
+}
+
+/** Se a compra, já com o desconto, ficar abaixo do mínimo, pede para aceitar esse valor. */
+export function comPedidoMinimo(
+  proposta: Contraproposta,
+  { pedido, oferta, pedidoMinimo }: SituacaoDaOferta,
+): Contraproposta {
+  const itens = oferta.itens.map(
+    (item) => proposta.itens.find((p) => p.requestItemId === item.requestItemId) ?? item,
+  );
+  const { subtotalCentavos } = calcularCustoReal(pedido.itens, { ...oferta, itens });
+  return subtotalCentavos < emCentavos(pedidoMinimo)
+    ? { ...proposta, pedidoMinimo: subtotalCentavos / 100 }
+    : proposta;
+}
+
+/** Decide o que pedir ao fornecedor nesta rodada, ou nulo se não houver o que pedir. */
+export function decidirContraproposta(situacao: SituacaoDaOferta & { rodada: number }): Contraproposta | null {
+  const { oferta, avaliacao, rodada } = situacao;
+  const { motivos } = avaliacao;
+  if (!podeNegociar(avaliacao)) {
+    return null;
+  }
+
+  const proposta = condicoesDaCotacao(situacao);
   const frete = emCentavos(oferta.frete as number);
   if (motivos.includes("custo_acima_do_limite")) {
     proposta.itens = comDesconto(oferta.itens, DESCONTO_ACIMA_DO_LIMITE);
@@ -55,14 +77,6 @@ export function decidirContraproposta(situacao: SituacaoDaOferta): Contrapropost
     proposta.itens = comDesconto(oferta.itens, DESCONTO);
   }
 
-  // O desconto pode deixar a compra abaixo do mínimo: pede para aceitar o valor já com ele.
-  const itens = oferta.itens.map(
-    (item) => proposta.itens.find((p) => p.requestItemId === item.requestItemId) ?? item,
-  );
-  const { subtotalCentavos } = calcularCustoReal(pedido.itens, { ...oferta, itens });
-  if (subtotalCentavos < emCentavos(pedidoMinimo)) {
-    proposta.pedidoMinimo = subtotalCentavos / 100;
-  }
-
-  return pontosDe(proposta).length > 0 ? proposta : null;
+  const completa = comPedidoMinimo(proposta, situacao);
+  return pontosDe(completa).length > 0 ? completa : null;
 }

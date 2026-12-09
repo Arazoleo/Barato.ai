@@ -45,7 +45,7 @@ export async function escreverResposta(situacao: Situacao, contexto: Contexto): 
   const blocos = [
     `Fatos:\n${fatos || "nenhum"}`,
     `Conversa até aqui:\n${contexto.historico.join("\n") || "nenhuma"}`,
-    `Mensagens novas do fornecedor:\n${contexto.novas.join("\n")}`,
+    `Mensagens novas do fornecedor:\n${contexto.novas.join("\n") || "nenhuma"}`,
     `Objetivo: ${objetivo}`,
     podeSilenciar ? "Você pode não responder." : "Você precisa responder.",
   ];

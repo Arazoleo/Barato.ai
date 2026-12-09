@@ -4,7 +4,9 @@ import { avaliarOferta } from "@/features/cotacoes/lib/elegibilidade";
 import type { ItemOferta, Oferta, Pedido } from "@/features/cotacoes/types";
 import { aplicarAceites } from "@/features/negociacao/lib/aplicarAceites";
 import { decidirContraproposta } from "@/features/negociacao/lib/contraproposta";
+import { aguardandoResposta } from "@/features/negociacao/lib/contrapropostas";
 import { MENSAGEM_ENCERRAMENTO, montarConfirmacao, montarContraproposta } from "@/features/negociacao/lib/mensagens";
+import { DesejoInvalido, montarPedidoDoDono, type Desejo } from "@/features/negociacao/lib/pedidoDoDono";
 import { PONTOS } from "@/features/negociacao/types";
 
 const pedido: Pedido = {
@@ -32,17 +34,13 @@ const oferta = (dados: Partial<Oferta> = {}): Oferta => ({
   ...dados,
 });
 
-function decidir(dados: Partial<Oferta> = {}, rodada = 1, doPedido = pedido) {
+function situacao(dados: Partial<Oferta> = {}, doPedido = pedido) {
   const recebida = oferta(dados);
   const avaliacao = avaliarOferta(doPedido, recebida, { pedidoMinimo: null, formasPagamento: [] }, "2026-12-06");
-  return decidirContraproposta({
-    pedido: doPedido,
-    oferta: recebida,
-    avaliacao,
-    pedidoMinimo: recebida.pedidoMinimo ?? 0,
-    rodada,
-  });
+  return { pedido: doPedido, oferta: recebida, avaliacao, pedidoMinimo: recebida.pedidoMinimo ?? 0 };
 }
+const decidir = (dados: Partial<Oferta> = {}, rodada = 1, doPedido = pedido) =>
+  decidirContraproposta({ ...situacao(dados, doPedido), rodada });
 
 const nada = { itens: [], frete: null, pedidoMinimo: null, dataEntrega: null, formasPagamento: null };
 const tudo = { itens: [item(80)], frete: 10, pedidoMinimo: 200, dataEntrega: "2026-12-10", formasPagamento: ["pix"] };
@@ -110,6 +108,57 @@ describe("aplicarAceites", () => {
   });
 });
 
+describe("montarPedidoDoDono", () => {
+  const pedir = (desejo: Partial<Desejo>, dados: Partial<Oferta> = {}) =>
+    montarPedidoDoDono({ precos: [], frete: null, entregaAte: null, ...desejo }, situacao(dados), "2026-12-06");
+  const preco = (valor: number, requestItemId = "tomate") => ({ precos: [{ requestItemId, preco: valor }] });
+
+  it("usa os valores exatos do dono", () => {
+    expect(pedir({ ...preco(81.37), frete: 0, entregaAte: "2026-12-07" })).toEqual({
+      ...nada,
+      itens: [item(81.37)],
+      frete: 0,
+      dataEntrega: "2026-12-07",
+    });
+  });
+
+  it("tudo em branco é só recusa, mesmo com a oferta fora dos limites", () => {
+    expect(pedir({})).toBeNull();
+    expect(pedir({}, { formasPagamento: ["boleto"] })).toBeNull();
+  });
+
+  it("acrescenta o que falta para a oferta entrar no ranking", () => {
+    const fora = { formasPagamento: ["boleto"], dataEntrega: "2026-12-15", pedidoMinimo: 260 };
+    const completo = { ...nada, itens: [item(80)], pedidoMinimo: 240, formasPagamento: ["pix"] };
+    expect(pedir(preco(80), fora)).toEqual({ ...completo, dataEntrega: "2026-12-10" });
+    expect(pedir({ ...preco(80), entregaAte: "2026-12-09" }, fora)).toEqual({ ...completo, dataEntrega: "2026-12-09" });
+  });
+
+  it.each<[string, Partial<Desejo>, Partial<Oferta>?]>([
+    ["preço igual", preco(89.9)],
+    ["preço zero", preco(0)],
+    ["item fora da oferta", preco(10, "cebola")],
+    ["frete igual", { frete: 25 }],
+    ["frete negativo", { frete: -1 }],
+    ["mesma data", { entregaAte: "2026-12-08" }],
+    ["data no passado", { entregaAte: "2026-12-05" }],
+    ["oferta incompleta", preco(80), { frete: null }],
+  ])("recusa %s", (_caso, desejo, dados) => {
+    expect(() => pedir(desejo, dados)).toThrow(DesejoInvalido);
+  });
+});
+
+describe("aguardandoResposta", () => {
+  const enviada = (dia: string, respondida_em: string | null = null) => ({ enviada_em: `${dia}T12:00:00Z`, respondida_em });
+
+  it("só a última enviada conta", () => {
+    expect(aguardandoResposta([])).toBe(false);
+    expect(aguardandoResposta([{ enviada_em: null, respondida_em: null }])).toBe(false);
+    expect(aguardandoResposta([enviada("2026-12-07", "2026-12-07T13:00:00Z"), enviada("2026-12-06")])).toBe(false);
+    expect(aguardandoResposta([enviada("2026-12-06", "2026-12-06T13:00:00Z"), enviada("2026-12-07")])).toBe(true);
+  });
+});
+
 describe("mensagens", () => {
   const texto = (valor: string) => valor.replace(/ /g, " ");
 
@@ -136,6 +185,7 @@ describe("mensagens", () => {
       fornecedor: "Forn A",
       formasPagamento: ["pix", "boleto"],
       pedidoMinimo: 0,
+      recusada: false,
       oferta: aprovada,
       avaliacao: avaliarOferta(pedido, aprovada, { pedidoMinimo: null, formasPagamento: [] }, "2026-12-06"),
     };

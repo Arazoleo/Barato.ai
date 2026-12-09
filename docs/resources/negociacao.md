@@ -45,7 +45,8 @@ Depois de gravar uma oferta, se todas as condições valerem:
 - há algo a pedir.
 
 A contraproposta vai na resposta ao lote de mensagens que completou a oferta (`conversa.md`).
-Enquanto uma contraproposta está sem resposta, o bot não envia outra.
+Enquanto uma contraproposta está sem resposta, o agente não envia outra. O pedido do dono pode
+substituí-la (`recusa.md`).
 
 ## O que pedir
 
@@ -120,6 +121,8 @@ combinado. O preço máximo continua fora.
 Depois da aprovação, a tela mostra o telefone do fornecedor, para o dono resolver qualquer
 detalhe direto com ele. O pagamento continua fora da plataforma.
 
+Se nenhuma oferta servir, o dono pode recusar e pedir outra condição: ver `recusa.md`.
+
 ## Banco
 
 ### Nova tabela `counteroffers`
@@ -176,8 +179,6 @@ Alterações em `extracao` (novos campos), `pedidos` (botão, resultado e reenvi
 
 ## Fora de escopo nesta fase
 
-- Recusar uma oferta com comentário e retomar a negociação. Por enquanto, o dono encerra o
-  pedido e cria outro.
 - Usar o preço de um fornecedor para pressionar outro.
 - Lembrar o fornecedor que não respondeu.
 - Cancelar uma compra já aprovada.

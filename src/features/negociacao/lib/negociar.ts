@@ -25,7 +25,7 @@ export async function reservarContraproposta({
   offerId,
 }: OfertaAtual): Promise<ContrapropostaReservada | null> {
   const pedido = await carregarPedido("id", requestId);
-  const atual = [...(pedido?.ranking ?? []), ...(pedido?.foraDoRanking ?? [])].find((o) => o.quoteId === quoteId);
+  const atual = pedido?.ofertas.find((o) => o.quoteId === quoteId);
   const cotacao = pedido?.cotacoes.find(({ id }) => id === quoteId);
   if (!pedido || !cotacao || atual?.offerId !== offerId) {
     return null;
