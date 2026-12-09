@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Loader2, MessageCircle, SendHorizontal, X } from "lucide-react";
+import { Bot, Loader2, MessageCircle, SendHorizontal, X } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { AssistantMessage } from "@/features/onboarding/components/chat/AssistantMessage";
 import { UserMessage } from "@/features/onboarding/components/chat/UserMessage";
 import { MAX_TEXTO_NECESSIDADE, type Necessidade } from "@/features/demand/lib/necessidades";
@@ -173,7 +173,7 @@ export function PergunteNecessidade({ nome }: { nome: string }) {
           <h3 className="text-sm font-semibold text-titulo">Propostas dos fornecedores</h3>
           <ul className="grid gap-3 md:grid-cols-2">
             {dados.propostas.map((proposta) => (
-              <li key={proposta.id} className="flex flex-col gap-3 rounded-xl border border-accent-100 bg-accent-50/40 p-4">
+              <li key={proposta.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-accent-50/40 p-4">
                 <div>
                   <p className="font-semibold text-titulo">{proposta.fornecedor}</p>
                   <p className="text-xs text-slate-500">
@@ -181,15 +181,21 @@ export function PergunteNecessidade({ nome }: { nome: string }) {
                   </p>
                 </div>
                 <p className="text-sm whitespace-pre-line text-slate-600">{proposta.mensagem}</p>
-                <a
-                  href={linkDoWhatsApp(proposta.telefone, `Olá, ${proposta.fornecedor}! Vi sua proposta no Barato.ai.`)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn(buttonClass("secondary"), "mt-auto w-fit")}
-                >
-                  <MessageCircle className="size-4" aria-hidden />
-                  Responder no WhatsApp
-                </a>
+                <div className="mt-auto flex flex-wrap gap-2">
+                  <Link href={`/orders/new?proposta=${proposta.id}`} className={buttonClass()}>
+                    <Bot className="size-4" aria-hidden />
+                    Cotar com o agente
+                  </Link>
+                  <a
+                    href={linkDoWhatsApp(proposta.telefone, `Olá, ${proposta.fornecedor}! Vi sua proposta no Barato.ai.`)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={buttonClass("secondary")}
+                  >
+                    <MessageCircle className="size-4" aria-hidden />
+                    Responder no WhatsApp
+                  </a>
+                </div>
               </li>
             ))}
           </ul>

@@ -65,6 +65,21 @@ Barato.ai na **mesma UF** do fornecedor.
   telefone; com celular, o botão "Chamar no WhatsApp" abre o WhatsApp **do fornecedor** com um texto pronto. O
   Barato.ai não envia nada.
 
+## Cotar com o agente (Leonardo, 09/12/2026, branch `feat/proposta-vira-cotacao`)
+
+Na proposta recebida, o botão **"Cotar com o agente"** leva a proposta para o fluxo normal de cotação
+(`pedidos.md`, `negociacao.md`):
+
+- Abre `/orders/new?proposta={id}` com a categoria e os itens já preenchidos: as necessidades ativas do restaurante na
+  primeira categoria do fornecedor que tenha necessidade (até 30 itens). O dono confere e preenche o preço máximo, a
+  data e o pagamento, com o copiloto de preço (`copiloto-preco.md`).
+- Ao enviar, o pedido segue para os fornecedores da categoria na região, como sempre, e o servidor garante o
+  fornecedor da proposta no pedido com a mesma regra do convite (`aceitarConvite`, `convite-pedido.md`): sem repetir
+  a mensagem se ele já recebeu e sem mandar se o telefone estiver em mais de um cadastro.
+- A proposta só vale para o restaurante que a recebeu. Proposta de outro restaurante ou inexistente: o formulário
+  abre em branco e o pedido segue sem fornecedor extra.
+- O WhatsApp do fornecedor continua como segunda opção ("Responder no WhatsApp").
+
 ## API
 
 | Rota | Quem | O que faz |
@@ -76,6 +91,7 @@ Barato.ai na **mesma UF** do fornecedor.
 | `GET /api/radar/analysis` | fornecedor | Observações da IA ou fixas |
 | `GET /api/radar/prospects` | fornecedor | Restaurantes da Receita fora do Barato.ai (cache de 24 h) |
 | `POST /api/radar/proposals` | fornecedor | `{ restaurantId, mensagem }`; 409 se já enviou nas últimas 24 h; 404 se o restaurante não recebe propostas ou não tem necessidade ativa |
+| `POST /api/orders` | restaurante | Aceita `propostaId` opcional: garante o fornecedor da proposta no pedido |
 | `POST /api/radar/proposals/draft` | fornecedor | `{ restaurantId }` → rascunho da IA ou texto fixo |
 
 Sem login: 401. Conta do outro tipo: 401.

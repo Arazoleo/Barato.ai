@@ -6,6 +6,7 @@ import { Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Campo, inputClass } from "@/features/orders/components/Campo";
 import { ChoiceChip } from "@/features/onboarding/components/chat/ChoiceChip";
+import type { PedidoInicial } from "@/features/demand/lib/pedidoDaProposta";
 import type { PedidoDetalhado } from "@/features/orders/lib/buscarPedido";
 import type { Unidade } from "@/features/quotes/types";
 import { PrecoJusto } from "@/features/prices/components/PrecoJusto";
@@ -37,21 +38,23 @@ interface NovoPedidoFormProps {
   hoje: string;
   /** Quantos fornecedores cadastrados recebem o pedido, por categoria. */
   fornecedores: Record<string, number>;
-  /** Pedido que o dono quer repetir. */
-  anterior: Pick<PedidoDetalhado, "categoria" | "itens" | "formasPagamento" | "maxRodadas"> | null;
+  /** Pedido que o dono quer repetir, ou o começo vindo de uma proposta do radar. */
+  anterior: (PedidoInicial & Partial<Pick<PedidoDetalhado, "formasPagamento" | "maxRodadas">>) | null;
+  /** Proposta do radar que originou o pedido: o fornecedor dela entra no pedido. */
+  propostaId?: string;
 }
 
-export function NovoPedidoForm({ hoje, fornecedores, anterior }: NovoPedidoFormProps) {
+export function NovoPedidoForm({ hoje, fornecedores, anterior, propostaId }: NovoPedidoFormProps) {
   const router = useRouter();
   const [categoria, setCategoria] = useState(anterior?.categoria ?? "");
   const [itens, setItens] = useState<ItemForm[]>(
     () =>
-      anterior?.itens.map((item, id) => ({
+      (anterior?.itens.length ? anterior.itens : null)?.map((item, id) => ({
         id,
         produto: item.produto,
-        quantidade: String(item.quantidade),
+        quantidade: item.quantidade === null ? "" : String(item.quantidade),
         unidade: item.unidade,
-        precoMax: String(item.precoMax),
+        precoMax: item.precoMax === null ? "" : String(item.precoMax),
       })) ?? [itemVazio(0)],
   );
   const [proximoId, setProximoId] = useState(itens.length);
@@ -115,6 +118,7 @@ export function NovoPedidoForm({ hoje, fornecedores, anterior }: NovoPedidoFormP
         entregaAte,
         formasPagamento: formas,
         maxRodadas: Number(maxRodadas),
+        propostaId,
       });
       router.push(`/orders/${token}`);
     } catch (error) {
