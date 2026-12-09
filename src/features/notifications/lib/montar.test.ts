@@ -62,6 +62,24 @@ describe("restaurante", () => {
     ]);
   });
 
+  it("destaca quando a oferta assumiu o 1º lugar no ranking", () => {
+    const avisos = notificacoesDoRestaurante([
+      cotacao({
+        purchase_requests: { access_token: "t", melhor_oferta_notificada_id: "o2" },
+        offers: [
+          { id: "o1", created_at: as(2) },
+          { id: "o2", created_at: as(4) },
+        ],
+      }),
+    ]);
+    expect(avisos[0]).toMatchObject({
+      id: "o2",
+      tipo: "melhor_oferta",
+      texto: "Nova melhor oferta! Frango da Lari assumiu o 1º lugar no seu pedido",
+    });
+    expect(avisos[1].tipo).toBe("oferta");
+  });
+
   it("cotação enviada e sem resposta não gera aviso", () => {
     expect(notificacoesDoRestaurante([cotacao()])).toEqual([]);
   });

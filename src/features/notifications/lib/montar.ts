@@ -1,4 +1,11 @@
-export type TipoNotificacao = "oferta" | "recusa" | "atencao" | "cotacao" | "negociacao" | "venda";
+export type TipoNotificacao =
+  | "melhor_oferta"
+  | "oferta"
+  | "recusa"
+  | "atencao"
+  | "cotacao"
+  | "negociacao"
+  | "venda";
 
 export interface Notificacao {
   id: string;
@@ -21,7 +28,7 @@ export interface CotacaoDoRestaurante {
   erro_envio: string | null;
   negociacao_encerrada: boolean;
   suppliers: { nome: string };
-  purchase_requests: { access_token: string };
+  purchase_requests: { access_token: string; melhor_oferta_notificada_id?: string | null };
   offers: { id: string; created_at: string }[];
   counteroffers: Contraproposta[];
   offer_extractions: { id: string; status: string; created_at: string }[];
@@ -43,15 +50,27 @@ export function notificacoesDoRestaurante(cotacoes: CotacaoDoRestaurante[]): Not
     .flatMap((cotacao): Notificacao[] => {
       const { nome } = cotacao.suppliers;
       const href = `/orders/${cotacao.purchase_requests.access_token}`;
+      const melhorId = cotacao.purchase_requests.melhor_oferta_notificada_id ?? null;
       const ofertas = cotacao.offers
         .toSorted((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
-        .map(({ id, created_at }, i): Notificacao => ({
-          id,
-          tipo: "oferta",
-          texto: i === 0 ? `Sua oferta chegou! ${nome} respondeu ao seu pedido` : `${nome} atualizou a oferta`,
-          em: created_at,
-          href,
-        }));
+        .map(({ id, created_at }, i): Notificacao => {
+          if (melhorId !== null && id === melhorId) {
+            return {
+              id,
+              tipo: "melhor_oferta",
+              texto: `Nova melhor oferta! ${nome} assumiu o 1º lugar no seu pedido`,
+              em: created_at,
+              href,
+            };
+          }
+          return {
+            id,
+            tipo: "oferta",
+            texto: i === 0 ? `Sua oferta chegou! ${nome} respondeu ao seu pedido` : `${nome} atualizou a oferta`,
+            em: created_at,
+            href,
+          };
+        });
       const ilegiveis = cotacao.offer_extractions
         .filter(({ status }) => status === "revisao" || status === "falha")
         .map(({ id, created_at }): Notificacao => ({

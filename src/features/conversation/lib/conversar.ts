@@ -17,6 +17,7 @@ import {
 import { aguardandoResposta } from "@/features/negotiation/lib/contrapropostas";
 import { descreverProposta, montarContraproposta } from "@/features/negotiation/lib/mensagens";
 import { reservarContraproposta } from "@/features/negotiation/lib/negociar";
+import { notificarMelhorOferta } from "@/features/notifications/lib/notificarMelhorOferta";
 import { enviarERegistrar } from "@/features/orders/lib/enviarERegistrar";
 import { buscarTextoDaCotacao } from "@/features/orders/lib/enviarCotacoes";
 import { sendText } from "@/features/whatsapp/lib/evolution";
@@ -114,6 +115,9 @@ async function atenderCotacao(
   };
 
   const offerId = "offerId" in resultado && resultado.faltando.length === 0 ? resultado.offerId : null;
+  if (offerId) {
+    await notificarMelhorOferta(cotacao.request_id, offerId);
+  }
   const reservada =
     offerId && (await reservarContraproposta({ requestId: cotacao.request_id, quoteId: cotacao.id, offerId }));
   if (reservada) {
