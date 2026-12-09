@@ -34,7 +34,7 @@ export function StepProgress({ steps, currentStepId, finished = false }: StepPro
                 "relative z-10 grid size-8 place-items-center rounded-full border-2 text-sm font-semibold transition-colors",
                 done && "border-brand-600 bg-brand-600 text-white",
                 current && "border-brand-600 bg-brand-600 text-white ring-4 ring-brand-100",
-                !done && !current && "border-slate-200 bg-white text-slate-500",
+                !done && !current && "border-slate-200 bg-superficie text-slate-500",
               )}
             >
               {done ? <Check className="size-4" aria-label="Concluída" /> : index + 1}
@@ -42,7 +42,7 @@ export function StepProgress({ steps, currentStepId, finished = false }: StepPro
             <span
               className={cn(
                 "text-center text-[11px] sm:text-xs",
-                current ? "font-semibold text-navy-900" : "text-slate-500",
+                current ? "font-semibold text-titulo" : "text-slate-500",
                 !current && "hidden sm:block",
               )}
             >

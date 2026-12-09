@@ -3,6 +3,7 @@ import { onboardingQuestions } from "@/features/onboarding/config/onboardingFlow
 import {
   formatAnswer,
   getCurrentStepId,
+  getDoneMessage,
   getNextCursor,
   getVisibleQuestions,
   isAnswered,
@@ -15,6 +16,12 @@ const visibleIds = (answers: Answers) => getVisibleQuestions(answers).map((q) =>
 const questionById = (id: string) => onboardingQuestions.find((q) => q.id === id)!;
 
 describe("flow", () => {
+  it("getDoneMessage diz o próximo passo de cada perfil", () => {
+    expect(getDoneMessage({ tipoConta: "restaurante", canais: ["whatsapp"] })).toContain("pedir sua primeira cotação");
+    expect(getDoneMessage({ tipoConta: "fornecedor", canais: ["email", "whatsapp"] })).toContain("recebe o pedido pelo WhatsApp");
+    expect(getDoneMessage({ tipoConta: "fornecedor", canais: ["email"] })).toContain("só pelo WhatsApp");
+  });
+
   describe("getVisibleQuestions", () => {
     it("sem tipo de conta mostra só as perguntas comuns", () => {
       expect(visibleIds({})).toEqual([

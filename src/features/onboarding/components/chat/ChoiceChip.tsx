@@ -21,8 +21,8 @@ export function ChoiceChip({ option, selected, multiple, onClick }: ChoiceChipPr
         "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors",
         "focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 focus-visible:outline-none",
         selected
-          ? "border-brand-500 bg-brand-50 text-brand-700"
-          : "border-slate-200 bg-white text-navy-900 hover:border-brand-200 hover:bg-brand-50/50",
+          ? "border-brand-500 bg-brand-50 text-link-forte"
+          : "border-slate-200 bg-superficie text-titulo hover:border-brand-200 hover:bg-brand-50/50",
       )}
     >
       {Icon && <Icon className="size-4" aria-hidden />}
