@@ -11,6 +11,8 @@ export interface FornecedorEncontrado {
   cnpj: string;
   nome: string;
   bairro: string;
+  /** Rua e número, como estão na Receita. */
+  rua: string;
   /** Só dígitos. Vazio se a Receita não tiver. */
   cep: string;
   /** DDD e número, só dígitos. */
@@ -22,8 +24,8 @@ export interface FornecedorEncontrado {
 /** Longitude e latitude, na ordem que o mapa usa. */
 export type Posicao = [number, number];
 
-export interface FornecedorNoMapa extends Omit<FornecedorEncontrado, "cep"> {
-  /** Nula quando o CEP não foi localizado: o fornecedor aparece só na lista. */
+export interface FornecedorNoMapa extends Omit<FornecedorEncontrado, "rua" | "cep"> {
+  /** Nula quando o endereço não foi localizado: o fornecedor aparece só na lista. */
   posicao: Posicao | null;
 }
 
@@ -34,6 +36,9 @@ interface Empresa {
   nome_fantasia: string | null;
   bairro: string | null;
   cep: string | null;
+  descricao_tipo_de_logradouro: string | null;
+  logradouro: string | null;
+  numero: string | null;
   ddd_telefone_1: string | null;
   descricao_situacao_cadastral: string;
   codigo_natureza_juridica: number | null;
@@ -97,6 +102,7 @@ export async function buscarNaReceita(
           cnpj,
           nome: nome_fantasia?.trim() || razao_social,
           bairro: bairro ?? "",
+          rua: [empresa.descricao_tipo_de_logradouro, empresa.logradouro, empresa.numero].filter(Boolean).join(" "),
           cep: (cep ?? "").replace(/\D/g, ""),
           ...telefone,
         },

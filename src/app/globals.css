@@ -162,3 +162,8 @@ body {
     }
   }
 }
+
+/* Onde está quem procura, também criado fora do React. */
+.ponto-voce {
+  @apply size-4 rounded-full border-2 border-white bg-brand-600 shadow-lg ring-8 ring-brand-500/30;
+}

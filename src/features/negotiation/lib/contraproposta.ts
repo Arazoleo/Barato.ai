@@ -27,6 +27,10 @@ function comDesconto(itens: ItemOferta[], percentual: number): ItemOferta[] {
 export const podeNegociar = ({ motivos }: Avaliacao) =>
   !motivos.some((motivo) => IMPEDEM_NEGOCIACAO.includes(motivo));
 
+/** O dono pode passar por cima dos próprios limites, mas não do pedido mínimo do fornecedor. */
+export const podeAprovar = (avaliacao: Avaliacao) =>
+  podeNegociar(avaliacao) && !avaliacao.motivos.includes("abaixo_do_pedido_minimo");
+
 export interface SituacaoDaOferta {
   pedido: Pedido;
   oferta: Oferta;

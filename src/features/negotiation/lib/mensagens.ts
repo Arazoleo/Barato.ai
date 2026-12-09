@@ -117,7 +117,9 @@ export function montarConfirmacao(
     return `• ${ofertado.descricao || item.produto}: ${quantidade} = ${formatarCentavos(centavos)}`;
   });
   const prazo = oferta.prazoPagamentoDias ? `, ${oferta.prazoPagamentoDias} dias` : "";
-  const aceitas = formas.filter((forma) => pedido.formasPagamento.includes(forma));
+  const emComum = formas.filter((forma) => pedido.formasPagamento.includes(forma));
+  // Sem forma em comum, o dono aprovou com as do fornecedor.
+  const aceitas = emComum.length > 0 ? emComum : formas;
   const endereco = [
     `${entrega.logradouro}, ${entrega.numero}`,
     entrega.complemento,

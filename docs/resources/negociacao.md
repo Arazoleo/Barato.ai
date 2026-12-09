@@ -104,10 +104,13 @@ combinado. O preço máximo continua fora.
 
 ## Aprovação do dono
 
-1. Cada oferta do ranking tem o botão **"Aprovar"**. A tela pede confirmação e mostra
+1. Cada oferta do ranking tem o botão **"Aprovar"**. Um modal pede confirmação e mostra
    fornecedor, custo real e data de entrega.
-2. O servidor confere de novo se a oferta é a mais recente daquele fornecedor e se continua
-   dentro dos limites. Se algo mudou, nada é fechado e a tela pede para revisar.
+   Desde 09/12/2026, por decisão do RN, as ofertas acima do limite de preço, com entrega atrasada ou
+   com outra forma de pagamento têm **"Aprovar assim mesmo"**, e a confirmação avisa. Não dá para
+   aprovar oferta incompleta, vencida ou abaixo do pedido mínimo do fornecedor. O ranking não muda.
+2. O servidor confere de novo se a oferta é a mais recente daquele fornecedor e se ainda pode ser
+   aprovada. Se algo mudou, nada é fechado e a tela pede para revisar.
 3. O banco grava a oferta aprovada e encerra o pedido e as cotações de uma vez. Dois cliques
    não fecham dois pedidos.
 4. O bot envia as mensagens. Se alguma falhar, a compra continua aprovada e a tela oferece
