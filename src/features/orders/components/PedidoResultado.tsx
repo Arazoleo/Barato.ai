@@ -3,7 +3,9 @@ import { MapPinned, RotateCcw } from "lucide-react";
 import { AtualizarSozinho } from "@/components/ui/AtualizarSozinho";
 import { buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { diaEmSaoPaulo } from "@/lib/datas";
 import { calcularLimiteCentavos } from "@/features/quotes/lib/elegibilidade";
+import { AvaliarFornecedor } from "@/features/reviews/components/AvaliarFornecedor";
 import { AoVivo } from "@/features/orders/components/AoVivo";
 import { AprovarOferta } from "@/features/orders/components/AprovarOferta";
 import { Conversas } from "@/features/orders/components/Conversas";
@@ -131,6 +133,13 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
                   </p>
                 </OfertaCard>
               </ul>
+              <AvaliarFornecedor
+                token={token}
+                fornecedor={aprovada.fornecedor}
+                dataEntrega={aprovada.oferta.dataEntrega ?? pedido.entregaAte}
+                hoje={diaEmSaoPaulo()}
+                avaliacao={pedido.avaliacaoFornecedor}
+              />
             </section>
           ) : (
             <section className="space-y-3">
