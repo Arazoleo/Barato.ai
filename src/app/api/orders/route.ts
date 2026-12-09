@@ -12,8 +12,9 @@ import { pedidoSchema } from "@/features/orders/lib/pedidoSchema";
  * Pedido vindo de uma proposta do radar: tira os fornecedores que a busca por região pôs no pedido (ainda sem
  * mensagem) e manda a cotação só para quem fez a proposta, com a regra do convite.
  */
-async function cotarSoCom(requestId: string, supplierId: string) {
-  const { error } = await getSupabaseServer()
+async function cotarSoCom(requestId: string, supplierId: string): Promise<string | null> {
+  const supabase = getSupabaseServer();
+  const { error } = await supabase
     .from("quotes")
     .delete()
     .eq("request_id", requestId)
@@ -26,6 +27,13 @@ async function cotarSoCom(requestId: string, supplierId: string) {
   if (resultado !== "enviada") {
     console.error(`[pedidos] cotação do pedido ${requestId} não saiu para o fornecedor da proposta: ${resultado}`);
   }
+  const quote = await supabase
+    .from("quotes")
+    .select("id")
+    .eq("request_id", requestId)
+    .eq("supplier_id", supplierId)
+    .maybeSingle<{ id: string }>();
+  return quote.data?.id ?? null;
 }
 
 /** Proposta do radar que virou este pedido (`radar-demanda.md`). */
@@ -72,14 +80,16 @@ export async function POST(request: Request) {
   }
 
   // O pedido já existe: se o envio falhar, a tela oferece tentar de novo.
+  // Na conexão direta, a tela abre a conversa com o fornecedor (`quoteId`).
+  let quoteId: string | null = null;
   try {
     if (exclusivo) {
-      await cotarSoCom(requestId, exclusivo);
+      quoteId = await cotarSoCom(requestId, exclusivo);
     } else {
       await enviarCotacoes(requestId);
     }
   } catch (error) {
     console.error(`[pedidos] falha ao enviar as cotações do pedido ${requestId}`, error);
   }
-  return NextResponse.json({ token }, { status: 201 });
+  return NextResponse.json(quoteId ? { token, quoteId } : { token }, { status: 201 });
 }
