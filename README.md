@@ -111,7 +111,7 @@ src/
   lib/gemini.ts                    cliente do Gemini
 ```
 
-As tabelas ficam em `supabase/migrations/20261206000000_cotacoes.sql`, `20261206000100_offer_extractions.sql`, `20261206000200_negociacao.sql` e `20261206000300_conversa.sql`, que rodam depois das anteriores.
+As tabelas ficam em `supabase/migrations/20261206000000_cotacoes.sql`, `20261206000100_offer_extractions.sql`, `20261206000200_negociacao.sql`, `20261206000300_conversa.sql` e `20261207000000_recusa.sql`, que rodam depois das anteriores.
 
 ## Contribuidores e Responsabilidades
 
