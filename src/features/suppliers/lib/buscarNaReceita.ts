@@ -76,14 +76,15 @@ function lerTelefone(bruto: string | null): Pick<FornecedorEncontrado, "telefone
 }
 
 /** Atacadistas ativos da categoria na cidade, com celular primeiro. */
-export async function buscarNaReceita(
-  municipio: string,
-  uf: string,
-  categoria: string,
-): Promise<FornecedorEncontrado[]> {
+export async function buscarNaReceita(municipio: string, uf: string, categoria: string): Promise<FornecedorEncontrado[]> {
+  return buscarEmpresas(municipio, uf, CNAES[categoriaSchema.parse(categoria)]);
+}
+
+/** Empresas ativas das CNAEs na cidade, com celular primeiro. Sem MEI nem empresário individual. */
+export async function buscarEmpresas(municipio: string, uf: string, cnaes: string[]): Promise<FornecedorEncontrado[]> {
   const busca = new URLSearchParams({
     municipio: String(await codigoDoMunicipio(municipio, uf)),
-    cnae_fiscal: CNAES[categoriaSchema.parse(categoria)].join(","),
+    cnae_fiscal: cnaes.join(","),
     limit: String(EMPRESAS_LIDAS),
   });
   const { data } = await getJson<{ data: Empresa[] }>(`https://minhareceita.org/?${busca}`);

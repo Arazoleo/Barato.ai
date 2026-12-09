@@ -19,6 +19,17 @@ const normalizar = (numero: string) =>
 const numerosDe = (texto: string) => (texto.match(NUMERO) ?? []).map(normalizar);
 const valoresDe = (texto: string) => [...texto.matchAll(DINHEIRO)].map(([, a, b]) => normalizar(a ?? b));
 
+/** Verdadeiro se todo número e valor em reais do texto aparece nos fatos. */
+export function soNumerosDosFatos(texto: string, fatos: string): boolean {
+  const numeros = new Set(numerosDe(fatos));
+  const valores = new Set(valoresDe(fatos));
+  return (
+    numerosDe(texto).every((numero) => numeros.has(numero)) &&
+    valoresDe(texto).every((valor) => valores.has(valor)) &&
+    !POR_EXTENSO.test(texto)
+  );
+}
+
 interface Regras {
   /** Textos de onde a IA pode copiar números: a cotação e a oferta registrada. */
   fatos: string;
@@ -34,13 +45,6 @@ export function respostaSegura(texto: string, { fatos, proposta }: Regras): stri
     return null;
   }
   const escrito = partes.join(" ");
-  const numeros = new Set(numerosDe(fatos));
-  const valores = new Set(valoresDe(fatos));
-  const autorizado =
-    numerosDe(escrito).every((numero) => numeros.has(numero)) &&
-    valoresDe(escrito).every((valor) => valores.has(valor)) &&
-    !/[{}]/.test(escrito) &&
-    !POR_EXTENSO.test(escrito) &&
-    !PROIBIDO.test(escrito);
+  const autorizado = soNumerosDosFatos(escrito, fatos) && !/[{}]/.test(escrito) && !PROIBIDO.test(escrito);
   return autorizado ? partes.join(proposta ?? "") : null;
 }
