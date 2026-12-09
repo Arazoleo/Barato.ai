@@ -43,16 +43,42 @@ SUPABASE_SERVICE_ROLE_KEY=sb_secret_...   # chave SECRETA (não a publishable/an
 
 O CNPJ não é validado por formato no nosso lado — a BrasilAPI é a fonte da verdade.
 
-- `GET /api/cnpj/{cnpj}` (`src/features/onboarding/lib/cnpj/service.ts`) consulta `brasilapi.com.br/api/cnpj/v1/{cnpj}`
-  (envia `User-Agent`, sem o qual a API recusa chamadas do servidor).
+- `GET /api/cnpj/{cnpj}?tipo={restaurante|fornecedor}` (`src/features/onboarding/lib/cnpj/service.ts`)
+  consulta `brasilapi.com.br/api/cnpj/v1/{cnpj}` (envia `User-Agent`, sem o qual a API recusa
+  chamadas do servidor).
 - Exige **situação cadastral = ATIVA**; caso contrário, bloqueia.
 - Retorna razão social e endereço em partes separadas: `logradouro`, `numero`,
   `complemento`, `bairro`, `municipio`, `uf` (sem CEP).
-- Respostas do endpoint: `200 { data }`, `404 inexistente`, `422 inativa`, `502 falha de API`.
+- **Depois da consulta ATIVA, verifica duplicidade no banco**: se o CNPJ já existe na tabela do
+  `tipo` informado (`restaurants` para restaurante, `suppliers` para fornecedor, com ou sem
+  máscara), bloqueia o cadastro. A aba de cadastro só aceita cadastros novos.
+- Respostas do endpoint: `200 { data }`, `404 inexistente`, `422 inativa`,
+  `409 já cadastrado` (`reason: "duplicado"`), `502 falha de API`.
+
+## Verificação de e-mail (disponibilidade)
+
+- `GET /api/email/{email}` (`src/features/onboarding/lib/cnpj/service.ts`, função
+  `emailJaCadastrado`) responde se o e-mail já está em uso.
+- Considera ocupado quando o e-mail aparece em `restaurants` **ou** `suppliers`, ou já tem conta
+  no Supabase Auth.
+- Respostas do endpoint: `200 { disponivel: true }` livre; `409 { error }` em uso;
+  `502` em falha de consulta.
+- A verificação roda no momento em que o usuário envia o e-mail no chat (padrão igual ao CNPJ):
+  se estiver ocupado, a pergunta do e-mail reabre com a mensagem e o fluxo não avança.
 
 No front, o card `CnpjConfirm` mostra a razão social (somente leitura) e o endereço
 **editável**; ao confirmar, revalida número (dígitos ou "S/N") e UF (lista das 27 UFs).
-Se a consulta falhar, o campo é bloqueado e o usuário recomeça pelo botão "Cadastrar um novo".
+
+Quando o CNPJ é recusado (inexistente, não ATIVA, **já cadastrado** ou falha na consulta),
+**o cadastro não é reiniciado**: as respostas já preenchidas (tipo de conta, nome, etc.) são
+preservadas. O card de erro mostra a mensagem (inclusive "Este CNPJ já está cadastrado.") e um
+botão "Tentar novamente"; esse botão volta para a pergunta do CNPJ e reabre o campo para o
+usuário informar outro (a consulta só é refeita quando ele envia o novo valor). O botão
+"Cadastrar um novo" (que zerava o cadastro) deixa de existir nesse ponto.
+
+O e-mail segue o mesmo padrão: ao enviar, o fluxo verifica a disponibilidade no servidor. Se
+estiver em uso, a pergunta do e-mail reabre com a mensagem e o cadastro não avança até informar
+um e-mail livre.
 
 No `POST /api/onboarding`, o CNPJ é **revalidado** na BrasilAPI (não confia no cliente).
 
@@ -132,13 +158,27 @@ Discriminada por `tipoConta`, campo a campo:
 - `502` quando a BrasilAPI falha.
 - `500` em erro de gravação (o erro real é logado no terminal do servidor).
 
+Este endpoint continua sendo a **rede de segurança** (corrida entre dois cadastros simultâneos):
+a verificação antecipada de CNPJ e e-mail acontece durante o chat, mas a unicidade só é garantida
+aqui, na gravação.
+
+`GET /api/cnpj/{cnpj}?tipo={restaurante|fornecedor}`:
+- `200 { data }` CNPJ válido, ATIVA e livre na tabela do tipo.
+- `404` inexistente; `422` inativa; `409 { error, reason: "duplicado" }` já cadastrado; `502` falha de API.
+
+`GET /api/email/{email}`:
+- `200 { disponivel: true }` e-mail livre.
+- `409 { error }` e-mail já em uso (cadastro ou conta).
+- `502` falha ao consultar.
+
 ## Arquivos de código
 
 | Arquivo | Papel |
 | :--- | :--- |
 | `src/lib/supabase/server.ts` | Cliente Supabase do servidor (service role, server-only) |
-| `src/features/onboarding/lib/cnpj/service.ts` | Consulta e validação de CNPJ na BrasilAPI |
-| `src/app/api/cnpj/[cnpj]/route.ts` | Route Handler `GET` do CNPJ |
+| `src/features/onboarding/lib/cnpj/service.ts` | Consulta de CNPJ na BrasilAPI e checagem de duplicidade (CNPJ e e-mail) no banco/Auth |
+| `src/app/api/cnpj/[cnpj]/route.ts` | Route Handler `GET` do CNPJ (valida e checa duplicidade por tipo) |
+| `src/app/api/email/[email]/route.ts` | Route Handler `GET` de disponibilidade do e-mail |
 | `src/app/api/onboarding/route.ts` | Route Handler `POST` (valida, revalida CNPJ, grava) |
 | `src/features/onboarding/lib/onboardingSchema.ts` | Schema Zod de validação |
 | `src/features/onboarding/lib/mapToDb.ts` | Converte `Answers` em linhas das tabelas |

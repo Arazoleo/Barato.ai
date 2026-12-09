@@ -9,7 +9,8 @@ interface CnpjConfirmProps {
   fields: CnpjFields | null;
   error: string | null;
   onConfirm: (fields: CnpjFields) => void;
-  onRestart: () => void;
+  /** Reenvia a consulta do mesmo CNPJ. Só usado no estado de erro. */
+  onRetry?: () => void;
 }
 
 /** Rótulos e se o campo é obrigatório (todos, exceto complemento). */
@@ -26,7 +27,7 @@ const addressFields: { key: keyof CnpjFields; label: string; required: boolean }
  * Card do CNPJ. A situação cadastral é validada no back antes de chegar aqui.
  * Razão social é somente leitura; o endereço é editável e revalidado ao confirmar.
  */
-export function CnpjConfirm({ status, fields, error, onConfirm, onRestart }: CnpjConfirmProps) {
+export function CnpjConfirm({ status, fields, error, onConfirm, onRetry }: CnpjConfirmProps) {
   const [form, setForm] = useState<CnpjFields | null>(fields);
   const [errors, setErrors] = useState<Partial<Record<keyof CnpjFields, string>>>({});
 
@@ -46,10 +47,12 @@ export function CnpjConfirm({ status, fields, error, onConfirm, onRestart }: Cnp
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{error ?? "Não foi possível validar o CNPJ."}</span>
         </div>
-        <Button variant="primary" onClick={onRestart}>
-          <RotateCcw className="size-4" aria-hidden />
-          Cadastrar um novo
-        </Button>
+        {onRetry && (
+          <Button variant="primary" onClick={onRetry}>
+            <RotateCcw className="size-4" aria-hidden />
+            Tentar novamente
+          </Button>
+        )}
       </div>
     );
   }
