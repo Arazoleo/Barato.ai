@@ -14,8 +14,8 @@
 Deixar a conversa no WhatsApp parecida com a de uma pessoa: o fornecedor manda a oferta em
 pedaços, pergunta, marca mensagens e recebe uma resposta só, que faz sentido com o que ele disse.
 
-Vale para números cadastrados como fornecedor. Restaurantes e números desconhecidos continuam
-com a resposta provisória de `whatsapp-integracao.md`.
+Vale para números cadastrados como fornecedor. Os outros são ignorados
+(`whatsapp-integracao.md`).
 
 ## Regras de negócio (aprovadas pelo RN em 06/12/2026)
 
