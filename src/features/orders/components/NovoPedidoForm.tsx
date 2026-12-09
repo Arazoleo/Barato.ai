@@ -40,7 +40,7 @@ interface NovoPedidoFormProps {
   fornecedores: Record<string, number>;
   /** Pedido que o dono quer repetir, ou o começo vindo de uma proposta do radar. */
   anterior: (PedidoInicial & Partial<Pick<PedidoDetalhado, "formasPagamento" | "maxRodadas">>) | null;
-  /** Proposta do radar que originou o pedido: o fornecedor dela entra no pedido. */
+  /** Proposta do radar que originou o pedido: a cotação vai só para o fornecedor dela. */
   propostaId?: string;
 }
 
@@ -284,7 +284,7 @@ export function NovoPedidoForm({ hoje, fornecedores, anterior, propostaId }: Nov
       )}
       <Button type="submit" disabled={enviando} className="w-full py-3 sm:w-auto sm:px-6">
         {enviando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-        {enviando ? "Enviando..." : "Enviar aos fornecedores"}
+        {enviando ? "Enviando..." : propostaId ? "Enviar ao fornecedor" : "Enviar aos fornecedores"}
       </Button>
     </form>
   );
