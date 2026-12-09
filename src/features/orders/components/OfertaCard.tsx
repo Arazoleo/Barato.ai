@@ -1,9 +1,11 @@
+import { Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { emCentavos } from "@/features/quotes/lib/custoReal";
 import type { ItemPedido, Motivo } from "@/features/quotes/types";
 import type { OfertaDoFornecedor } from "@/features/orders/lib/buscarPedido";
 import { formasPagamento, rotulos } from "@/features/orders/lib/catalogos";
 import { formatarCentavos, formatarDia, formatarQuantidade } from "@/features/orders/lib/formato";
+import { formatarNota } from "@/features/reviews/lib/regras";
 
 const textoDoMotivo: Record<Motivo, string> = {
   itens_faltando: "Não informou o preço de todos os itens",
@@ -35,7 +37,7 @@ function Linha({ nome, valor }: { nome: string; valor: string }) {
 }
 
 export function OfertaCard({ dados, itens, posicao, destaque = posicao === 1, children }: OfertaCardProps) {
-  const { oferta, avaliacao, fornecedor } = dados;
+  const { oferta, avaliacao, fornecedor, mediaFornecedor } = dados;
   const { custo, motivos, faltaPedidoMinimoCentavos, acimaDoLimiteCentavos } = avaliacao;
 
   return (
@@ -46,10 +48,28 @@ export function OfertaCard({ dados, itens, posicao, destaque = posicao === 1, ch
       )}
     >
       <div className="flex items-start justify-between gap-4">
-        <h3 className="min-w-0 font-semibold break-words text-titulo">
-          {posicao && `${posicao}º `}
-          {fornecedor}
-        </h3>
+        <div className="min-w-0">
+          <h3 className="font-semibold break-words text-titulo">
+            {posicao && `${posicao}º `}
+            {fornecedor}
+          </h3>
+          {mediaFornecedor && (
+            <p
+              className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600"
+              aria-label={`Nota ${formatarNota(mediaFornecedor.media)} de 5 em ${mediaFornecedor.total} ${mediaFornecedor.total === 1 ? "avaliação" : "avaliações"}, ${mediaFornecedor.percentualNoPrazo}% no prazo`}
+            >
+              <Star className="size-3.5 shrink-0 fill-accent-500 text-accent-500" aria-hidden />
+              <span className="font-semibold text-titulo tabular-nums">
+                {formatarNota(mediaFornecedor.media)}
+              </span>
+              <span>
+                ({mediaFornecedor.total} {mediaFornecedor.total === 1 ? "avaliação" : "avaliações"})
+              </span>
+              <span aria-hidden>·</span>
+              <span>{mediaFornecedor.percentualNoPrazo}% no prazo</span>
+            </p>
+          )}
+        </div>
         {custo.totalCentavos !== null && (
           <p className="shrink-0 text-right">
             <span className="block text-xs text-slate-500">Custo real</span>
