@@ -17,7 +17,7 @@ Recurso correspondente: `docs/resources/negociacao.md`.
 | 9 | Aceite sem contraproposta é ignorado | "Fechado" logo após a cotação não grava oferta |
 | 10 | Mensagens simultâneas | Duas ofertas ao mesmo tempo geram uma só contraproposta da mesma rodada |
 | 11 | Falha no envio não gasta rodada | Com a Evolution fora, a rodada é reaproveitada na tentativa seguinte |
-| 12 | Aprovação segura | Oferta antiga, vencida, fora dos limites ou de outro pedido: `409`, sem fechar nada |
+| 12 | Aprovação segura | Oferta antiga, vencida, incompleta, abaixo do pedido mínimo ou de outro pedido: `409`, sem fechar nada. Acima do limite, atrasada ou com outra forma de pagamento: aprova (`podeAprovar`) |
 | 13 | Aprovação única | Duas aprovações ao mesmo tempo: uma responde `200`; a outra, `404` ou `409` |
 | 14 | Dados do restaurante só para o vencedor | A mensagem aos outros não contém restaurante, vencedor nem preço |
 | 15 | Banco | A migration roda duas vezes sem erro; RLS ligado; funções só para a `service_role` |

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import type { OfertaDoFornecedor } from "@/features/orders/lib/buscarPedido";
 import { formatarCentavos, formatarDia } from "@/features/orders/lib/formato";
 import { postJson } from "@/features/orders/lib/postJson";
@@ -14,6 +15,9 @@ export function AprovarOferta({ token, dados }: { token: string; dados: OfertaDo
   const [ofertaEmConfirmacao, setOfertaEmConfirmacao] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  const { custo, motivos, acimaDoLimiteCentavos } = dados.avaliacao;
+  const foraDosLimites = motivos.length > 0;
 
   const aprovar = async () => {
     setEnviando(true);
@@ -29,27 +33,43 @@ export function AprovarOferta({ token, dados }: { token: string; dados: OfertaDo
     }
   };
 
+  const voltar = () => {
+    if (!enviando) {
+      setOfertaEmConfirmacao(null);
+    }
+  };
+
   return (
     <div className="space-y-3">
-      {ofertaEmConfirmacao === dados.offerId ? (
-        <>
-          <p className="text-sm text-titulo">
-            Fechar a compra com {dados.fornecedor} por{" "}
-            {formatarCentavos(dados.avaliacao.custo.totalCentavos as number)}, com entrega em{" "}
-            {formatarDia(dados.oferta.dataEntrega as string)}? O fornecedor recebe o endereço e o contato do
-            restaurante.
+      <Button
+        variant={foraDosLimites ? "secondary" : "primary"}
+        onClick={() => setOfertaEmConfirmacao(dados.offerId)}
+      >
+        {foraDosLimites ? "Aprovar assim mesmo" : "Aprovar"}
+      </Button>
+      {ofertaEmConfirmacao === dados.offerId && (
+        <Modal titulo={`Fechar a compra com ${dados.fornecedor}?`} onFechar={voltar}>
+          {foraDosLimites && (
+            <p className="rounded-xl border border-accent-500 bg-accent-50 p-3 text-sm font-medium text-titulo">
+              Esta oferta está fora dos limites que você definiu
+              {acimaDoLimiteCentavos > 0 && `: ${formatarCentavos(acimaDoLimiteCentavos)} acima do preço máximo`}.
+            </p>
+          )}
+          <p className="text-sm">
+            Total de{" "}
+            <strong className="text-titulo">{formatarCentavos(custo.totalCentavos as number)}</strong>, com entrega
+            em <strong className="text-titulo">{formatarDia(dados.oferta.dataEntrega as string)}</strong>. O
+            fornecedor recebe o endereço e o contato do restaurante, e os outros são avisados do encerramento.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" disabled={enviando} onClick={voltar}>
+              Voltar
+            </Button>
             <Button disabled={enviando} onClick={aprovar}>
               {enviando ? "Fechando..." : "Confirmar compra"}
             </Button>
-            <Button variant="secondary" disabled={enviando} onClick={() => setOfertaEmConfirmacao(null)}>
-              Voltar
-            </Button>
           </div>
-        </>
-      ) : (
-        <Button onClick={() => setOfertaEmConfirmacao(dados.offerId)}>Aprovar</Button>
+        </Modal>
       )}
       {erro && (
         <p role="alert" className="text-sm font-medium text-red-600">
