@@ -29,7 +29,7 @@ export interface MinhasNecessidades {
 
 const COLUNAS = "id, produto, categoria, quantidade, unidade, precisa_ate";
 
-async function ativas(restaurantId: string): Promise<Necessidade[]> {
+export async function buscarNecessidadesAtivas(restaurantId: string): Promise<Necessidade[]> {
   const { data, error } = await getSupabaseServer()
     .from("restaurant_needs")
     .select(COLUNAS)
@@ -72,7 +72,7 @@ export async function buscarPropostas(restaurantId: string): Promise<PropostaRec
 
 export async function buscarMinhasNecessidades(restaurantId: string): Promise<MinhasNecessidades> {
   const [necessidades, propostas, restaurante] = await Promise.all([
-    ativas(restaurantId),
+    buscarNecessidadesAtivas(restaurantId),
     buscarPropostas(restaurantId),
     getSupabaseServer().from("restaurants").select("receber_ofertas").eq("id", restaurantId).single(),
   ]);
@@ -84,7 +84,7 @@ export async function buscarMinhasNecessidades(restaurantId: string): Promise<Mi
 
 /** Grava até completar o máximo de ativas. Devolve as que entraram. */
 export async function gravarNecessidades(restaurantId: string, novas: NecessidadeNova[]): Promise<Necessidade[]> {
-  const vagas = MAX_NECESSIDADES - (await ativas(restaurantId)).length;
+  const vagas = MAX_NECESSIDADES - (await buscarNecessidadesAtivas(restaurantId)).length;
   if (vagas <= 0 || novas.length === 0) {
     return [];
   }
@@ -129,4 +129,28 @@ export async function mudarVisibilidade(restaurantId: string, receberOfertas: bo
   if (error) {
     throw error;
   }
+}
+
+export interface PropostaDoRestaurante {
+  supplierId: string;
+  fornecedor: string;
+  categorias: string[];
+}
+
+/** Proposta recebida por este restaurante; nula se não existir ou for de outro. */
+export async function buscarPropostaDoRestaurante(
+  propostaId: string,
+  restaurantId: string,
+): Promise<PropostaDoRestaurante | null> {
+  const { data, error } = await getSupabaseServer()
+    .from("supplier_proposals")
+    .select("supplier_id, suppliers(nome, categorias)")
+    .eq("id", propostaId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  const linha = data as unknown as { supplier_id: string; suppliers: { nome: string; categorias: string[] } } | null;
+  return linha && { supplierId: linha.supplier_id, fornecedor: linha.suppliers.nome, categorias: linha.suppliers.categorias };
 }
