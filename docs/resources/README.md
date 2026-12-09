@@ -43,6 +43,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `qualidade-cobertura.md` | Métricas de cobertura de testes no CI e meta de 100% no Custo Real |
 | `qualidade-dependencias.md` | Vulnerabilidades em dependências (`npm audit`) |
 | `tech-debt.md` | Registro de débito técnico: remoção, refatoração, defeitos e riscos (regra 9 do SOP) |
+| `economia.md` | Total economizado pelo restaurante e gráficos por mês e por categoria (`/savings`) | em desenvolvimento |
 
 ## Nomes no código (decisão de Leonardo em 08/12/2026)
 
