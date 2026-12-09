@@ -26,16 +26,21 @@ inicia a conversa de cadastro.
 - Selo "Assistente de compras com IA".
 - Título e subtítulo apresentando o Grupo Barato.ai.
 - Botão principal **"Fazer cadastro"**, que chama `onStart()` e abre o chat de credenciamento.
-- Botão secundário **"Pedir cotação"**, que leva a `/pedidos/novo` (recurso `pedidos.md`),
-  para restaurantes já cadastrados.
+- Botão secundário **"Já tenho conta"**, que leva a `/login`. Quem já está logado vai direto para
+  `/dashboard` (`conta.md`).
 - Três benefícios (ícone + título + legenda): Economia real, Mais tempo, Compras seguras.
 
 ## Navegação
 
 - **Entrar no cadastro:** botão "Fazer cadastro" → `onStart()` → `OnboardingExperience`
   passa a renderizar `OnboardingChat`.
-- **Voltar à tela inicial:** ao concluir o credenciamento, o botão "Voltar ao início"
-  do `OnboardingChat` chama `onFinish()`, que volta `started` para `false`.
+- **Depois do cadastro** (pedido por Leonardo em 08/12/2026, branch `feat/conta-painel-mapa`;
+  Ana revisa no PR): a mensagem final diz o próximo passo.
+  - Quem conclui já está logado (`conta.md`) e tem o botão **"Ir para o painel"**.
+  - Restaurante: "Agora você já pode pedir sua primeira cotação", com o botão **"Pedir cotação"**.
+  - Fornecedor que escolheu WhatsApp: avisa que os pedidos de cotação chegam por lá.
+  - Fornecedor só com e-mail: avisa que, por enquanto, as cotações saem só pelo WhatsApp.
+- **Voltar à tela inicial:** a logo do cabeçalho leva à tela inicial e, para quem está logado, ao painel.
 - **Pular para o conteúdo:** o `AppShell` (moldura de todas as páginas) começa com o link
   "Pular para o conteúdo", invisível até receber o foco pelo Tab, que leva ao `<main
   id="conteudo">`. Atende ao eMAG e à WCAG 2.4.1; apontado pelo avaliador AMAWeb em 06/12/2026.

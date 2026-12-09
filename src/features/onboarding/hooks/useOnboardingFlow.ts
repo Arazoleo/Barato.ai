@@ -213,11 +213,11 @@ export function useOnboardingFlow() {
     submitStatus,
     submitError,
     // Grava no banco via API e só então marca o fluxo como concluído.
-    complete: async () => {
+    complete: async (senha: string) => {
       setSubmitStatus("submitting");
       setSubmitError(null);
       try {
-        await submitOnboarding(state.answers);
+        await submitOnboarding(state.answers, senha);
         // Cadastro concluído: descarta o rascunho para a próxima visita começar do zero.
         localStorage.removeItem(STORAGE_KEY);
         dispatch({ type: "complete" });

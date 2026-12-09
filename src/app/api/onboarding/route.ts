@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSupabaseServer } from "@/lib/supabase/server";
+import { ContaRecusada, criarConta } from "@/features/account/lib/criarConta";
+import { senhaSchema } from "@/features/account/lib/senha";
+import { authDoPedido } from "@/features/account/lib/sessao";
 import { lookupCnpj } from "@/features/onboarding/lib/cnpj/service";
 import { onboardingSchema } from "@/features/onboarding/lib/onboardingSchema";
 import { toRestaurantRow, toSupplierRow } from "@/features/onboarding/lib/mapToDb";
@@ -7,6 +9,7 @@ import type { Answers } from "@/features/onboarding/types";
 
 interface Payload {
   answers?: Answers;
+  senha?: unknown;
 }
 
 /** Converte os erros do Zod em um mapa campo → mensagem. */
@@ -38,6 +41,11 @@ export async function POST(request: Request) {
     );
   }
   const data = parsed.data;
+  const senha = senhaSchema.safeParse(body.senha);
+  if (!senha.success) {
+    const mensagem = senha.error.issues[0].message;
+    return NextResponse.json({ error: mensagem, errors: { senha: mensagem } }, { status: 400 });
+  }
 
   // 2. Revalida o CNPJ na BrasilAPI (não confia no cliente): precisa existir e estar ATIVA.
   const cnpjResult = await lookupCnpj(data.cnpj);
@@ -48,44 +56,27 @@ export async function POST(request: Request) {
     );
   }
 
-  // 3. Grava na tabela correspondente.
-  let supabase;
-  try {
-    supabase = getSupabaseServer();
-  } catch (err) {
-    console.error("[onboarding] Supabase não configurado:", err);
-    return NextResponse.json(
-      { error: "Serviço de dados indisponível. Verifique a configuração do servidor." },
-      { status: 500 },
-    );
-  }
-
+  // 3. Cria a conta, grava na tabela correspondente e já entra.
   const answers = body.answers as Answers;
-
-  const { data: inserted, error } =
-    data.tipoConta === "fornecedor"
-      ? await supabase.from("suppliers").insert(toSupplierRow(answers)).select("id").single()
-      : await supabase.from("restaurants").insert(toRestaurantRow(answers)).select("id").single();
-
-  if (error || !inserted) {
-    // Loga o erro real do Supabase no terminal do servidor para diagnóstico.
-    console.error("[onboarding] falha ao inserir no Supabase:", {
-      tabela: data.tipoConta === "fornecedor" ? "suppliers" : "restaurants",
-      code: error?.code,
-      message: error?.message,
-      details: error?.details,
-      hint: error?.hint,
-    });
-    // CNPJ duplicado (unique constraint): mensagem clara para o usuário.
-    if (error?.code === "23505") {
+  try {
+    const id =
+      data.tipoConta === "fornecedor"
+        ? await criarConta("suppliers", toSupplierRow(answers), senha.data)
+        : await criarConta("restaurants", toRestaurantRow(answers), senha.data);
+    const { error } = await (await authDoPedido()).signInWithPassword({ email: data.email.trim(), password: senha.data });
+    if (error) {
+      // O cadastro já existe: a pessoa entra pela tela de login.
+      console.error("[onboarding] cadastro gravado, mas o login falhou", error);
+    }
+    return NextResponse.json({ id, tipo: data.tipoConta }, { status: 201 });
+  } catch (error) {
+    if (error instanceof ContaRecusada) {
       return NextResponse.json(
-        { error: "Este CNPJ já está cadastrado.", errors: { cnpj: "Este CNPJ já está cadastrado." } },
-        { status: 409 },
+        { error: error.message, errors: { [error.campo]: error.message } },
+        { status: error.status },
       );
     }
+    console.error("[onboarding] falha ao gravar o cadastro", error);
     return NextResponse.json({ error: "Falha ao gravar o cadastro." }, { status: 500 });
   }
-
-  const ownerId = (inserted as { id: string }).id;
-  return NextResponse.json({ id: ownerId, tipo: data.tipoConta }, { status: 201 });
 }

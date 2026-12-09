@@ -6,11 +6,11 @@ export interface SubmitResult {
 }
 
 /** Envia as respostas do onboarding para a API, que grava no Supabase. */
-export async function submitOnboarding(answers: Answers): Promise<SubmitResult> {
+export async function submitOnboarding(answers: Answers, senha: string): Promise<SubmitResult> {
   const res = await fetch("/api/onboarding", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ answers }),
+    body: JSON.stringify({ answers, senha }),
   });
 
   if (!res.ok) {

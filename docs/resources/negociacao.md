@@ -154,20 +154,20 @@ pode rodar de novo.
 
 | Rota | Resposta |
 | :--- | :--- |
-| `POST /api/pedidos/{token}/aprovar` com `{ offerId }` | `200`; `404` pedido não encontrado ou encerrado; `409` oferta mudou ou saiu dos limites |
+| `POST /api/orders/{token}/approve` com `{ offerId }` | `200`; `404` pedido não encontrado ou encerrado; `409` oferta mudou ou saiu dos limites |
 
 ## Arquivos previstos
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `src/features/negociacao/lib/contraproposta.ts` | Decide o que pedir (função pura) |
-| `src/features/negociacao/lib/aplicarAceites.ts` | Aplica os valores aceitos (função pura) |
-| `src/features/negociacao/lib/mensagens.ts` | Textos da contraproposta, da confirmação e do encerramento |
-| `src/features/negociacao/lib/negociar.ts` | Verifica as condições e reserva a rodada |
-| `src/features/negociacao/lib/aprovarOferta.ts` | Confere e grava a aprovação |
-| `src/features/negociacao/lib/enviarAvisosFinais.ts` | Confirma com o vencedor e avisa os outros |
-| `src/features/pedidos/lib/enviarERegistrar.ts` | Envio pelo WhatsApp com registro do resultado, comum a todas as mensagens |
-| `src/app/api/pedidos/[token]/aprovar/route.ts` | Rota da aprovação |
+| `src/features/negotiation/lib/contraproposta.ts` | Decide o que pedir (função pura) |
+| `src/features/negotiation/lib/aplicarAceites.ts` | Aplica os valores aceitos (função pura) |
+| `src/features/negotiation/lib/mensagens.ts` | Textos da contraproposta, da confirmação e do encerramento |
+| `src/features/negotiation/lib/negociar.ts` | Verifica as condições e reserva a rodada |
+| `src/features/negotiation/lib/aprovarOferta.ts` | Confere e grava a aprovação |
+| `src/features/negotiation/lib/enviarAvisosFinais.ts` | Confirma com o vencedor e avisa os outros |
+| `src/features/orders/lib/enviarERegistrar.ts` | Envio pelo WhatsApp com registro do resultado, comum a todas as mensagens |
+| `src/app/api/orders/[token]/approve/route.ts` | Rota da aprovação |
 
 Alterações em `extracao` (novos campos), `pedidos` (botão, resultado e reenvio) e
 `handle-message.ts` (resposta com a contraproposta).
@@ -175,7 +175,7 @@ Alterações em `extracao` (novos campos), `pedidos` (botão, resultado e reenvi
 ## Riscos
 
 - Sem login, quem tem o link do pedido pode aprovar a compra e fazer o bot enviar os dados do
-  restaurante ao fornecedor. Continua valendo só para dados fictícios (TD-23).
+  restaurante ao fornecedor. Continua valendo só para dados fictícios (TD-28).
 
 ## Fora de escopo nesta fase
 

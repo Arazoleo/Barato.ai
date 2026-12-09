@@ -32,7 +32,7 @@ export function CnpjConfirm({ status, fields, error, onConfirm, onRestart }: Cnp
 
   if (status === "loading") {
     return (
-      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-superficie px-4 py-3 text-sm text-slate-600">
         <Loader2 className="size-4 animate-spin" aria-hidden />
         Consultando o CNPJ...
       </div>
@@ -87,14 +87,14 @@ export function CnpjConfirm({ status, fields, error, onConfirm, onRestart }: Cnp
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-superficie p-4 shadow-sm">
       <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
         Dados encontrados pelo CNPJ
       </p>
 
       <div>
         <span className="text-xs text-slate-500">Razão social</span>
-        <p className="font-medium text-navy-900">{current.razaoSocial || "—"}</p>
+        <p className="font-medium text-titulo">{current.razaoSocial || "—"}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -107,7 +107,7 @@ export function CnpjConfirm({ status, fields, error, onConfirm, onRestart }: Cnp
             <input
               value={current[f.key]}
               onChange={(e) => set(f.key, e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-navy-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-titulo focus:border-brand-500 focus:ring-2 focus:ring-brand-500 focus:outline-none"
             />
             {errors[f.key] && <span className="text-xs text-red-600">{errors[f.key]}</span>}
           </label>

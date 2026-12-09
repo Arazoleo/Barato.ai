@@ -175,11 +175,11 @@ A oferta A tem preço por kg menor que a B, mas custa mais: sobram 10 kg da terc
 | Arquivo | Papel |
 | :--- | :--- |
 | `supabase/migrations/20261206000000_cotacoes.sql` | Tabelas, restrições e permissões |
-| `src/features/cotacoes/types.ts` | Tipos de pedido, oferta e avaliação |
-| `src/features/cotacoes/lib/custoReal.ts` | Cálculo do custo real |
-| `src/features/cotacoes/lib/elegibilidade.ts` | Motivos que tiram a oferta do ranking |
-| `src/features/cotacoes/lib/ranking.ts` | Ordenação das ofertas |
-| `src/features/cotacoes/lib/*.test.ts` | Testes, com 100% de cobertura (`docs/best-practices.md`, seção 4) |
+| `src/features/quotes/types.ts` | Tipos de pedido, oferta e avaliação |
+| `src/features/quotes/lib/custoReal.ts` | Cálculo do custo real |
+| `src/features/quotes/lib/elegibilidade.ts` | Motivos que tiram a oferta do ranking |
+| `src/features/quotes/lib/ranking.ts` | Ordenação das ofertas |
+| `src/features/quotes/lib/*.test.ts` | Testes, com 100% de cobertura (`docs/best-practices.md`, seção 4) |
 
 Nova `devDependency`: `@vitest/coverage-v8`, para medir a cobertura. As funções são puras e
 recebem a data de hoje como parâmetro.

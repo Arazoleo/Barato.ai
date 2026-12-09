@@ -98,21 +98,24 @@ src/
 
 ## Cotações
 
-O restaurante cria o pedido em `/pedidos/novo`, os fornecedores compatíveis recebem a cotação pelo WhatsApp, o Gemini lê as respostas, o agente conversa e negocia dentro dos limites do dono e a página do pedido mostra o ranking pelo custo real, para ele aprovar a compra (ver `docs/resources/pedidos.md`, `cotacoes.md`, `extracao-ofertas.md`, `negociacao.md` e `conversa.md`). Configure também `GOOGLE_GENERATIVE_AI_API_KEY` em `.env`. Sem login e com o free tier do Gemini, use só dados fictícios.
+O restaurante cria o pedido em `/orders/new`, os fornecedores compatíveis recebem a cotação pelo WhatsApp, o Gemini lê as respostas, o agente conversa e negocia dentro dos limites do dono e a página do pedido mostra o ranking pelo custo real, para ele aprovar a compra (ver `docs/resources/pedidos.md`, `cotacoes.md`, `extracao-ofertas.md`, `negociacao.md` e `conversa.md`). Configure também `GOOGLE_GENERATIVE_AI_API_KEY` em `.env`. Com o free tier do Gemini, use só dados fictícios. O restaurante e o fornecedor entram com a conta criada no cadastro e acompanham tudo em `/dashboard` (ver `conta.md`, `painel.md`, `notificacoes.md` e `busca-fornecedores.md`).
 
 ```
 src/
-  app/pedidos/, app/api/pedidos/   telas e rotas do pedido
-  features/pedidos/                formulário, resultado e envio das cotações
-  features/fornecedores/           busca de atacadistas para o dono convidar
-  features/cotacoes/lib/           custo real, limites e ranking (sem IA)
-  features/extracao/lib/           leitura das respostas com o Gemini
-  features/conversa/lib/           conversa com o fornecedor no WhatsApp
-  features/negociacao/lib/         contrapropostas e aprovação da compra
+  app/(private)/, app/api/         telas de quem está logado e rotas
+  features/account/                conta, login e dono do pedido
+  features/dashboard/              painel do restaurante e do fornecedor
+  features/notifications/          sino e lista de notificações
+  features/orders/                 formulário, resultado e envio das cotações
+  features/suppliers/              mapa e busca de atacadistas para o dono convidar
+  features/quotes/lib/             custo real, limites e ranking (sem IA)
+  features/extraction/lib/         leitura das respostas com o Gemini
+  features/conversation/           conversa com o fornecedor no WhatsApp
+  features/negotiation/lib/        contrapropostas e aprovação da compra
   lib/gemini.ts                    cliente do Gemini
 ```
 
-As tabelas ficam em `supabase/migrations/20261206000000_cotacoes.sql`, `20261206000100_offer_extractions.sql`, `20261206000200_negociacao.sql`, `20261206000300_conversa.sql` e `20261207000000_recusa.sql`, que rodam depois das anteriores.
+As tabelas ficam em `supabase/migrations/20261206000000_cotacoes.sql`, `20261206000100_offer_extractions.sql`, `20261206000200_negociacao.sql`, `20261206000300_conversa.sql`, `20261207000000_recusa.sql` e `20261209000000_conta.sql`, que rodam depois das anteriores.
 
 ## Contribuidores e Responsabilidades
 

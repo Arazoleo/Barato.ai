@@ -7,6 +7,9 @@ import { fornecedorAnswers, restauranteAnswers } from "@/test/fixtures";
 vi.mock("@/features/onboarding/lib/cnpj/service", () => ({ lookupCnpj: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServer: vi.fn() }));
 
+const signInWithPassword = vi.hoisted(() => vi.fn());
+vi.mock("@/features/account/lib/sessao", () => ({ authDoPedido: async () => ({ signInWithPassword }) }));
+
 const cnpjAtivo = {
   ok: true as const,
   data: {
@@ -16,33 +19,50 @@ const cnpjAtivo = {
   },
 };
 
-/** Supabase falso: registra tabela e linha inseridas e devolve o resultado informado. */
-function fakeSupabase(result: { data: unknown; error: unknown }) {
-  const calls: { table?: string; row?: unknown } = {};
+interface Falso {
+  /** Cadastro que já existe com o CNPJ. */
+  existente?: { id: string; email: string; user_id: string | null };
+  gravacao?: { data: unknown; error: unknown };
+  login?: { data: unknown; error: unknown };
+}
+
+/** Supabase falso: registra a tabela, a linha gravada e se a conta foi apagada. */
+function fakeSupabase({ existente, gravacao = { data: { id: "id-1" }, error: null }, login }: Falso = {}) {
+  const calls: { table?: string; inserted?: unknown; updated?: unknown } = {};
+  const gravar = { eq: () => gravar, is: () => gravar, select: () => ({ single: async () => gravacao }) };
+  const createUser = vi.fn(async () => login ?? { data: { user: { id: "user-1" } }, error: null });
+  const deleteUser = vi.fn(async () => ({ error: null }));
   const client = {
+    auth: { admin: { createUser, deleteUser } },
     from(table: string) {
       calls.table = table;
       return {
-        insert(row: unknown) {
-          calls.row = row;
-          return { select: () => ({ single: async () => result }) };
+        select: () => ({ in: () => ({ limit: () => ({ maybeSingle: async () => ({ data: existente ?? null, error: null }) }) }) }),
+        insert: (row: unknown) => {
+          calls.inserted = row;
+          return gravar;
+        },
+        update: (row: unknown) => {
+          calls.updated = row;
+          return gravar;
         },
       };
     },
   };
   vi.mocked(getSupabaseServer).mockReturnValue(client as unknown as ReturnType<typeof getSupabaseServer>);
-  return calls;
+  return { calls, createUser, deleteUser };
 }
 
 function post(body: string) {
   return POST(new Request("http://localhost/api/onboarding", { method: "POST", body }));
 }
 
-const postAnswers = (answers: unknown) => post(JSON.stringify({ answers }));
+const postAnswers = (answers: unknown, senha: unknown = "Senha-de-teste1") => post(JSON.stringify({ answers, senha }));
 
 describe("POST /api/onboarding", () => {
   beforeEach(() => {
     vi.mocked(lookupCnpj).mockResolvedValue(cnpjAtivo);
+    signInWithPassword.mockResolvedValue({ error: null });
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -83,34 +103,70 @@ describe("POST /api/onboarding", () => {
     expect(res.status).toBe(500);
   });
 
-  it("CNPJ já cadastrado (23505) → 409", async () => {
-    fakeSupabase({ data: null, error: { code: "23505", message: "duplicate key" } });
+  it.each([
+    ["fraca", "barato-teste"],
+    ["ausente", null],
+  ])("senha %s → 400, sem consultar o CNPJ", async (_caso, senha) => {
+    const res = await postAnswers(fornecedorAnswers, senha);
+    expect(res.status).toBe(400);
+    expect((await res.json()).errors).toHaveProperty("senha");
+    expect(lookupCnpj).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["fornecedor", fornecedorAnswers, "suppliers"],
+    ["restaurante", restauranteAnswers, "restaurants"],
+  ])("%s válido → 201, grava ligado à conta e entra", async (tipo, answers, tabela) => {
+    const { calls } = fakeSupabase();
+    const res = await postAnswers(answers);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ id: "id-1", tipo });
+    expect(calls).toMatchObject({ table: tabela, inserted: { nome: answers.nomeFantasia, user_id: "user-1" } });
+    expect(JSON.stringify(calls)).not.toContain("Senha-de-teste1");
+    expect(signInWithPassword).toHaveBeenCalledWith({ email: answers.email, password: "Senha-de-teste1" });
+  });
+
+  it("cadastro gravado, mas o login falhou → 201", async () => {
+    fakeSupabase();
+    signInWithPassword.mockResolvedValue({ error: new Error("fora do ar") });
+    expect((await postAnswers(fornecedorAnswers)).status).toBe(201);
+  });
+
+  it("cadastro antigo sem conta, com o mesmo e-mail → atualiza e cria a conta", async () => {
+    const email = String(fornecedorAnswers.email).toUpperCase();
+    const { calls } = fakeSupabase({ existente: { id: "antigo", email, user_id: null } });
+    expect((await postAnswers(fornecedorAnswers)).status).toBe(201);
+    expect(calls.updated).toMatchObject({ user_id: "user-1" });
+    expect(calls.inserted).toBeUndefined();
+  });
+
+  it.each([
+    ["já tem conta", { id: "a", email: String(fornecedorAnswers.email), user_id: "outro" }],
+    ["tem outro e-mail", { id: "a", email: "outro@exemplo.com", user_id: null }],
+  ])("CNPJ que %s → 409, sem criar conta", async (_caso, existente) => {
+    const { createUser } = fakeSupabase({ existente });
     const res = await postAnswers(fornecedorAnswers);
     expect(res.status).toBe(409);
-    expect((await res.json()).errors).toEqual({ cnpj: "Este CNPJ já está cadastrado." });
+    expect((await res.json()).errors).toHaveProperty("cnpj");
+    expect(createUser).not.toHaveBeenCalled();
   });
 
-  it("outro erro de gravação → 500", async () => {
-    fakeSupabase({ data: null, error: { code: "22P02", message: "invalid enum" } });
-    const res = await postAnswers(fornecedorAnswers);
-    expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "Falha ao gravar o cadastro." });
+  it.each([
+    ["email_exists", 409],
+    ["weak_password", 400],
+    ["unexpected_failure", 500],
+  ])("conta recusada (%s) → %i, sem gravar", async (code, status) => {
+    const { calls } = fakeSupabase({ login: { data: null, error: { code } } });
+    expect((await postAnswers(fornecedorAnswers)).status).toBe(status);
+    expect(calls.inserted).toBeUndefined();
   });
 
-  it("fornecedor válido → 201 e grava em suppliers", async () => {
-    const calls = fakeSupabase({ data: { id: "id-1" }, error: null });
-    const res = await postAnswers(fornecedorAnswers);
-    expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: "id-1", tipo: "fornecedor" });
-    expect(calls.table).toBe("suppliers");
-    expect(calls.row).toMatchObject({ nome: "Hortifruti Boa Safra", regioes_atende: ["SP", "RJ"] });
-  });
-
-  it("restaurante válido → 201 e grava em restaurants", async () => {
-    const calls = fakeSupabase({ data: { id: "id-2" }, error: null });
-    const res = await postAnswers(restauranteAnswers);
-    expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: "id-2", tipo: "restaurante" });
-    expect(calls.table).toBe("restaurants");
+  it.each([
+    ["23505", 409],
+    ["22P02", 500],
+  ])("falha ao gravar (%s) → %i e apaga a conta criada", async (code, status) => {
+    const { deleteUser } = fakeSupabase({ gravacao: { data: null, error: { code } } });
+    expect((await postAnswers(fornecedorAnswers)).status).toBe(status);
+    expect(deleteUser).toHaveBeenCalledWith("user-1");
   });
 });

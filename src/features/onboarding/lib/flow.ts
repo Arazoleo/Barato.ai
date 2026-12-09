@@ -40,6 +40,16 @@ export function formatAnswer(question: Question, value: AnswerValue | undefined)
     .join(", ");
 }
 
+/** Mensagem do fim do cadastro, com o próximo passo de cada perfil. */
+export function getDoneMessage(answers: Answers): string {
+  if (answers.tipoConta === "restaurante") {
+    return "Cadastro concluído! Agora você já pode pedir sua primeira cotação.";
+  }
+  return answers.canais?.includes("whatsapp")
+    ? "Cadastro concluído! Quando um restaurante que você atende pedir cotação, você recebe o pedido pelo WhatsApp."
+    : "Cadastro concluído! Por enquanto, os pedidos de cotação são enviados só pelo WhatsApp.";
+}
+
 export function getCurrentStepId(cursor: Cursor): string {
   if (cursor === REVIEW_CURSOR || cursor === DONE_CURSOR) {
     return REVIEW_STEP_ID;

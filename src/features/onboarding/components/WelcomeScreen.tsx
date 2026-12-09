@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Clock, ShieldCheck, Zap } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 
 /** Benefícios destacados na tela inicial, antes de iniciar o cadastro. */
 const beneficios = [
@@ -18,17 +18,17 @@ interface WelcomeScreenProps {
 
 /**
  * Tela inicial (landing) exibida antes do credenciamento.
- * Apresenta o produto, inicia o cadastro e leva quem já é cadastrado ao pedido de cotação.
+ * Apresenta o produto, inicia o cadastro e leva quem já tem conta ao login.
  */
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
   return (
     <div className="grid h-full place-items-center">
       <div className="mx-auto max-w-xl px-4 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+        <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-link-forte">
           Assistente de compras com IA
         </span>
 
-        <h1 className="mt-5 text-3xl font-bold tracking-tight text-navy-900 sm:text-4xl">
+        <h1 className="mt-5 text-3xl font-bold tracking-tight text-titulo sm:text-4xl">
           Compras mais inteligentes para o seu <span className="text-accent-600">negócio</span>
         </h1>
 
@@ -43,10 +43,10 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             <ArrowRight className="size-5" aria-hidden />
           </Button>
           <Link
-            href="/pedidos/novo"
-            className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-navy-900 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+            href="/login"
+            className={buttonClass("secondary", "px-6 py-3")}
           >
-            Pedir cotação
+            Já tenho conta
           </Link>
         </div>
 
@@ -57,7 +57,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                 <Icon className="size-6" aria-hidden />
               </span>
               <p className="text-xs text-slate-600">
-                <span className="block text-sm font-semibold text-navy-900">{title}</span>
+                <span className="block text-sm font-semibold text-titulo">{title}</span>
                 {subtitle}
               </p>
             </li>

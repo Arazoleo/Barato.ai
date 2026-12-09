@@ -1,7 +1,7 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { conversar } from "@/features/conversa/lib/conversar";
-import { ARQUIVO_NAO_ACEITO } from "@/features/conversa/lib/situacoes";
+import { conversar } from "@/features/conversation/lib/conversar";
+import { ARQUIVO_NAO_ACEITO } from "@/features/conversation/lib/situacoes";
 import { extractContent, type ContextInfo, type MessageContent } from "@/features/whatsapp/lib/conteudo";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 import { numeroPermitido } from "@/features/whatsapp/lib/numerosPermitidos";

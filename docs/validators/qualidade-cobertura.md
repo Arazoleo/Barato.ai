@@ -7,8 +7,8 @@ Recurso correspondente: `docs/resources/qualidade-cobertura.md`.
 | # | Critério | Como verificar |
 | :--- | :--- | :--- |
 | 1 | Cobertura é medida e a meta é cumprida | `npm run test:coverage` sai com código 0 e imprime o resumo (Statements, Branches, Functions, Lines) |
-| 2 | Meta de 100% configurada | `vitest.config.mts` tem `thresholds` com `{ 100: true }` para `"src/features/cotacoes/lib/**"` e para `contraproposta.ts`/`aplicarAceites.ts` de `src/features/negociacao/lib` |
-| 3 | Meta barra regressão | `npx vitest run --coverage src/features/extracao` (sem os testes de cotações) sai com código 1 e mensagem `does not meet "src/features/cotacoes/lib/**" threshold` |
+| 2 | Meta de 100% configurada | `vitest.config.mts` tem `thresholds` com `{ 100: true }` para `"src/features/quotes/lib/**"` e para `contraproposta.ts`/`aplicarAceites.ts` de `src/features/negotiation/lib` |
+| 3 | Meta barra regressão | `npx vitest run --coverage src/features/extraction` (sem os testes de cotações) sai com código 1 e mensagem `does not meet "src/features/quotes/lib/**" threshold` |
 | 4 | Nenhuma dependência nova | `git diff origin/develop -- package.json` adiciona apenas o script `test:coverage` |
 | 5 | Código existente intocado | `git diff --stat origin/develop -- src` não lista nada |
 | 6 | CI mede cobertura | `grep -n "npm run test:coverage" .github/workflows/ci.yml` retorna o passo |

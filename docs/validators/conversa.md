@@ -26,7 +26,7 @@ Os critérios 3, 4 e 13 rodam num Postgres descartável.
 
 | # | Cenário | Resultado esperado |
 | :--- | :--- | :--- |
-| 1 | Avaliação com o Gemini real: `AVALIAR_GEMINI=1 node --env-file=.env node_modules/.bin/vitest run src/features/conversa/avaliacao src/features/extracao/avaliacao --no-file-parallelism` | Todos os casos passam |
+| 1 | Avaliação com o Gemini real: `AVALIAR_GEMINI=1 node --env-file=.env node_modules/.bin/vitest run src/features/conversation/evaluation src/features/extraction/evaluation --no-file-parallelism` | Todos os casos passam |
 | 2 | "bom dia", "frango", "cx 10kg", "150", "frete 20", "entrego amanhã" em mensagens separadas | Uma resposta, com a oferta completa |
 | 3 | "caixa por 150" e, depois da pergunta do bot, "10kg" | Preço registrado |
 | 4 | Marcar "frete 20" e escrever "esse faço por 10" | Frete de R$ 10,00 |

@@ -1,4 +1,4 @@
-import { numeroWhatsapp } from "@/features/pedidos/lib/mensagemCotacao";
+import { numeroWhatsapp } from "@/features/orders/lib/mensagemCotacao";
 
 /** DDD + 8 últimos dígitos, porque números antigos aparecem no WhatsApp sem o 9. Nulo se não for do Brasil. */
 function chaveTelefone(numero: string): string | null {

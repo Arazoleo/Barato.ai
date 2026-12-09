@@ -1,4 +1,4 @@
-import type { OfertaIa } from "@/features/extracao/lib/ofertaSchema";
+import type { OfertaIa } from "@/features/extraction/lib/ofertaSchema";
 
 type ItemIa = OfertaIa["itens"][number];
 
