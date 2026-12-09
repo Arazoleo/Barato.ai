@@ -5,7 +5,8 @@ export type TipoNotificacao =
   | "atencao"
   | "cotacao"
   | "negociacao"
-  | "venda";
+  | "venda"
+  | "proposta";
 
 export interface Notificacao {
   id: string;
@@ -123,3 +124,14 @@ export function notificacoesDoFornecedor(cotacoes: CotacaoDoFornecedor[]): Notif
 
 export const contarNovas = (notificacoes: Notificacao[], vistasEm: string) =>
   notificacoes.filter(({ em }) => Date.parse(em) > Date.parse(vistasEm)).length;
+
+/** Proposta que um fornecedor mandou pelo radar (`radar-demanda.md`). */
+export const notificacaoDeProposta = ({ id, fornecedor, em }: { id: string; fornecedor: string; em: string }): Notificacao => ({
+  id,
+  tipo: "proposta",
+  texto: `${fornecedor} mandou uma proposta para você`,
+  em,
+  href: "/dashboard#necessidades",
+});
+
+export const juntarNotificacoes = (...listas: Notificacao[][]) => listas.flat().toSorted(maisNovaPrimeiro);

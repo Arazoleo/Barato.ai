@@ -22,5 +22,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   runtime: "nodejs",
-  matcher: ["/", "/login", "/dashboard", "/conversations", "/notifications", "/suppliers", "/orders/:path*", "/invite/:path*"],
+  matcher: ["/", "/login", "/dashboard", "/conversations", "/notifications", "/suppliers", "/radar", "/orders/:path*", "/invite/:path*"],
 };

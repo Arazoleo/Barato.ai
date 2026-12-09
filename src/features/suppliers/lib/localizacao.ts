@@ -118,3 +118,47 @@ export function ordenarPorDistancia(fornecedores: FornecedorNoMapa[], partida: P
   const distancia = ({ posicao }: FornecedorNoMapa) => (posicao ? distanciaKm(partida, posicao) : Number.MAX_VALUE);
   return fornecedores.toSorted((a, b) => distancia(a) - distancia(b));
 }
+
+const bairros = new Map<string, Promise<{ posicao: Posicao; exato: boolean }>>();
+
+/**
+ * Centro do bairro, para o radar não mostrar o endereço do restaurante. Se a Esri não achar o bairro, devolve o
+ * centro da cidade com `exato` falso. Guarda o resultado só enquanto a página está aberta (TD-29).
+ */
+export function posicaoDoBairro(bairro: string, municipio: string, uf: string) {
+  const chave = `${bairro}|${municipio}|${uf}`.toLowerCase();
+  const guardada = bairros.get(chave);
+  if (guardada) {
+    return guardada;
+  }
+  const busca = new URLSearchParams({
+    f: "json",
+    Neighborhood: bairro,
+    City: municipio,
+    Region: uf,
+    CountryCode: "BRA",
+    maxLocations: "1",
+    outFields: "Type",
+  });
+  const promessa = consultar<{ candidates?: { location: { x: number; y: number }; attributes: { Type: string } }[] }>(
+    `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?${busca}`,
+  ).then(({ candidates = [] }) => {
+    if (!candidates[0]) {
+      throw new Error("Bairro não encontrado");
+    }
+    const { location, attributes } = candidates[0];
+    return { posicao: [location.x, location.y] as Posicao, exato: attributes.Type === "Neighborhood" };
+  });
+  promessa.catch(() => bairros.delete(chave));
+  bairros.set(chave, promessa);
+  return promessa;
+}
+
+const ANGULO_DOURADO = Math.PI * (3 - Math.sqrt(5));
+
+/** Espalha o enésimo ponto em espiral ao redor do centro, para os restaurantes do mesmo bairro não se sobreporem. */
+export function espalhar([lng, lat]: Posicao, indice: number, raioGraus: number): Posicao {
+  const raio = raioGraus * Math.sqrt(indice + 0.5);
+  const angulo = indice * ANGULO_DOURADO;
+  return [lng + raio * Math.cos(angulo), lat + raio * Math.sin(angulo)];
+}

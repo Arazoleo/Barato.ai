@@ -1,7 +1,10 @@
 import "server-only";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import type { Conta } from "@/features/account/lib/sessao";
+import { buscarPropostas } from "@/features/demand/lib/necessidadesDoRestaurante";
 import {
+  juntarNotificacoes,
+  notificacaoDeProposta,
   notificacoesDoFornecedor,
   notificacoesDoRestaurante,
   type CotacaoDoFornecedor,
@@ -42,7 +45,15 @@ export async function buscarNotificacoes({ tipo, id }: Pick<Conta, "tipo" | "id"
   if (error) {
     throw error;
   }
-  return notificacoesDoRestaurante(data as unknown as CotacaoDoRestaurante[]).slice(0, MAXIMO);
+  // Sem a tabela do radar (SQL ainda não rodado), o sino continua com as cotações.
+  const propostas = await buscarPropostas(id).catch((erro: unknown) => {
+    console.error("[notificacoes] sem as propostas do radar", erro);
+    return [];
+  });
+  return juntarNotificacoes(
+    notificacoesDoRestaurante(data as unknown as CotacaoDoRestaurante[]),
+    propostas.map(notificacaoDeProposta),
+  ).slice(0, MAXIMO);
 }
 
 export interface PreferenciaEmail {
