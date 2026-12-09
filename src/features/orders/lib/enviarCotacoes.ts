@@ -8,14 +8,14 @@ interface PedidoParaEnvio {
   formas_pagamento: string[];
   restaurants: Pick<DadosCotacao, "bairro" | "municipio" | "uf">;
   purchase_request_items: DadosCotacao["itens"];
-  quotes: { id: string; enviada_em: string | null; suppliers: { telefone: string } }[];
+  quotes: { id: string; supplier_id: string; enviada_em: string | null; suppliers: { telefone: string } }[];
 }
 
 async function carregarEnvio(requestId: string) {
   const { data, error } = await getSupabaseServer()
     .from("purchase_requests")
     .select(
-      "entrega_ate, formas_pagamento, restaurants(bairro, municipio, uf), purchase_request_items(produto, quantidade, unidade), quotes(id, enviada_em, suppliers(telefone))",
+      "entrega_ate, formas_pagamento, restaurants(bairro, municipio, uf), purchase_request_items(produto, quantidade, unidade), quotes(id, supplier_id, enviada_em, suppliers(telefone))",
     )
     .eq("id", requestId)
     .order("posicao", { referencedTable: "purchase_request_items" })
@@ -39,12 +39,15 @@ export async function buscarTextoDaCotacao(requestId: string): Promise<string> {
   return (await carregarEnvio(requestId)).mensagem;
 }
 
-/** Envia as cotações do pedido que ainda não foram enviadas. Falha em uma não impede as outras. */
-export async function enviarCotacoes(requestId: string) {
+/**
+ * Envia as cotações do pedido que ainda não foram enviadas, ou só a de um fornecedor.
+ * Falha em uma não impede as outras. Devolve se nenhuma falhou.
+ */
+export async function enviarCotacoes(requestId: string, supplierId?: string): Promise<boolean> {
   const { mensagem, quotes } = await carregarEnvio(requestId);
-  await Promise.all(
+  const envios = await Promise.all(
     quotes
-      .filter((quote) => quote.enviada_em === null)
+      .filter((quote) => quote.enviada_em === null && (!supplierId || quote.supplier_id === supplierId))
       .map((quote) =>
         enviarERegistrar({
           registro: { tabela: "quotes", id: quote.id, colunaData: "enviada_em", colunaErro: "erro_envio" },
@@ -54,4 +57,5 @@ export async function enviarCotacoes(requestId: string) {
         }),
       ),
   );
+  return envios.every(Boolean);
 }

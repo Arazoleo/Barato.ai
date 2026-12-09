@@ -6,5 +6,7 @@ import { enviarCotacoes } from "@/features/orders/lib/enviarCotacoes";
 export const POST = acaoDoPedido({
   nome: "reenviar as mensagens",
   permitida: (pedido) => pedidoAberto(pedido) || pedido.approved_offer_id !== null,
-  executar: (pedido) => (pedidoAberto(pedido) ? enviarCotacoes(pedido.id) : enviarAvisosFinais(pedido.id)),
+  executar: async (pedido) => {
+    await (pedidoAberto(pedido) ? enviarCotacoes(pedido.id) : enviarAvisosFinais(pedido.id));
+  },
 });

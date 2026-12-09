@@ -8,6 +8,7 @@ import { Campo, inputClass } from "@/features/orders/components/Campo";
 import { ChoiceChip } from "@/features/onboarding/components/chat/ChoiceChip";
 import type { PedidoDetalhado } from "@/features/orders/lib/buscarPedido";
 import type { Unidade } from "@/features/quotes/types";
+import { PrecoJusto } from "@/features/prices/components/PrecoJusto";
 import { PreencherPedido } from "@/features/orders/components/PreencherPedido";
 import { categorias, formasPagamento } from "@/features/orders/lib/catalogos";
 import { MAX_ITENS, MAX_PRODUTO } from "@/features/orders/lib/limites";
@@ -34,11 +35,13 @@ const itemVazio = (id: number): ItemForm => ({ id, produto: "", quantidade: "", 
 
 interface NovoPedidoFormProps {
   hoje: string;
+  /** Quantos fornecedores cadastrados recebem o pedido, por categoria. */
+  fornecedores: Record<string, number>;
   /** Pedido que o dono quer repetir. */
   anterior: Pick<PedidoDetalhado, "categoria" | "itens" | "formasPagamento" | "maxRodadas"> | null;
 }
 
-export function NovoPedidoForm({ hoje, anterior }: NovoPedidoFormProps) {
+export function NovoPedidoForm({ hoje, fornecedores, anterior }: NovoPedidoFormProps) {
   const router = useRouter();
   const [categoria, setCategoria] = useState(anterior?.categoria ?? "");
   const [itens, setItens] = useState<ItemForm[]>(
@@ -57,6 +60,8 @@ export function NovoPedidoForm({ hoje, anterior }: NovoPedidoFormProps) {
   const [maxRodadas, setMaxRodadas] = useState(String(anterior?.maxRodadas ?? 2));
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  const alcance = fornecedores[categoria] ?? 0;
 
   const alterarItem = (id: number, dados: Partial<ItemForm>) =>
     setItens((atual) => atual.map((item) => (item.id === id ? { ...item, ...dados } : item)));
@@ -135,6 +140,12 @@ export function NovoPedidoForm({ hoje, anterior }: NovoPedidoFormProps) {
             ))}
           </select>
         </Campo>
+        <p role="status" className="mt-2 text-sm text-slate-600 empty:hidden">
+          {categoria &&
+            (alcance === 0
+              ? "Nenhum fornecedor cadastrado atende esta categoria no seu estado. Envie o pedido e convide alguém na próxima tela."
+              : `${alcance} ${alcance === 1 ? "fornecedor recebe" : "fornecedores recebem"} esta cotação. Você pode convidar mais depois de enviar.`)}
+        </p>
       </section>
 
       <section className={`${cardClass} space-y-4`}>
@@ -201,6 +212,12 @@ export function NovoPedidoForm({ hoje, anterior }: NovoPedidoFormProps) {
               >
                 <Trash2 className="size-4" aria-hidden />
               </Button>
+              <PrecoJusto
+                produto={item.produto}
+                unidade={item.unidade}
+                precoMax={item.precoMax}
+                onUsar={(precoMax) => alterarItem(item.id, { precoMax })}
+              />
             </li>
           ))}
         </ul>
