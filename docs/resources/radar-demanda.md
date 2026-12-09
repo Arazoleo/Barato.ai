@@ -73,11 +73,12 @@ Na proposta recebida, o botão **"Cotar com o agente"** leva a proposta para o f
 - Abre `/orders/new?proposta={id}` com a categoria e os itens já preenchidos: as necessidades ativas do restaurante na
   primeira categoria do fornecedor que tenha necessidade (até 30 itens). O dono confere e preenche o preço máximo, a
   data e o pagamento, com o copiloto de preço (`copiloto-preco.md`).
-- Ao enviar, o pedido segue para os fornecedores da categoria na região, como sempre, e o servidor garante o
-  fornecedor da proposta no pedido com a mesma regra do convite (`aceitarConvite`, `convite-pedido.md`): sem repetir
-  a mensagem se ele já recebeu e sem mandar se o telefone estiver em mais de um cadastro.
+- Ao enviar, a cotação vai **só para o fornecedor da proposta** (ajuste pedido por Leonardo em 09/12/2026, branch
+  `fix/cotar-so-com-fornecedor`): o servidor cria o pedido, tira os fornecedores que a busca por região incluiu
+  (ainda sem mensagem) e manda a cotação para ele com a regra do convite (`aceitarConvite`, `convite-pedido.md`),
+  mesmo que ele esteja fora da busca por região. Sem mandar se o telefone estiver em mais de um cadastro.
 - A proposta só vale para o restaurante que a recebeu. Proposta de outro restaurante ou inexistente: o formulário
-  abre em branco e o pedido segue sem fornecedor extra.
+  abre em branco e o envio com essa proposta responde 404, sem criar pedido.
 - O WhatsApp do fornecedor continua como segunda opção ("Responder no WhatsApp").
 
 ## API

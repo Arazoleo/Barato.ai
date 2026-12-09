@@ -22,4 +22,4 @@ Recurso: `docs/resources/radar-demanda.md`.
 - [ ] Como fornecedor da mesma UF: ver o calor no bairro, o "Em alta", a análise e o restaurante na lista.
 - [ ] "Escrever com IA", editar e enviar; o restaurante vê a proposta no card e no sino.
 - [ ] Desligar "Receber propostas": o restaurante some da lista, mas o calor do bairro continua.
-- [ ] Na proposta, "Cotar com o agente" abre o pedido preenchido; ao enviar, o fornecedor recebe a cotação no WhatsApp e o agente negocia.
+- [ ] Na proposta, "Cotar com o agente" abre o pedido preenchido; ao enviar, só o fornecedor da proposta recebe a cotação no WhatsApp (nenhum outro) e o agente negocia.

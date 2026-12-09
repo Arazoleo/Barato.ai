@@ -3,7 +3,6 @@ import { diaEmSaoPaulo } from "@/lib/datas";
 import { exigirRestaurante } from "@/features/account/lib/sessao";
 import { buscarNecessidadesAtivas, buscarPropostaDoRestaurante } from "@/features/demand/lib/necessidadesDoRestaurante";
 import { pedidoDaProposta } from "@/features/demand/lib/pedidoDaProposta";
-import { categorias, rotulos } from "@/features/orders/lib/catalogos";
 import { NovoPedidoForm } from "@/features/orders/components/NovoPedidoForm";
 import { buscarPedido } from "@/features/orders/lib/buscarPedido";
 import { contarPorCategoria } from "@/features/suppliers/lib/rede";
@@ -39,7 +38,7 @@ export default async function NovoPedidoPage({ searchParams }: NovoPedidoPagePro
         <h1 className="text-2xl font-bold tracking-tight text-titulo sm:text-3xl">Pedir cotação</h1>
         <p className="mt-1 text-sm text-slate-600">
           {proposta && daProposta
-            ? `Pedido a partir da proposta de ${proposta.fornecedor}. O agente manda a cotação para ele e para os outros fornecedores de ${rotulos(categorias, [daProposta.categoria]).toLowerCase()} da região, negocia dentro dos seus limites e traz as ofertas. Preencha o preço máximo de cada item.`
+            ? `Pedido a partir da proposta de ${proposta.fornecedor}. O agente manda a cotação só para ele no WhatsApp, negocia dentro dos seus limites e traz as ofertas. Preencha o preço máximo de cada item.`
             : anterior
               ? "Copiamos os itens do pedido anterior. Confira e escolha a nova data."
               : "Enviamos o pedido aos fornecedores pelo WhatsApp e comparamos as respostas pelo custo real."}

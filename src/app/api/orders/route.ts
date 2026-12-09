@@ -8,6 +8,26 @@ import { aceitarConvite } from "@/features/invites/lib/convite";
 import { enviarCotacoes } from "@/features/orders/lib/enviarCotacoes";
 import { pedidoSchema } from "@/features/orders/lib/pedidoSchema";
 
+/**
+ * Pedido vindo de uma proposta do radar: tira os fornecedores que a busca por região pôs no pedido (ainda sem
+ * mensagem) e manda a cotação só para quem fez a proposta, com a regra do convite.
+ */
+async function cotarSoCom(requestId: string, supplierId: string) {
+  const { error } = await getSupabaseServer()
+    .from("quotes")
+    .delete()
+    .eq("request_id", requestId)
+    .neq("supplier_id", supplierId)
+    .is("enviada_em", null);
+  if (error) {
+    throw error;
+  }
+  const resultado = await aceitarConvite(requestId, supplierId);
+  if (resultado !== "enviada") {
+    console.error(`[pedidos] cotação do pedido ${requestId} não saiu para o fornecedor da proposta: ${resultado}`);
+  }
+}
+
 /** Proposta do radar que virou este pedido (`radar-demanda.md`). */
 const origemSchema = z.object({ propostaId: z.uuid().optional() });
 
@@ -24,13 +44,20 @@ export async function POST(request: Request) {
 
   let requestId: string;
   let token: string;
-  let restaurantId: string;
+  // Fornecedor da proposta do radar: o pedido vai só para ele.
+  let exclusivo: string | null = null;
   try {
     const restaurante = await buscarRestaurante();
     if (!restaurante) {
       return semConta();
     }
-    restaurantId = restaurante.id;
+    if (origem.data.propostaId) {
+      const proposta = await buscarPropostaDoRestaurante(origem.data.propostaId, restaurante.id);
+      if (!proposta) {
+        return NextResponse.json({ error: "Proposta não encontrada." }, { status: 404 });
+      }
+      exclusivo = proposta.supplierId;
+    }
     const criado = await getSupabaseServer()
       .rpc("create_purchase_request", { p_restaurant_id: restaurante.id, p_pedido: parsed.data })
       .single<{ request_id: string; access_token: string }>();
@@ -46,21 +73,13 @@ export async function POST(request: Request) {
 
   // O pedido já existe: se o envio falhar, a tela oferece tentar de novo.
   try {
-    await enviarCotacoes(requestId);
+    if (exclusivo) {
+      await cotarSoCom(requestId, exclusivo);
+    } else {
+      await enviarCotacoes(requestId);
+    }
   } catch (error) {
     console.error(`[pedidos] falha ao enviar as cotações do pedido ${requestId}`, error);
-  }
-  // O fornecedor da proposta entra no pedido mesmo fora da busca por região, como no convite.
-  const { propostaId } = origem.data;
-  if (propostaId) {
-    try {
-      const proposta = await buscarPropostaDoRestaurante(propostaId, restaurantId);
-      if (proposta) {
-        await aceitarConvite(requestId, proposta.supplierId);
-      }
-    } catch (error) {
-      console.error(`[pedidos] falha ao incluir o fornecedor da proposta no pedido ${requestId}`, error);
-    }
   }
   return NextResponse.json({ token }, { status: 201 });
 }

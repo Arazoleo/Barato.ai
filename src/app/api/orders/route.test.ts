@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { somarDias, diaEmSaoPaulo } from "@/lib/datas";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { buscarRestaurante, type Conta } from "@/features/account/lib/sessao";
@@ -37,32 +37,62 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("201: cria o pedido sem a proposta no banco e envia as cotações", async () => {
-  const res = await criar({ ...pedido(), propostaId: PROPOSTA });
+const quotesDelete = { eq: vi.fn(), neq: vi.fn(), is: vi.fn() };
+const from = vi.fn();
+
+it("201: sem proposta, cria o pedido e envia para os fornecedores da região", async () => {
+  const res = await criar(pedido());
   expect(res.status).toBe(201);
   expect(await res.json()).toEqual({ token: "tok" });
   expect(rpc).toHaveBeenCalledWith("create_purchase_request", { p_restaurant_id: "r1", p_pedido: pedido() });
   expect(enviarCotacoes).toHaveBeenCalledWith("p1");
+  expect(buscarPropostaDoRestaurante).not.toHaveBeenCalled();
 });
 
-it("com proposta do próprio restaurante, o fornecedor dela entra no pedido", async () => {
-  vi.mocked(buscarPropostaDoRestaurante).mockResolvedValue({ supplierId: "s1", fornecedor: "Boitatá", categorias: ["carnes_aves"] });
-  await criar({ ...pedido(), propostaId: PROPOSTA });
-  expect(buscarPropostaDoRestaurante).toHaveBeenCalledWith(PROPOSTA, "r1");
-  expect(aceitarConvite).toHaveBeenCalledWith("p1", "s1");
+describe("com proposta do próprio restaurante", () => {
+  beforeEach(() => {
+    vi.mocked(buscarPropostaDoRestaurante).mockResolvedValue({ supplierId: "s1", fornecedor: "Boitatá", categorias: ["carnes_aves"] });
+    quotesDelete.eq.mockReturnValue(quotesDelete);
+    quotesDelete.neq.mockReturnValue(quotesDelete);
+    quotesDelete.is.mockResolvedValue({ error: null });
+    from.mockReturnValue({ delete: () => quotesDelete });
+    vi.mocked(getSupabaseServer).mockReturnValue({ rpc, from } as never);
+    vi.mocked(aceitarConvite).mockResolvedValue("enviada");
+  });
+
+  it("a cotação vai só para o fornecedor da proposta", async () => {
+    const res = await criar({ ...pedido(), propostaId: PROPOSTA });
+    expect(res.status).toBe(201);
+    expect(buscarPropostaDoRestaurante).toHaveBeenCalledWith(PROPOSTA, "r1");
+    expect(rpc).toHaveBeenCalledWith("create_purchase_request", { p_restaurant_id: "r1", p_pedido: pedido() });
+    expect(from).toHaveBeenCalledWith("quotes");
+    expect(quotesDelete.eq).toHaveBeenCalledWith("request_id", "p1");
+    expect(quotesDelete.neq).toHaveBeenCalledWith("supplier_id", "s1");
+    expect(quotesDelete.is).toHaveBeenCalledWith("enviada_em", null);
+    expect(aceitarConvite).toHaveBeenCalledWith("p1", "s1");
+    expect(enviarCotacoes).not.toHaveBeenCalled();
+  });
+
+  it("se a cotação não sai ou a limpeza falha, o pedido continua criado", async () => {
+    vi.mocked(aceitarConvite).mockResolvedValueOnce("telefone_repetido");
+    expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(201);
+    quotesDelete.is.mockResolvedValueOnce({ error: new Error("banco") });
+    expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(201);
+    expect(aceitarConvite).toHaveBeenCalledTimes(1);
+  });
 });
 
-it("proposta de outro restaurante ou sem proposta: nenhum fornecedor extra", async () => {
+it("404 com proposta de outro restaurante, sem criar pedido", async () => {
   vi.mocked(buscarPropostaDoRestaurante).mockResolvedValue(null);
-  await criar({ ...pedido(), propostaId: PROPOSTA });
-  await criar(pedido());
+  expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(404);
+  expect(rpc).not.toHaveBeenCalled();
   expect(aceitarConvite).not.toHaveBeenCalled();
-  expect(buscarPropostaDoRestaurante).toHaveBeenCalledTimes(1);
 });
 
-it("falha ao incluir o fornecedor não derruba o pedido", async () => {
+it("500 se a busca da proposta falhar, sem criar pedido", async () => {
   vi.mocked(buscarPropostaDoRestaurante).mockRejectedValue(new Error("banco"));
-  expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(201);
+  expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(500);
+  expect(rpc).not.toHaveBeenCalled();
 });
 
 it("400 com pedido ou proposta inválidos, 401 sem conta e 500 se o banco falhar", async () => {
