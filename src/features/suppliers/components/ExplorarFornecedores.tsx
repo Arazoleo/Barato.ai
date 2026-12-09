@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Loader2, Search } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { NumeroVivo } from "@/components/ui/NumeroVivo";
 import { cn } from "@/lib/cn";
 import { Fornecedor, idDoCard } from "@/features/suppliers/components/Fornecedor";
@@ -16,6 +17,8 @@ import {
   ordenarPorDistancia,
   type Cidade,
 } from "@/features/suppliers/lib/localizacao";
+import type { PedidoAberto } from "@/features/suppliers/lib/rede";
+import { textoDoConvite } from "@/features/invites/lib/texto";
 import { ChoiceChip } from "@/features/onboarding/components/chat/ChoiceChip";
 import { categorias, rotulos } from "@/features/orders/lib/catalogos";
 import { postJson } from "@/features/orders/lib/postJson";
@@ -30,14 +33,17 @@ interface ExplorarFornecedoresProps {
   municipio: string;
   uf: string;
   centro: Posicao | null;
-  categoriaInicial: string;
+  /** Pedidos abertos do dono. Com um escolhido, o convite leva a ele. */
+  pedidos: PedidoAberto[];
+  pedidoInicial: PedidoAberto | null;
 }
 
 /** Procura no mapa atacadistas perto do dono, ou na cidade do cadastro, que ainda não estão no Barato.ai. O dono convida pelo próprio telefone. */
-export function ExplorarFornecedores({ municipio, uf, centro, categoriaInicial }: ExplorarFornecedoresProps) {
+export function ExplorarFornecedores({ municipio, uf, centro, pedidos, pedidoInicial }: ExplorarFornecedoresProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<MapaDeFornecedores | null>(null);
-  const [categoria, setCategoria] = useState(categoriaInicial);
+  const [categoria, setCategoria] = useState(pedidoInicial?.categoria ?? "hortifruti");
+  const [pedido, setPedido] = useState(pedidoInicial);
   const [fornecedores, setFornecedores] = useState<FornecedorNoMapa[] | null>(null);
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
@@ -49,10 +55,12 @@ export function ExplorarFornecedores({ municipio, uf, centro, categoriaInicial }
   const [onde, setOnde] = useState<{ municipio: string | null; voce: Posicao | null }>({ municipio, voce: null });
 
   const nomeDaCategoria = rotulos(categorias, [categoria]).toLowerCase();
-  const convite = fornecedores
-    ? `Olá! Tenho um restaurante em ${onde.municipio} e faço cotações de ${nomeDaCategoria} pelo Barato.ai. ` +
-      `Para receber meus próximos pedidos, é só se cadastrar: ${window.location.origin}`
-    : "";
+  const montarConvite = () =>
+    pedido
+      ? textoDoConvite(window.location.origin, pedido.token, pedido.categoria)
+      : `Olá! Tenho um restaurante em ${onde.municipio} e faço cotações de ${nomeDaCategoria} pelo Barato.ai. ` +
+        `Para receber meus próximos pedidos, é só se cadastrar: ${window.location.origin}`;
+  const convite = fornecedores ? montarConvite() : "";
   const noMapa = fornecedores?.filter(({ posicao }) => posicao).length ?? 0;
 
   const escolher = useCallback((cnpj: string) => {
@@ -89,6 +97,11 @@ export function ExplorarFornecedores({ municipio, uf, centro, categoriaInicial }
     setCopiado(false);
     setErro(null);
     mapaRef.current?.limpar();
+  };
+
+  const escolherPedido = (novo: PedidoAberto | null) => {
+    setPedido(novo);
+    recomecar(novo?.categoria ?? categoria);
   };
 
   const buscar = async () => {
@@ -143,23 +156,51 @@ export function ExplorarFornecedores({ municipio, uf, centro, categoriaInicial }
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-titulo sm:text-3xl">Encontrar fornecedores</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Atacadistas da região que ainda não estão no Barato.ai. Quem você convidar e se cadastrar recebe os seus
-          próximos pedidos.
+          Atacadistas da região que ainda não estão no Barato.ai.{" "}
+          {pedido
+            ? "Quem aceitar o seu convite recebe este pedido na hora, pelo WhatsApp do agente."
+            : "Quem você convidar e se cadastrar recebe os seus próximos pedidos."}
         </p>
       </header>
 
       <div className="space-y-4">
-        <div role="radiogroup" aria-label="Categoria" className="flex flex-wrap gap-2">
-          {categorias.map((opcao) => (
-            <ChoiceChip
-              key={opcao.value}
-              option={opcao}
-              multiple={false}
-              selected={categoria === opcao.value}
-              onClick={() => !buscando && recomecar(opcao.value)}
-            />
-          ))}
-        </div>
+        {pedidos.length > 0 && (
+          <div className="space-y-2">
+            <p id="para-qual-pedido" className="text-sm font-semibold text-titulo">
+              Para qual pedido?
+            </p>
+            <div role="radiogroup" aria-labelledby="para-qual-pedido" className="flex flex-wrap gap-2">
+              {pedidos.map((aberto) => (
+                <ChoiceChip
+                  key={aberto.token}
+                  option={{ value: aberto.token, label: `${rotulos(categorias, [aberto.categoria])}: ${aberto.produtos}` }}
+                  multiple={false}
+                  selected={pedido?.token === aberto.token}
+                  onClick={() => !buscando && escolherPedido(aberto)}
+                />
+              ))}
+              <ChoiceChip
+                option={{ value: "proximos", label: "Próximos pedidos" }}
+                multiple={false}
+                selected={pedido === null}
+                onClick={() => !buscando && escolherPedido(null)}
+              />
+            </div>
+          </div>
+        )}
+        {!pedido && (
+          <div role="radiogroup" aria-label="Categoria" className="flex flex-wrap gap-2">
+            {categorias.map((opcao) => (
+              <ChoiceChip
+                key={opcao.value}
+                option={opcao}
+                multiple={false}
+                selected={categoria === opcao.value}
+                onClick={() => !buscando && recomecar(opcao.value)}
+              />
+            ))}
+          </div>
+        )}
         <div role="radiogroup" aria-label="Onde procurar" className="flex flex-wrap gap-2">
           {[
             { value: "perto", label: "Perto de mim" },
@@ -178,6 +219,11 @@ export function ExplorarFornecedores({ municipio, uf, centro, categoriaInicial }
           {buscando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
           {buscando ? "Procurando..." : "Procurar no mapa"}
         </Button>
+        {pedido && (
+          <Link href={`/orders/${pedido.token}`} className={buttonClass("ghost", "py-3")}>
+            Voltar ao pedido
+          </Link>
+        )}
         {erro && (
           <p role="alert" className="text-sm font-medium text-red-600">
             {erro}
@@ -221,13 +267,13 @@ export function ExplorarFornecedores({ municipio, uf, centro, categoriaInicial }
         <section aria-label="Fornecedores encontrados" className={cn("min-w-0 lg:col-span-2", semMapa && "lg:col-span-5")}>
           {!fornecedores ? (
             <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
-              Escolha a categoria e toque em &quot;Procurar no mapa&quot;.
+              {pedido ? "Toque" : "Escolha a categoria e toque"} em &quot;Procurar no mapa&quot;.
             </p>
           ) : (
             <div className="space-y-3 lg:flex lg:h-[34rem] lg:flex-col">
               <p className="text-xs text-slate-600">
                 {fornecedores.length === 0
-                  ? `Nenhum atacadista novo de ${nomeDaCategoria} em ${onde.municipio}. Tente outra categoria.`
+                  ? `Nenhum atacadista novo de ${nomeDaCategoria} em ${onde.municipio}.${pedido ? "" : " Tente outra categoria."}`
                   : "Dados públicos da Receita Federal, que podem estar desatualizados. O pino pode ser aproximado."}
               </p>
               {fornecedores.length > 0 && (

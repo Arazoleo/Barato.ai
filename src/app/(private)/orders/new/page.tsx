@@ -3,6 +3,7 @@ import { diaEmSaoPaulo } from "@/lib/datas";
 import { exigirRestaurante } from "@/features/account/lib/sessao";
 import { NovoPedidoForm } from "@/features/orders/components/NovoPedidoForm";
 import { buscarPedido } from "@/features/orders/lib/buscarPedido";
+import { contarPorCategoria } from "@/features/suppliers/lib/rede";
 
 export const metadata: Metadata = { title: "Pedir cotação | Grupo Barato.ai" };
 
@@ -14,7 +15,10 @@ export default async function NovoPedidoPage({ searchParams }: NovoPedidoPagePro
   const { repetir } = await searchParams;
   const token = typeof repetir === "string" ? repetir : null;
   const conta = await exigirRestaurante(token ? `/orders/new?repetir=${encodeURIComponent(token)}` : "/orders/new");
-  const anterior = token ? await buscarPedido(token, conta.id) : null;
+  const [anterior, fornecedores] = await Promise.all([
+    token ? buscarPedido(token, conta.id) : null,
+    contarPorCategoria(conta.uf),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -30,6 +34,7 @@ export default async function NovoPedidoPage({ searchParams }: NovoPedidoPagePro
       <NovoPedidoForm
         key={anterior?.id}
         hoje={diaEmSaoPaulo()}
+        fornecedores={fornecedores}
         anterior={
           anterior && {
             categoria: anterior.categoria,

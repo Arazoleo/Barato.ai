@@ -43,6 +43,9 @@ Recebe a cotação o fornecedor cadastrado que:
 
 Forma de pagamento e dia de entrega não filtram nesta etapa: são avaliados na oferta.
 
+A tela de novo pedido mostra quantos fornecedores passam nesse filtro. Depois de criado, o dono pode convidar mais
+(`convite-pedido.md`).
+
 ## Mensagem ao fornecedor
 
 Texto fixo, sem IA: itens com quantidade, bairro e cidade da entrega, data limite, formas de

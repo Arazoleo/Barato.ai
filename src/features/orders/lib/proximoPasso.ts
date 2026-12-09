@@ -17,7 +17,7 @@ export function proximoPasso({
   if (cotacoes.length === 0) {
     return {
       titulo: "Nenhum fornecedor para este pedido",
-      texto: "Ninguém cadastrado vende essa categoria no seu estado pelo WhatsApp. Procure no mapa e convide.",
+      texto: "Ninguém cadastrado vende essa categoria no seu estado pelo WhatsApp. Convide alguém: quem aceitar recebe este pedido na hora.",
       agir: true,
     };
   }

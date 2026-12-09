@@ -33,7 +33,8 @@ globo girando → voo até a cidade, com radar → um pino por fornecedor
 o dono liga, abre o próprio WhatsApp com o convite escrito ou copia o convite
 ```
 
-Quem aceita se cadastra pelo onboarding e recebe os **próximos** pedidos.
+Quem aceita se cadastra pelo onboarding e recebe os **próximos** pedidos. Desde 09/12/2026, a busca aberta a partir
+de um pedido manda o convite daquele pedido, e quem aceita o recebe na hora (`convite-pedido.md`).
 
 ## Regras
 
@@ -52,7 +53,7 @@ Quem aceita se cadastra pelo onboarding e recebe os **próximos** pedidos.
 - "Perto de mim" é o padrão e pede permissão ao navegador. Se ela for negada, vale a cidade do cadastro, com aviso.
 - A Receita guarda celulares antigos com 8 dígitos. Números que começam com 6 a 9 recebem o
   nono dígito e o botão do WhatsApp. Os outros são fixos: só "Ligar".
-- O convite diz a cidade, a categoria e o endereço do site. Não leva o nome do restaurante, os
+- Sem pedido escolhido, o convite diz a cidade, a categoria e o endereço do site. Não leva o nome do restaurante, os
   itens, os preços nem o link do pedido.
 - O resultado fica em cache por 24 horas, por cidade e categoria.
 - Telefone inventado, como 99999-9999, fica de fora.
