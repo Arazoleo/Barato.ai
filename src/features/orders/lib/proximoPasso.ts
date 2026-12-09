@@ -1,3 +1,4 @@
+import { podeAprovar } from "@/features/negotiation/lib/contraproposta";
 import type { PedidoDetalhado } from "@/features/orders/lib/buscarPedido";
 
 export interface ProximoPasso {
@@ -8,7 +9,11 @@ export interface ProximoPasso {
 }
 
 /** Diz ao dono o que fazer agora em um pedido aberto. */
-export function proximoPasso({ cotacoes, ranking }: Pick<PedidoDetalhado, "cotacoes" | "ranking">): ProximoPasso {
+export function proximoPasso({
+  cotacoes,
+  ranking,
+  foraDoRanking,
+}: Pick<PedidoDetalhado, "cotacoes" | "ranking" | "foraDoRanking">): ProximoPasso {
   if (cotacoes.length === 0) {
     return {
       titulo: "Nenhum fornecedor para este pedido",
@@ -38,6 +43,13 @@ export function proximoPasso({ cotacoes, ranking }: Pick<PedidoDetalhado, "cotac
     return {
       titulo: "Confira uma resposta no WhatsApp",
       texto: "O agente não conseguiu ler a última mensagem de um fornecedor. Veja qual em Conversas.",
+      agir: true,
+    };
+  }
+  if (foraDoRanking.some(({ avaliacao }) => podeAprovar(avaliacao))) {
+    return {
+      titulo: "Chegou uma oferta fora dos seus limites",
+      texto: "Você pode aprovar assim mesmo, pedir uma condição melhor ou esperar outras ofertas.",
       agir: true,
     };
   }

@@ -28,7 +28,7 @@ os concorrentes.
 ## Pedido ao vivo (`/orders/{token}`)
 
 - **O que fazer agora:** faixa no topo do pedido aberto (`proximoPasso.ts`): convidar fornecedores, escolher uma oferta,
-  reenviar a mensagem (com o motivo da falha), conferir uma resposta ou só esperar.
+  decidir sobre uma fora dos limites, reenviar a mensagem (com o motivo da falha), conferir uma resposta ou só esperar.
 - **Ao vivo:** o agente no centro e os fornecedores em volta, com a situação de cada um, e os
   números de contatados, respostas, ofertas e negociações.
 - **Conversas:** mensagens do bot e do fornecedor em cada cotação, só para leitura.

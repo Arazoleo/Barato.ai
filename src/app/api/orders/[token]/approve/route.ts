@@ -15,7 +15,7 @@ export const POST = acaoDoPedido({
     }
     if (!(await aprovarOferta(pedido.id, corpo.data.offerId))) {
       return NextResponse.json(
-        { error: "Esta oferta mudou ou saiu dos seus limites. Revise antes de aprovar." },
+        { error: "Esta oferta mudou ou não pode mais ser aprovada. Revise antes de continuar." },
         { status: 409 },
       );
     }
