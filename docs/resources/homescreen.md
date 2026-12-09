@@ -23,6 +23,23 @@ inicia a conversa de cadastro.
 
 ## Conteúdo da WelcomeScreen
 
+Desde 09/12/2026 (pedido por Leonardo, com o conceito da isla.to como referência, não o estilo nem as cores; branch
+`feat/landing-narrativa`), a tela conta a história em rolagem, em `src/features/onboarding/components/landing/`:
+
+1. **Abertura**: promessa, "Fazer cadastro" e "Já tenho conta", e o **quadro ao vivo** (`PipelineAoVivo.tsx`): um
+   pedido fictício de 50 kg de tomate passa por "Cotação enviada", "Oferta recebida", "Negociando" e "Condição
+   final"; no fim, o melhor custo real se destaca com a economia e o botão "Aprovar". Fornecedores e valores
+   fictícios (`pipeline.ts`).
+2. **Comprar sozinho × com o Barato.ai** (`Comparacao.tsx`): as dores são riscadas uma a uma e os ganhos aparecem.
+3. **O que você ganha**: três cards.
+4. **Como funciona**: os quatro passos e uma conversa fictícia do agente no WhatsApp (`ConversaDemo.tsx`), com o
+   pedido para cobrir a melhor oferta (`negociacao.md`).
+5. **Para fornecedores**: o Radar de demanda (`radar-demanda.md`), com o globo 3D.
+6. **Fechamento**: chamada para o cadastro.
+
+As seções entram ao chegar na tela (`Revelar.tsx`). Com "reduzir movimento", tudo aparece parado e o quadro mostra o
+resultado final. As animações só rodam com a seção na tela.
+
 Desde 09/12/2026 (pedido por Leonardo; Ana revisa no PR), a tela é um painel escuro com um **globo 3D** à direita
 (`GloboDeCotacoes.tsx` e `globo.ts`, com three.js): pontos formam a esfera, e arcos laranja saem de São Paulo, como
 cotações enviadas; parte volta em azul, como ofertas recebidas. Uma legenda explica as cores.
