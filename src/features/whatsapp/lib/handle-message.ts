@@ -20,21 +20,7 @@ export type EvolutionMessageData = {
   contextInfo?: ContextInfo;
 };
 
-/** No máximo um vínculo preenchido. */
-type Sender = { supplier_id: string | null; restaurant_id: string | null };
-
-const NO_SENDER: Sender = { supplier_id: null, restaurant_id: null };
-
 const PHONE_JID_SUFFIX = "@s.whatsapp.net";
-
-const TYPE_LABELS: Record<string, string> = {
-  conversation: "texto",
-  extendedTextMessage: "texto",
-  imageMessage: "imagem",
-  audioMessage: "áudio",
-  documentMessage: "documento",
-  documentWithCaptionMessage: "documento",
-};
 
 /** "audio/ogg; codecs=opus" -> "ogg" */
 function extensionFromMime(mimetype: string) {
@@ -47,17 +33,16 @@ function senderPhoneJid(key: EvolutionMessageData["key"]) {
   return candidates.find((jid) => jid?.endsWith(PHONE_JID_SUFFIX)) ?? null;
 }
 
-/** Sem telefone, sem cadastro ou com mais de um, a mensagem fica sem vínculo. */
-async function findSender(phoneJid: string | null): Promise<Sender> {
+/** Fornecedor dono do telefone. Nulo se não houver cadastro ou se o número estiver em mais de um. */
+async function findSupplier(phoneJid: string | null): Promise<string | null> {
   if (!phoneJid) {
-    return NO_SENDER;
+    return null;
   }
   const { data, error } = await getSupabaseServer().rpc("find_whatsapp_sender", { phone: phoneJid });
   if (error) {
-    console.error("[whatsapp] falha ao buscar o remetente", error);
-    return NO_SENDER;
+    throw error;
   }
-  return (data as Sender[] | null)?.[0] ?? NO_SENDER;
+  return (data as { supplier_id: string | null }[])[0]?.supplier_id ?? null;
 }
 
 /** Baixa a mídia da Evolution, guarda no bucket e liga à mensagem. */
@@ -82,19 +67,22 @@ async function saveMedia(messageId: string, rowId: string, atendimento: object) 
   }
 }
 
+/** Só atende fornecedor cadastrado. As outras mensagens não são gravadas nem respondidas: o número pode ser pessoal. */
 export async function handleMessage(data: EvolutionMessageData) {
   const { key } = data;
   const phoneJid = senderPhoneJid(key);
   if (!numeroPermitido(phoneJid)) {
     return;
   }
+  const supplierId = await findSupplier(phoneJid);
+  if (!supplierId) {
+    return;
+  }
 
   const supabase = getSupabaseServer();
   const { text, media } = extractContent(data.message);
-  const sender = await findSender(phoneJid);
   // Com mídia, a mensagem só entra na conversa depois que o arquivo estiver salvo.
-  const pendente = () =>
-    sender.supplier_id ? { atendimento: "pendente", atendimento_em: new Date().toISOString() } : {};
+  const pendente = () => ({ atendimento: "pendente", atendimento_em: new Date().toISOString() });
 
   // upsert por message_id: evita reprocessar eventos reenviados.
   const { data: inserted, error } = await supabase
@@ -109,8 +97,7 @@ export async function handleMessage(data: EvolutionMessageData) {
         type: data.messageType,
         text_content: text,
         media_mime_type: media?.mimetype ?? null,
-        supplier_id: sender.supplier_id,
-        restaurant_id: sender.restaurant_id,
+        supplier_id: supplierId,
         payload: data,
         ...(text && !media ? pendente() : {}),
       },
@@ -136,13 +123,8 @@ export async function handleMessage(data: EvolutionMessageData) {
     }
   }
 
-  if (!sender.supplier_id) {
-    const label = TYPE_LABELS[data.messageType] ?? data.messageType;
-    await sendText(key.remoteJid, `Recebi sua mensagem de ${label}`);
-    return;
-  }
   if (text || media) {
-    await conversar({ supplierId: sender.supplier_id, messageId: rowId, destino: key.remoteJid });
+    await conversar({ supplierId, messageId: rowId, destino: key.remoteJid });
   } else if (data.messageType === "videoMessage") {
     await sendText(key.remoteJid, ARQUIVO_NAO_ACEITO);
   }

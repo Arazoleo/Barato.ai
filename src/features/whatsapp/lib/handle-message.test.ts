@@ -13,7 +13,7 @@ const PHONE = "5511987654321@s.whatsapp.net";
 /** Supabase falso com cada operação usada por handleMessage substituível por teste. */
 function fakeSupabase() {
   const db = {
-    rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
+    rpc: vi.fn().mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null }),
     upsert: vi.fn(),
     upsertResult: { data: [{ id: "row-1" }], error: null } as { data: unknown; error: unknown },
     update: vi.fn(),
@@ -84,11 +84,23 @@ describe("handleMessage", () => {
   it("com a trava, atende quem está na lista", async () => {
     vi.stubEnv("WHATSAPP_NUMEROS_PERMITIDOS", "(11) 98765-4321");
     await handleMessage(message({ key: { id: "MSG1", remoteJid: "123@lid", senderPn: PHONE } }));
-    expect(sendText).toHaveBeenCalledOnce();
+    expect(conversar).toHaveBeenCalledOnce();
   });
 
-  it("grava texto ligado ao remetente e responde", async () => {
-    db.rpc.mockResolvedValue({ data: [{ supplier_id: null, restaurant_id: "rest-1" }], error: null });
+  it.each([
+    ["restaurante", [{ supplier_id: null, restaurant_id: "rest-1" }]],
+    ["número sem cadastro ou em mais de um", []],
+  ])("%s: não grava nem responde", async (_caso, data) => {
+    db.rpc.mockResolvedValue({ data, error: null });
+    await handleMessage(message());
+    await handleMessage(message({ messageType: "imageMessage", message: { imageMessage: {} } }));
+    expect(db.upsert).not.toHaveBeenCalled();
+    expect(getMediaBase64).not.toHaveBeenCalled();
+    expect(conversar).not.toHaveBeenCalled();
+    expect(sendText).not.toHaveBeenCalled();
+  });
+
+  it("grava o texto ligado ao fornecedor", async () => {
     await handleMessage(message());
 
     expect(db.rpc).toHaveBeenCalledWith("find_whatsapp_sender", { phone: PHONE });
@@ -100,12 +112,9 @@ describe("handleMessage", () => {
       type: "conversation",
       text_content: "Olá",
       media_mime_type: null,
-      supplier_id: null,
-      restaurant_id: "rest-1",
+      supplier_id: "sup-1",
     });
-    expect(gravado(db)).not.toHaveProperty("atendimento");
     expect(db.upsert.mock.calls[0][1]).toEqual({ onConflict: "message_id", ignoreDuplicates: true });
-    expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua mensagem de texto");
   });
 
   it("remoteJid @lid usa o telefone de senderPn para achar o remetente", async () => {
@@ -114,23 +123,23 @@ describe("handleMessage", () => {
     expect(gravado(db).phone_jid).toBe(PHONE);
   });
 
-  it("sem JID de telefone não busca remetente e grava sem vínculo", async () => {
+  it("sem JID de telefone não busca nem grava", async () => {
     await handleMessage(message({ key: { id: "MSG1", remoteJid: "123@lid" } }));
     expect(db.rpc).not.toHaveBeenCalled();
-    expect(gravado(db)).toMatchObject({ supplier_id: null, restaurant_id: null });
+    expect(db.upsert).not.toHaveBeenCalled();
   });
 
-  it("falha na busca do remetente não impede a gravação", async () => {
-    db.rpc.mockResolvedValue({ data: null, error: { message: "rpc falhou" } });
-    await handleMessage(message());
-    expect(gravado(db)).toMatchObject({ supplier_id: null, restaurant_id: null });
-    expect(sendText).toHaveBeenCalled();
+  it("falha na busca do remetente é propagada, sem gravar nem responder", async () => {
+    db.rpc.mockResolvedValue({ data: null, error: new Error("rpc falhou") });
+    await expect(handleMessage(message())).rejects.toThrow("rpc falhou");
+    expect(db.upsert).not.toHaveBeenCalled();
+    expect(sendText).not.toHaveBeenCalled();
   });
 
   it("mensagem repetida (upsert sem linha nova) não responde de novo", async () => {
     db.upsertResult = { data: [], error: null };
     await handleMessage(message());
-    expect(sendText).not.toHaveBeenCalled();
+    expect(conversar).not.toHaveBeenCalled();
   });
 
   it("erro ao gravar é propagado", async () => {
@@ -147,9 +156,8 @@ describe("handleMessage", () => {
     expect(gravado(db)).toMatchObject({ text_content: null, media_mime_type: mimetype });
     expect(db.storageBucket).toHaveBeenCalledWith("whatsapp-media");
     expect(db.upload).toHaveBeenCalledWith("MSG1.ogg", expect.any(Buffer), { contentType: mimetype, upsert: true });
-    expect(db.update).toHaveBeenCalledWith({ media_path: "MSG1.ogg", media_mime_type: mimetype });
+    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ media_path: "MSG1.ogg", media_mime_type: mimetype }));
     expect(db.eq).toHaveBeenCalledWith("id", "row-1");
-    expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua mensagem de áudio");
   });
 
   it("mimetype sem subtipo vira extensão .bin", async () => {
@@ -176,7 +184,6 @@ describe("handleMessage", () => {
   });
 
   it("falha na mídia pede para reenviar e não entra na conversa", async () => {
-    db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
     vi.mocked(getMediaBase64).mockResolvedValue({ buffer: Buffer.from("x"), mimetype: "image/jpeg" });
     db.upload.mockResolvedValue({ error: new Error("upload falhou") });
     await handleMessage(message({ messageType: "imageMessage", message: { imageMessage: {} } }));
@@ -185,10 +192,6 @@ describe("handleMessage", () => {
   });
 
   describe("fornecedor", () => {
-    beforeEach(() => {
-      db.rpc.mockResolvedValue({ data: [{ supplier_id: "sup-1", restaurant_id: null }], error: null });
-    });
-
     const pendente = { atendimento: "pendente", atendimento_em: expect.any(String) };
 
     it("texto entra na conversa, sem resposta imediata", async () => {
@@ -216,10 +219,5 @@ describe("handleMessage", () => {
       await handleMessage(message({ messageType: "videoMessage", message: {} }));
       expect(sendText).toHaveBeenCalledExactlyOnceWith(PHONE, expect.stringContaining("texto, áudio, foto ou PDF"));
     });
-  });
-
-  it("tipo sem rótulo conhecido responde com o nome do tipo", async () => {
-    await handleMessage(message({ messageType: "stickerMessage", message: {} }));
-    expect(sendText).toHaveBeenCalledWith(PHONE, "Recebi sua mensagem de stickerMessage");
   });
 });
