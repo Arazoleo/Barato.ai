@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MapPinned, RotateCcw } from "lucide-react";
 import { AtualizarSozinho } from "@/components/ui/AtualizarSozinho";
 import { buttonClass } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 import { calcularLimiteCentavos } from "@/features/quotes/lib/elegibilidade";
 import { AoVivo } from "@/features/orders/components/AoVivo";
 import { AprovarOferta } from "@/features/orders/components/AprovarOferta";
@@ -10,6 +11,7 @@ import { OfertaCard } from "@/features/orders/components/OfertaCard";
 import { PedidoAcoes } from "@/features/orders/components/PedidoAcoes";
 import { podeNegociar } from "@/features/negotiation/lib/contraproposta";
 import { RecusarOferta } from "@/features/orders/components/RecusarOferta";
+import { proximoPasso } from "@/features/orders/lib/proximoPasso";
 import type { Conversa } from "@/features/orders/lib/buscarConversas";
 import type {
   OfertaDoFornecedor,
@@ -44,6 +46,7 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
     aprovada,
   } = pedido;
   const aberto = pedido.status === "aberto";
+  const passo = aberto ? proximoPasso(pedido) : null;
   const podeReenviar = cotacoes.some(
     ({ situacao }) =>
       situacao === "aviso_pendente" || (aberto && situacao === "nao_enviada"),
@@ -90,6 +93,18 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
           {rotulos(formasPagamento, pedido.formasPagamento)} · Limite de{" "}
           {formatarCentavos(calcularLimiteCentavos(itens))} já entregue
         </p>
+        {passo && (
+          <div
+            role="status"
+            className={cn(
+              "rounded-2xl border p-4",
+              passo.agir ? "border-accent-500 bg-accent-50" : "border-brand-200 bg-brand-50/50",
+            )}
+          >
+            <p className="font-semibold break-words text-titulo">{passo.titulo}</p>
+            <p className="mt-1 text-sm text-slate-600">{passo.texto}</p>
+          </div>
+        )}
         {(aberto || podeReenviar) && (
           <PedidoAcoes
             token={token}

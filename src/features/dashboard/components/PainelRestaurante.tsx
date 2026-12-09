@@ -3,7 +3,6 @@ import { ArrowRight, BadgeCheck, MessageCircle, Package, Plus, Tag, type LucideI
 import { AtualizarSozinho } from "@/components/ui/AtualizarSozinho";
 import { buttonClass } from "@/components/ui/Button";
 import { NumeroVivo } from "@/components/ui/NumeroVivo";
-import { SeloAoVivo } from "@/components/ui/SeloAoVivo";
 import { cn } from "@/lib/cn";
 import { PedidoCard } from "@/features/dashboard/components/PedidoCard";
 import { resumirPainel, situacaoDoPedido, type SituacaoPedido } from "@/features/dashboard/lib/resumo";
@@ -56,7 +55,6 @@ export function PainelRestaurante({ nome, pedidos, filtro }: PainelRestaurantePr
       {abertos > 0 && <AtualizarSozinho />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          {abertos > 0 && <SeloAoVivo />}
           <h1 className="text-2xl font-bold tracking-tight break-words text-titulo sm:text-3xl">Olá, {nome}</h1>
           <p className="text-sm text-slate-600">
             {abertos > 0 ? "Veja o que o agente está fazendo por você agora." : "Nenhuma cotação em andamento."}

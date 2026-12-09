@@ -5,6 +5,7 @@ import { getSupabaseServer } from "@/lib/supabase/server";
 import { avaliarOferta } from "@/features/quotes/lib/elegibilidade";
 import { montarRanking, type OfertaAvaliada } from "@/features/quotes/lib/ranking";
 import type { ItemPedido, Oferta, Unidade } from "@/features/quotes/types";
+import { ERRO_DA_TRAVA } from "@/features/whatsapp/lib/numerosPermitidos";
 import { aguardandoResposta } from "@/features/negotiation/lib/contrapropostas";
 
 /** Quantos pedidos o painel mostra. */
@@ -33,6 +34,7 @@ interface OfferRow {
 interface QuoteRow {
   id: string;
   enviada_em: string | null;
+  erro_envio: string | null;
   negociacao_encerrada: boolean;
   aviso_final_em: string | null;
   suppliers: { nome: string; telefone: string; pedido_minimo: number | null; formas_pagamento: string[] };
@@ -102,6 +104,8 @@ export interface PedidoDetalhado {
     fornecedor: string;
     situacao: SituacaoCotacao;
     contatado: boolean;
+    /** O envio parou em `WHATSAPP_NUMEROS_PERMITIDOS`. */
+    bloqueadaPelaTrava: boolean;
     /** Mandou alguma mensagem sobre esta cotação, com ou sem oferta. */
     respondeu: boolean;
     temOferta: boolean;
@@ -168,7 +172,7 @@ export async function carregarPedidos(coluna: "id" | "restaurant_id", valor: str
     .select(
       `id, access_token, created_at, status, approved_offer_id, max_rodadas, categoria, entrega_ate, formas_pagamento,
        purchase_request_items(id, produto, quantidade, unidade, preco_max),
-       quotes(id, enviada_em, negociacao_encerrada, aviso_final_em,
+       quotes(id, enviada_em, erro_envio, negociacao_encerrada, aviso_final_em,
          suppliers(nome, telefone, pedido_minimo, formas_pagamento),
          offers(id, frete, taxas, pedido_minimo, data_entrega, formas_pagamento, prazo_pagamento_dias, valida_ate,
            recusada_em, created_at, offer_items(request_item_id, descricao, preco_embalagem, quantidade_embalagem, fracionavel)),
@@ -243,6 +247,7 @@ function detalhar(row: PedidoRow): PedidoDetalhado {
       fornecedor: quote.suppliers.nome,
       situacao: situacaoDa(quote, row.approved_offer_id !== null),
       contatado: quote.enviada_em !== null,
+      bloqueadaPelaTrava: quote.erro_envio === ERRO_DA_TRAVA,
       respondeu: quote.whatsapp_messages.length > 0 || quote.offers.length > 0,
       temOferta: quote.offers.length > 0,
       rodadasEnviadas: quote.counteroffers.filter((c) => c.enviada_em).length,

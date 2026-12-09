@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { exigirRestaurante } from "@/features/account/lib/sessao";
 import { ExplorarFornecedores } from "@/features/suppliers/components/ExplorarFornecedores";
-import { centroDaCidade } from "@/features/suppliers/lib/localizar";
+import { centroDaCidade } from "@/features/suppliers/lib/centroDaCidade";
 import { categoriaSchema } from "@/features/onboarding/lib/onboardingSchema";
 
 export const metadata: Metadata = { title: "Fornecedores no mapa | Grupo Barato.ai" };
@@ -15,6 +15,6 @@ export default async function FornecedoresPage({ searchParams }: FornecedoresPag
   const categoria = pedida.success ? pedida.data : "hortifruti";
   const { municipio, uf } = await exigirRestaurante(`/suppliers?categoria=${categoria}`);
   return (
-    <ExplorarFornecedores municipio={municipio} centro={await centroDaCidade(municipio, uf)} categoriaInicial={categoria} />
+    <ExplorarFornecedores municipio={municipio} uf={uf} centro={await centroDaCidade(municipio, uf)} categoriaInicial={categoria} />
   );
 }
