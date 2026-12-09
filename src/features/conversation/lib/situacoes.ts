@@ -21,8 +21,10 @@ export const faltaInformar = (faltando: string[]): Situacao => ({
 const ENCAIXE_DA_PROPOSTA =
   "Escreva {proposta} exatamente uma vez, no lugar do que você pede: o sistema troca por um texto como \"Tomate a R$ ... (20 kg) e frete a R$ ...\". Exemplo de encaixe: \"Consegue fazer {proposta}?\". Diga, com suas palavras, que se não der ele pode falar até onde chega.";
 
-export const contraproposta = (proposta: string, textoFixo: string): Situacao => ({
-  objetivo: `Agradeça pela oferta e peça uma condição melhor. ${ENCAIXE_DA_PROPOSTA}`,
+export const contraproposta = (proposta: string, textoFixo: string, cobrir = false): Situacao => ({
+  objetivo: cobrir
+    ? `Agradeça pela oferta e conte que chegou uma condição mais em conta. Sem dizer de quem e sem escrever valores, pergunte se ele consegue cobrir. ${ENCAIXE_DA_PROPOSTA}`
+    : `Agradeça pela oferta e peça uma condição melhor. ${ENCAIXE_DA_PROPOSTA}`,
   textoFixo,
   proposta,
 });

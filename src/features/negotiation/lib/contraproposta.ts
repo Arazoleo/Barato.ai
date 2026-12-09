@@ -5,6 +5,8 @@ import type { Contraproposta } from "@/features/negotiation/types";
 
 const DESCONTO = 5;
 const DESCONTO_ACIMA_DO_LIMITE = 10;
+/** Acima deste desconto, cobrir a melhor oferta seria um pedido irreal: vale a regra de sempre. */
+const COBRIR_ATE = 20;
 
 /** Com estes motivos, ainda falta informação ou a oferta já não vale: não há o que negociar. */
 const IMPEDEM_NEGOCIACAO: Motivo[] = [
@@ -83,4 +85,33 @@ export function decidirContraproposta(situacao: SituacaoDaOferta & { rodada: num
 
   const completa = comPedidoMinimo(proposta, situacao);
   return pontosDe(completa).length > 0 ? completa : null;
+}
+
+/**
+ * Pede para cobrir a 1ª colocada (`negociacao.md`, "Cobrir a melhor oferta"): o mesmo desconto em todos os itens,
+ * para o custo real desta oferta não passar de `alvoCentavos`, o total da 1ª colocada já com frete. Frete e taxas
+ * ficam como estão. Nulo se não houver o que negociar, se a oferta já custar isso ou se o desconto passar de 20%.
+ */
+export function cobrirMelhorOferta(situacao: SituacaoDaOferta, alvoCentavos: number): Contraproposta | null {
+  const { pedido, oferta, avaliacao } = situacao;
+  const total = avaliacao.custo.totalCentavos;
+  if (!podeNegociar(avaliacao) || total === null || total <= alvoCentavos) {
+    return null;
+  }
+  const extras = total - avaliacao.custo.subtotalCentavos;
+  const fator = (alvoCentavos - extras) / avaliacao.custo.subtotalCentavos;
+  if (fator < 1 - COBRIR_ATE / 100) {
+    return null;
+  }
+  const itens = oferta.itens.flatMap((item) => {
+    const atual = emCentavos(item.precoEmbalagem);
+    const proposto = Math.max(1, Math.floor(atual * fator));
+    return proposto < atual ? [{ ...item, precoEmbalagem: proposto / 100 }] : [];
+  });
+  const novos = oferta.itens.map((item) => itens.find((i) => i.requestItemId === item.requestItemId) ?? item);
+  const novoTotal = calcularCustoReal(pedido.itens, { ...oferta, itens: novos }).totalCentavos;
+  if (itens.length === 0 || novoTotal === null || novoTotal > alvoCentavos) {
+    return null;
+  }
+  return comPedidoMinimo({ ...condicoesDaCotacao(situacao), itens }, situacao);
 }
