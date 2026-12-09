@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env*.local
+.DS_Store
+# CLI do Supabase: configuração e estado locais, fora do repositório
+supabase/.temp
+supabase/config.jsonc
+supabase/.gitignore
+
+# Relatório de cobertura dos testes
+coverage/

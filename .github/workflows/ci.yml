@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck (sem imports/variáveis não usados)
+        run: npx tsc --noEmit --noUnusedLocals --noUnusedParameters
+
+      # Avisos (código existente, ver tech-debt.md) aparecem no log sem falhar o job.
+      - name: Lint
+        run: npm run lint
+
+      # Roda os testes e mede a cobertura; falha se cotacoes/lib (Custo Real) ficar abaixo de 100%.
+      - name: Testes e cobertura
+        run: npm run test:coverage
+
+      # Sem variáveis de ambiente: o cliente Supabase só é criado em tempo de execução.
+      - name: Build
+        run: npm run build
