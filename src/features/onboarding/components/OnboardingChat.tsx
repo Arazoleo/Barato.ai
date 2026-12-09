@@ -1,21 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { PartyPopper, RotateCcw, XCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, LayoutDashboard, PartyPopper, XCircle } from "lucide-react";
 import { onboardingSteps } from "@/features/onboarding/config/onboardingFlow";
 import { useOnboardingFlow } from "@/features/onboarding/hooks/useOnboardingFlow";
-import { formatAnswer, getCurrentStepId, resolvePrompt } from "@/features/onboarding/lib/flow";
+import { formatAnswer, getCurrentStepId, getDoneMessage, resolvePrompt } from "@/features/onboarding/lib/flow";
 import { AssistantMessage } from "@/features/onboarding/components/chat/AssistantMessage";
 import { UserMessage } from "@/features/onboarding/components/chat/UserMessage";
 import { ChoiceAnswer } from "@/features/onboarding/components/chat/ChoiceAnswer";
 import { Composer } from "@/features/onboarding/components/chat/Composer";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { StepProgress } from "./StepProgress";
 import { ReviewSummary } from "./ReviewSummary";
 import { CnpjConfirm } from "./CnpjConfirm";
 
 interface OnboardingChatProps {
-  /** Chamado ao finalizar o cadastro concluído, para voltar à tela inicial. */
+  /** Chamado ao cancelar o cadastro, para voltar à tela inicial. */
   onFinish: () => void;
 }
 
@@ -30,6 +31,7 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
   }, [flow.cursor]);
 
   const restaurantName = typeof answers.nomeFantasia === "string" ? answers.nomeFantasia : "";
+  const ehRestaurante = answers.tipoConta === "restaurante";
   // Enquanto o CNPJ é consultado ou aguarda confirmação, pausamos a pergunta atual.
   // No estado "error", liberamos o campo para o usuário corrigir o CNPJ.
   const cnpjStatus = flow.cnpjLookup.status;
@@ -60,9 +62,9 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
             cancelDialogRef.current?.close();
           }
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl backdrop:bg-navy-900/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-slate-200 bg-superficie p-6 shadow-xl backdrop:bg-navy-900/40"
       >
-        <h2 id="cancelar-titulo" className="text-lg font-bold text-navy-900">
+        <h2 id="cancelar-titulo" className="text-lg font-bold text-titulo">
           Cancelar o cadastro?
         </h2>
         <p className="mt-2 text-sm text-slate-600">
@@ -83,23 +85,23 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
           </Button>
         </div>
       </dialog>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col rounded-3xl border border-slate-200 bg-superficie p-4 shadow-sm sm:p-6 lg:p-8">
         <header className="relative shrink-0 space-y-5 pb-5">
           {!flow.isDone && (
             <button
               type="button"
               onClick={() => cancelDialogRef.current?.showModal()}
-              className="absolute top-0 right-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-600"
+              className="inline-flex items-center max-sm:mb-1 max-sm:-ml-2.5 sm:absolute sm:top-0 sm:right-0 gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-600"
             >
               <XCircle className="size-4" aria-hidden />
               Cancelar cadastro
             </button>
           )}
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-titulo sm:text-3xl">
               Bem-vindo(a) ao <span className="text-accent-600">Grupo Barato.ai</span>!
             </h1>
-            <p className="mt-2 max-w-2xl pr-28 text-sm text-slate-600">
+            <p className="mt-2 max-w-2xl text-sm sm:pr-28 text-slate-600">
               Vamos credenciar seu negócio em alguns passos. Assim, você automatiza suas cotações
               e encontra as melhores ofertas.
             </p>
@@ -183,22 +185,22 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
           )}
 
           {flow.isDone && (
-            <AssistantMessage text="Credenciamento concluído! Seus dados foram registrados. Em breve você receberá os próximos passos.">
+            <AssistantMessage text={getDoneMessage(answers)}>
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-2 rounded-xl bg-accent-50 px-3 py-2 text-sm font-medium text-accent-600">
                   <PartyPopper className="size-4" aria-hidden />
                   Tudo certo por aqui
                 </span>
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    flow.restart();
-                    onFinish();
-                  }}
-                >
-                  <RotateCcw className="size-4" aria-hidden />
-                  Voltar ao início
-                </Button>
+                {ehRestaurante && (
+                  <Link href="/orders/new" className={buttonClass()}>
+                    Pedir cotação
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                )}
+                <Link href="/dashboard" className={buttonClass(ehRestaurante ? "secondary" : "primary")}>
+                  <LayoutDashboard className="size-4" aria-hidden />
+                  Ir para o painel
+                </Link>
               </div>
             </AssistantMessage>
           )}

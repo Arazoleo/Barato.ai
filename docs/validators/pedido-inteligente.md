@@ -12,7 +12,7 @@ Recurso correspondente: `docs/resources/pedido-inteligente.md`.
 | 4 | Lista misturada | Fica a categoria com mais itens; os outros aparecem no aviso |
 | 5 | Entrada recusada | Sem conteúdo, texto com mais de 4.000 caracteres, arquivo de tipo ou tamanho não aceito: `400`, sem chamar a IA |
 | 6 | Falha da IA | Responde `502` com mensagem para o dono; lista sem itens: `422` |
-| 7 | Leitura com o Gemini real | `AVALIAR_GEMINI=1 node --env-file=.env node_modules/.bin/vitest run src/features/pedidos/avaliacao`: todos os casos passam (gasta cota, fora do CI) |
+| 7 | Leitura com o Gemini real | `AVALIAR_GEMINI=1 node --env-file=.env node_modules/.bin/vitest run src/features/orders/evaluation`: todos os casos passam (gasta cota, fora do CI) |
 
 ## Critérios funcionais (teste manual)
 

@@ -36,8 +36,8 @@ a cobertura sem que ninguém perceba.
 
 | Escopo | Meta | Motivo |
 | :--- | :--- | :--- |
-| `src/features/cotacoes/lib/**` (custo real, elegibilidade, ranking) | 100% de linhas, branches, funções e statements | `docs/best-practices.md`, seção 4: core business |
-| `src/features/negociacao/lib/contraproposta.ts` e `aplicarAceites.ts` | 100% de linhas, branches, funções e statements | `docs/validators/negociacao.md`, critério 2 |
+| `src/features/quotes/lib/**` (custo real, elegibilidade, ranking) | 100% de linhas, branches, funções e statements | `docs/best-practices.md`, seção 4: core business |
+| `src/features/negotiation/lib/contraproposta.ts` e `aplicarAceites.ts` | 100% de linhas, branches, funções e statements | `docs/validators/negociacao.md`, critério 2 |
 | Restante do projeto | Sem meta: só medido | Ver "Linha de base" |
 
 Se a meta não for atingida, o comando sai com código diferente de 0 e o CI falha.

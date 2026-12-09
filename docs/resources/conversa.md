@@ -117,13 +117,13 @@ e script que pode rodar de novo.
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `src/features/conversa/lib/lote.ts` | Espera, reserva e conclusão do lote |
-| `src/features/conversa/lib/mensagens.ts` | Lote, mensagem marcada e memória |
-| `src/features/conversa/lib/escolherCotacao.ts` | De qual cotação é o lote (função pura) |
-| `src/features/conversa/lib/situacoes.ts` | Objetivo e texto fixo de cada situação |
-| `src/features/conversa/lib/respostaSegura.ts` | Proteções do texto (função pura) |
-| `src/features/conversa/lib/escreverResposta.ts` | Pede o texto ao Gemini |
-| `src/features/conversa/lib/conversar.ts` | Orquestra o atendimento |
+| `src/features/conversation/lib/lote.ts` | Espera, reserva e conclusão do lote |
+| `src/features/conversation/lib/mensagens.ts` | Lote, mensagem marcada e memória |
+| `src/features/conversation/lib/escolherCotacao.ts` | De qual cotação é o lote (função pura) |
+| `src/features/conversation/lib/situacoes.ts` | Objetivo e texto fixo de cada situação |
+| `src/features/conversation/lib/respostaSegura.ts` | Proteções do texto (função pura) |
+| `src/features/conversation/lib/escreverResposta.ts` | Pede o texto ao Gemini |
+| `src/features/conversation/lib/conversar.ts` | Orquestra o atendimento |
 
 Alterações em `handle-message.ts`, `evolution.ts`, `extracao`, `negociar.ts` e `enviarERegistrar.ts`.
 

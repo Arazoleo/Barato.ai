@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { conversar } from "@/features/conversa/lib/conversar";
+import { conversar } from "@/features/conversation/lib/conversar";
 import { getMediaBase64, sendText } from "@/features/whatsapp/lib/evolution";
 import { handleMessage, type EvolutionMessageData } from "@/features/whatsapp/lib/handle-message";
 
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServer: vi.fn() }));
-vi.mock("@/features/conversa/lib/conversar", () => ({ conversar: vi.fn() }));
+vi.mock("@/features/conversation/lib/conversar", () => ({ conversar: vi.fn() }));
 vi.mock("@/features/whatsapp/lib/evolution", () => ({ getMediaBase64: vi.fn(), sendText: vi.fn() }));
 
 const PHONE = "5511987654321@s.whatsapp.net";

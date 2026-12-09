@@ -20,7 +20,7 @@ WhatsApp.
 ## Fluxo
 
 ```
-/pedidos/novo → "Preencher com a sua lista" → POST /api/pedidos/ler
+/orders/new → "Preencher com a sua lista" → POST /api/orders/parse
   → o Gemini copia o que está na lista
   → o código converte unidades, preços e datas
   → a tela preenche o formulário e mostra o que falta conferir
@@ -64,7 +64,7 @@ A IA só copia. As contas são do código.
 
 ## API
 
-`POST /api/pedidos/ler`, em `multipart/form-data`, com `texto`, `arquivo` ou os dois:
+`POST /api/orders/parse`, em `multipart/form-data`, com `texto`, `arquivo` ou os dois:
 
 | Resposta | Quando |
 | :--- | :--- |
@@ -79,19 +79,19 @@ A IA só copia. As contas são do código.
   pode usar o conteúdo: **só dados fictícios**, como em `extracao-ofertas.md`.
 - Essa leitura é separada da conversa com o fornecedor, que continua sem receber os limites.
 - O arquivo não é guardado.
-- Cada leitura gasta uma chamada da cota diária. Sem login, qualquer pessoa pode gastá-la (TD-26).
+- Cada leitura gasta uma chamada da cota diária. Exige conta de restaurante.
 
 ## Arquivos
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `src/app/api/pedidos/ler/route.ts` | Rota |
-| `src/features/pedidos/lib/lerLista.ts` | Formato da resposta e pedido ao Gemini |
-| `src/features/pedidos/lib/montarPedido.ts` | Contas, datas, categoria e avisos |
-| `src/features/pedidos/lib/audioWav.ts` | Conversão do áudio no navegador |
-| `src/features/pedidos/components/PreencherPedido.tsx` | Texto, arquivo e gravação |
+| `src/app/api/orders/parse/route.ts` | Rota |
+| `src/features/orders/lib/lerLista.ts` | Formato da resposta e pedido ao Gemini |
+| `src/features/orders/lib/montarPedido.ts` | Contas, datas, categoria e avisos |
+| `src/features/orders/lib/audioWav.ts` | Conversão do áudio no navegador |
+| `src/features/orders/components/PreencherPedido.tsx` | Texto, arquivo e gravação |
 
-Formatos aceitos, unidades e datas reaproveitam `src/features/extracao/lib/`.
+Formatos aceitos, unidades e datas reaproveitam `src/features/extraction/lib/`.
 
 ## Fora de escopo
 

@@ -54,7 +54,7 @@ export function Composer({
     <form onSubmit={handleSubmit} noValidate className="space-y-1.5">
       <div
         className={cn(
-          "flex items-center gap-2 rounded-2xl border bg-white p-2 pl-3 shadow-sm transition-colors",
+          "flex items-center gap-2 rounded-2xl border bg-superficie p-2 pl-3 shadow-sm transition-colors",
           error ? "border-red-300" : "border-slate-200 focus-within:border-brand-500",
         )}
       >
@@ -64,7 +64,7 @@ export function Composer({
           disabled={!canGoBack}
           aria-label="Voltar para a pergunta anterior"
           title="Voltar"
-          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-navy-900 disabled:opacity-30 disabled:hover:bg-transparent"
+          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-titulo disabled:opacity-30 disabled:hover:bg-transparent"
         >
           <ArrowLeft className="size-5" />
         </button>
@@ -85,7 +85,7 @@ export function Composer({
           aria-label={question?.reviewLabel ?? disabledHint}
           aria-invalid={!!error}
           aria-describedby={error ? errorId : undefined}
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-navy-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
+          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-titulo outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
         />
         <button
           type="submit"
