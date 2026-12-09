@@ -5,6 +5,7 @@ import { getSupabaseServer } from "@/lib/supabase/server";
 import { avaliarOferta } from "@/features/cotacoes/lib/elegibilidade";
 import { montarRanking, type OfertaAvaliada } from "@/features/cotacoes/lib/ranking";
 import type { ItemPedido, Oferta, Unidade } from "@/features/cotacoes/types";
+import { aguardandoResposta } from "@/features/negociacao/lib/contrapropostas";
 
 interface OfferRow {
   id: string;
@@ -15,6 +16,7 @@ interface OfferRow {
   formas_pagamento: string[] | null;
   prazo_pagamento_dias: number | null;
   valida_ate: string | null;
+  recusada_em: string | null;
   created_at: string;
   offer_items: {
     request_item_id: string;
@@ -59,6 +61,8 @@ export interface OfertaDoFornecedor extends OfertaAvaliada {
   fornecedor: string;
   formasPagamento: string[];
   pedidoMinimo: number;
+  /** O dono recusou. Uma oferta nova do fornecedor volta a concorrer. */
+  recusada: boolean;
 }
 
 export type SituacaoCotacao =
@@ -75,8 +79,11 @@ export interface PedidoDetalhado {
   entregaAte: string;
   formasPagamento: string[];
   itens: ItemPedido[];
+  /** Oferta atual de cada fornecedor. As listas abaixo dividem estas. */
+  ofertas: OfertaDoFornecedor[];
   ranking: OfertaDoFornecedor[];
   foraDoRanking: OfertaDoFornecedor[];
+  recusadas: OfertaDoFornecedor[];
   /** Compra aprovada pelo dono, com o telefone do fornecedor. */
   aprovada: (OfertaDoFornecedor & { telefone: string }) | null;
   maxRodadas: number;
@@ -98,7 +105,7 @@ function situacaoDa(quote: QuoteRow, aprovado: boolean): SituacaoCotacao {
   if (ultimaLeitura === "revisao" || ultimaLeitura === "falha") {
     return "em_revisao";
   }
-  if (!aprovado && quote.counteroffers.some((c) => c.enviada_em && !c.respondida_em)) {
+  if (!aprovado && aguardandoResposta(quote.counteroffers)) {
     return "negociando";
   }
   if (quote.offers.length > 0) {
@@ -147,7 +154,7 @@ export async function carregarPedido(
        quotes(id, enviada_em, negociacao_encerrada, aviso_final_em,
          suppliers(nome, telefone, pedido_minimo, formas_pagamento),
          offers(id, frete, taxas, pedido_minimo, data_entrega, formas_pagamento, prazo_pagamento_dias, valida_ate,
-           created_at, offer_items(request_item_id, descricao, preco_embalagem, quantidade_embalagem, fracionavel)),
+           recusada_em, created_at, offer_items(request_item_id, descricao, preco_embalagem, quantidade_embalagem, fracionavel)),
          offer_extractions(status),
          counteroffers(enviada_em, respondida_em))`,
     )
@@ -189,12 +196,14 @@ export async function carregarPedido(
         fornecedor: quote.suppliers.nome,
         formasPagamento: oferta.formasPagamento ?? cadastro.formasPagamento,
         pedidoMinimo: oferta.pedidoMinimo ?? cadastro.pedidoMinimo ?? 0,
+        recusada: ultima.recusada_em !== null,
         oferta,
         avaliacao: avaliarOferta(pedido, oferta, cadastro, hoje),
       },
     ];
   });
 
+  const concorrendo = ofertas.filter(({ recusada }) => !recusada);
   const aprovada = ofertas.find(({ offerId }) => offerId === row.approved_offer_id);
   const cotacaoAprovada = row.quotes.find((quote) => quote.id === aprovada?.quoteId);
 
@@ -204,8 +213,10 @@ export async function carregarPedido(
     aprovada: aprovada && cotacaoAprovada ? { ...aprovada, telefone: cotacaoAprovada.suppliers.telefone } : null,
     status: row.status,
     categoria: row.categoria,
-    ranking: montarRanking(ofertas),
-    foraDoRanking: ofertas.filter(({ avaliacao }) => avaliacao.motivos.length > 0),
+    ofertas,
+    ranking: montarRanking(concorrendo),
+    foraDoRanking: concorrendo.filter(({ avaliacao }) => avaliacao.motivos.length > 0),
+    recusadas: ofertas.filter(({ recusada }) => recusada),
     cotacoes: row.quotes.map((quote) => ({
       id: quote.id,
       fornecedor: quote.suppliers.nome,

@@ -14,6 +14,7 @@ import {
   registrarAmbigua,
   type ResultadoExtracao,
 } from "@/features/extracao/lib/extrairOferta";
+import { aguardandoResposta } from "@/features/negociacao/lib/contrapropostas";
 import { descreverProposta, montarContraproposta } from "@/features/negociacao/lib/mensagens";
 import { reservarContraproposta } from "@/features/negociacao/lib/negociar";
 import { enviarERegistrar } from "@/features/pedidos/lib/enviarERegistrar";
@@ -51,12 +52,12 @@ async function ganhouCotacao(supplierId: string, quoteId: string | null): Promis
   return cotacao?.offers.some(({ id }) => id === cotacao.purchase_requests.approved_offer_id) ?? false;
 }
 
-function situacaoSemNegociacao(resultado: ResultadoExtracao, aguardandoResposta: boolean): situacoes.Situacao | null {
+function situacaoSemNegociacao(resultado: ResultadoExtracao, aguardando: boolean): situacoes.Situacao | null {
   switch (resultado.tipo) {
     case "oferta":
       return resultado.faltando.length > 0 ? situacoes.faltaInformar(resultado.faltando) : situacoes.OFERTA_REGISTRADA;
     case "conversa":
-      if (aguardandoResposta) {
+      if (aguardando) {
         return situacoes.conversaSolta("você espera a resposta dele ao último pedido de condição melhor.");
       }
       return situacoes.conversaSolta(
@@ -131,8 +132,7 @@ async function atenderCotacao(
     return;
   }
 
-  const aguardando = atualizada.counteroffers.some((c) => c.enviada_em && !c.respondida_em);
-  const situacao = situacaoSemNegociacao(resultado, aguardando);
+  const situacao = situacaoSemNegociacao(resultado, aguardandoResposta(atualizada.counteroffers));
   const resposta = situacao && (await escreverResposta(situacao, contexto));
   if (resposta) {
     await enviarNaConversa(destino, resposta, { quoteId: cotacao.id });

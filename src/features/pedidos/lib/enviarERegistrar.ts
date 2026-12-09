@@ -11,12 +11,14 @@ interface Envio {
   conversa?: LigacaoDaMensagem;
 }
 
-/** Envia pelo WhatsApp e grava quando foi ou por que falhou. Não lança erro. */
-export async function enviarERegistrar({ registro, destino, mensagem, conversa }: Envio): Promise<void> {
+/** Envia pelo WhatsApp e grava quando foi ou por que falhou. Não lança erro: devolve se foi enviada. */
+export async function enviarERegistrar({ registro, destino, mensagem, conversa }: Envio): Promise<boolean> {
   const { tabela, id, colunaData, colunaErro } = registro;
   let resultado: Record<string, string | null>;
+  let enviada = false;
   try {
     await enviarNaConversa(destino, mensagem, conversa);
+    enviada = true;
     resultado = { [colunaData]: new Date().toISOString(), [colunaErro]: null };
   } catch (error) {
     console.error(`[whatsapp] falha no envio (${tabela} ${id})`, error);
@@ -26,4 +28,5 @@ export async function enviarERegistrar({ registro, destino, mensagem, conversa }
   if (error) {
     console.error(`[whatsapp] falha ao registrar o envio (${tabela} ${id})`, error);
   }
+  return enviada;
 }

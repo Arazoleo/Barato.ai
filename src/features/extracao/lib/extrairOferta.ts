@@ -5,6 +5,7 @@ import { getSupabaseServer } from "@/lib/supabase/server";
 import type { MensagemNova } from "@/features/conversa/types";
 import type { ItemOferta } from "@/features/cotacoes/types";
 import { pontosDe } from "@/features/negociacao/lib/aplicarAceites";
+import { ultimaEnviada } from "@/features/negociacao/lib/contrapropostas";
 import { descreverOferta, montarContraproposta } from "@/features/negociacao/lib/mensagens";
 import type { ContrapropostaRow, CotacaoAberta, OfertaRow } from "@/features/extracao/lib/cotacoesAbertas";
 import { lerOferta, midiasAceitas } from "@/features/extracao/lib/lerOferta";
@@ -96,9 +97,7 @@ export function contrapropostaRespondivel(
   contrapropostas: ContrapropostaRow[],
   novas: Pick<MensagemNova, "marcada" | "recebidaEm">[],
 ): ContrapropostaRow | undefined {
-  const [ultima] = contrapropostas
-    .filter((c) => c.enviada_em)
-    .toSorted((a, b) => Date.parse(b.enviada_em!) - Date.parse(a.enviada_em!));
+  const ultima = ultimaEnviada(contrapropostas);
   const marcadas = novas.flatMap(({ marcada }) => marcada?.counterofferId ?? []);
   if (!ultima || marcadas.some((id) => id !== ultima.id)) {
     return undefined;

@@ -18,8 +18,8 @@ export default defineConfig({
       thresholds: {
         // Custo Real é o core business: 100% exigido pelo docs/best-practices.md (seção 4).
         "src/features/cotacoes/lib/**": { 100: true },
-        // Decisões da negociação: 100% exigido por docs/validators/negociacao.md (critério 2).
-        "src/features/negociacao/lib/{contraproposta,aplicarAceites}.ts": { 100: true },
+        // Decisões da negociação: 100% exigido por docs/validators/negociacao.md e recusa.md (critério 2).
+        "src/features/negociacao/lib/{contraproposta,aplicarAceites,pedidoDoDono}.ts": { 100: true },
       },
     },
   },

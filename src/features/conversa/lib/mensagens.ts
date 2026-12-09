@@ -98,7 +98,7 @@ export async function ligarACotacao(ids: string[], quoteId: string) {
 }
 
 /** Últimas mensagens da cotação, dos dois lados, sem as do lote atual. */
-export async function carregarHistorico(quoteId: string, idsDoLote: string[]): Promise<string[]> {
+export async function carregarHistorico(quoteId: string, idsDoLote: string[] = []): Promise<string[]> {
   const supabase = getSupabaseServer();
   const [enviadas, recebidas] = await Promise.all([
     supabase

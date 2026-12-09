@@ -12,6 +12,15 @@ const historico = ["Assistente: Olá! Aqui é o assistente de compras do Barato.
 const solta = situacoes.conversaSolta("a oferta dele está completa e o restaurante vai avaliar.");
 
 describe.skipIf(!process.env.AVALIAR_GEMINI)("avaliação da escrita", () => {
+  it("pedido do dono, sem mensagem nova do fornecedor", { timeout: 60_000 }, async () => {
+    const resposta = await escreverResposta(
+      situacoes.pedidoDoDono("Frango a R$ 135,00 (10 kg) e frete grátis", "TEXTO FIXO"),
+      { cotacao, registrado: "", historico: [...historico, "Fornecedor: frango 150 a cx de 10kg, frete 20, amanhã"], novas: [] },
+    );
+    console.info(`pedido do dono\n  → ${resposta}`);
+    expect(resposta).toMatch(/restaurante[^]*135,00/i);
+  });
+
   it.each<[string, situacoes.Situacao, RegExp]>([
     ["bom dia! frango 150 a cx de 10kg", situacoes.faltaInformar(["valor do frete", "data de entrega"]), /frete/i],
     ["frete 20, entrego amanhã", situacoes.contraproposta("Frango a R$ 142,50 (10 kg)", "fixo"), /142,50/],
