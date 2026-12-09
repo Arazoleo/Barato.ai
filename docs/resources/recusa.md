@@ -63,7 +63,7 @@ Se o envio falhar, a oferta fica recusada, a tela avisa e o dono pode pedir de n
 
 ## API
 
-`POST /api/pedidos/{token}/recusar` com `{ offerId, precos: [{ requestItemId, preco }], frete, entregaAte }`.
+`POST /api/orders/{token}/reject` com `{ offerId, precos: [{ requestItemId, preco }], frete, entregaAte }`.
 `frete` e `entregaAte` podem ser nulos.
 
 | Resposta | Quando |
@@ -90,12 +90,12 @@ versão antiga de `start_counteroffer`.
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `src/features/negociacao/lib/pedidoDoDono.ts` | Confere os valores e monta a contraproposta (função pura) |
-| `src/features/negociacao/lib/contrapropostas.ts` | Última contraproposta enviada (função pura) |
-| `src/features/negociacao/lib/recusarOferta.ts` | Recusa, escreve e envia |
-| `src/app/api/pedidos/[token]/recusar/route.ts` | Rota da recusa |
-| `src/features/pedidos/components/RecusarOferta.tsx` | Botão e formulário |
-| `src/features/pedidos/components/Campo.tsx` | Campo de formulário, antes só no pedido novo |
+| `src/features/negotiation/lib/pedidoDoDono.ts` | Confere os valores e monta a contraproposta (função pura) |
+| `src/features/negotiation/lib/contrapropostas.ts` | Última contraproposta enviada (função pura) |
+| `src/features/negotiation/lib/recusarOferta.ts` | Recusa, escreve e envia |
+| `src/app/api/orders/[token]/reject/route.ts` | Rota da recusa |
+| `src/features/orders/components/RecusarOferta.tsx` | Botão e formulário |
+| `src/features/orders/components/Campo.tsx` | Campo de formulário, antes só no pedido novo |
 
 ## Fora de escopo nesta fase
 

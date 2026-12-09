@@ -5,13 +5,13 @@
 | RN | Leonardo Arazo de Oliveira Araújo |
 | RT | Leonardo Arazo de Oliveira Araújo |
 | Repositórios afetados | `Barato.ai` (front + API) |
-| Branch | `feat/pedido-inteligente` |
+| Branch | `feat/pedido-inteligente`; mapa em `feat/conta-painel-mapa` |
 | sql_path | não se aplica |
 | Status | aprovado |
 
 ## Objetivo
 
-Na página do pedido, o dono encontra atacadistas da categoria na cidade dele que ainda não
+Em `/suppliers`, o dono vê no mapa atacadistas da categoria na cidade dele que ainda não
 estão no Barato.ai e escolhe quem convidar.
 
 ## Decisões do RN (06/12/2026)
@@ -24,10 +24,12 @@ estão no Barato.ai e escolhe quem convidar.
 ## Fluxo
 
 ```
-/pedidos/{token} → "Buscar na minha cidade" → POST /api/pedidos/{token}/fornecedores
+/suppliers → "Procurar no mapa" → POST /api/suppliers
   → cidade do restaurante → código do município (IBGE)
   → empresas com o CNAE da categoria no município (Minha Receita)
   → tira inativas, sem telefone, já cadastradas e empresários individuais
+  → localiza cada um pelo CEP (AwesomeAPI)
+globo girando → voo até a cidade, com radar → um pino por fornecedor
 o dono liga, abre o próprio WhatsApp com o convite escrito ou copia o convite
 ```
 
@@ -52,31 +54,36 @@ Quem aceita se cadastra pelo onboarding e recebe os **próximos** pedidos.
 - O convite diz a cidade, a categoria e o endereço do site. Não leva o nome do restaurante, os
   itens, os preços nem o link do pedido.
 - O resultado fica em cache por 24 horas, por cidade e categoria.
-- Só funciona em pedido aberto.
+- Telefone inventado, como 99999-9999, fica de fora.
+- O pino mostra a região do CEP. CEP não encontrado ou longe da cidade fica só na lista.
+- Sem WebGL, só a lista. Com "reduzir movimento", o globo não gira e o voo é direto.
+- Mapa: MapLibre com o OpenFreeMap, grátis e sem chave, claro ou escuro conforme o tema.
 
 ## Privacidade
 
 - MEI e empresário individual ficam de fora: a razão social traz o nome da pessoa, e o telefone
   costuma ser pessoal.
 - Sócios e e-mails não são usados, e nada é gravado no banco.
-- As APIs recebem só a UF, o município e o CNAE.
+- As APIs recebem só a UF, o município, o CNAE e o CEP das empresas encontradas.
 
 ## API
 
-`POST /api/pedidos/{token}/fornecedores`: `200 { fornecedores, municipio }`, com a lista vazia se não achar; `404` se o
-pedido não existe ou não está aberto; `500` se uma das fontes falhar.
+`POST /api/suppliers` com `{ categoria }`: `200 { fornecedores }`, com a lista vazia se não achar; `400` categoria
+desconhecida; `401` sem login de restaurante; `500` se a Receita ou o IBGE falhar.
 
 ## Limites conhecidos
 
 - O telefone é o do registro da empresa e pode estar desatualizado. A tela avisa.
-- A Minha Receita é um serviço gratuito e sem garantia. Se sair do ar, só a busca para.
+- Minha Receita, AwesomeAPI e OpenFreeMap são gratuitos e sem garantia. Sem a primeira, a busca para; sem as outras,
+  faltam os pinos ou o mapa.
 - Não busca em cidades vizinhas.
 
 ## Arquivos
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `src/app/api/pedidos/[token]/fornecedores/route.ts` | Rota e cache |
-| `src/features/fornecedores/lib/buscarNaReceita.ts` | Consulta às APIs e filtros |
-| `src/features/fornecedores/lib/cnaes.ts` | CNAEs por categoria |
-| `src/features/fornecedores/components/NovosFornecedores.tsx` | Lista e convite |
+| `src/app/api/suppliers/route.ts` | Rota e cache |
+| `src/features/suppliers/lib/buscarNaReceita.ts` | Consulta às APIs e filtros |
+| `src/features/suppliers/lib/localizar.ts` | Posição do CEP e centro da cidade |
+| `src/features/suppliers/lib/cnaes.ts` | CNAEs por categoria |
+| `src/features/suppliers/components/` | Mapa, lista e convite |

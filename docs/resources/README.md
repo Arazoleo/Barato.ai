@@ -20,6 +20,10 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | Documento | Domínio |
 | :--- | :--- |
 | `homescreen.md` | Tela inicial |
+| `tema.md` | Modo claro e escuro |
+| `conta.md` | Conta, login e dono do pedido |
+| `painel.md` | Painel, pedidos ao vivo e conversas |
+| `notificacoes.md` | Sino e lista de notificações |
 | `backend-supabase.md` | Persistência do onboarding no Supabase (API + banco) |
 | `whatsapp-integracao.md` | Integração com WhatsApp pela Evolution API (webhook + banco) |
 | `cotacoes.md` | Pedidos, cotações e ofertas: modelo de dados, custo real e ranking |
@@ -35,6 +39,11 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `qualidade-cobertura.md` | Métricas de cobertura de testes no CI e meta de 100% no Custo Real |
 | `qualidade-dependencias.md` | Vulnerabilidades em dependências (`npm audit`) |
 | `tech-debt.md` | Registro de débito técnico: remoção, refatoração, defeitos e riscos (regra 9 do SOP) |
+
+## Nomes no código (decisão de Leonardo em 08/12/2026)
+
+Pastas em inglês, inclusive as das páginas, que formam os endereços (`/orders`, `/dashboard`). Arquivos, funções e
+textos continuam em português. `/pedidos/...` redireciona para `/orders/...`.
 
 ## Validação
 

@@ -126,12 +126,12 @@ elegibilidade de `cotacoes.md` aponta o que falta.
 | :--- | :--- |
 | `supabase/migrations/20261206000100_offer_extractions.sql` | Tabela de extrações |
 | `src/lib/gemini.ts` | Cliente do Gemini, com timeout e novas tentativas; também servirá à negociação |
-| `src/features/extracao/lib/ofertaSchema.ts` | Schema da resposta da IA (Zod) |
-| `src/features/extracao/lib/normalizarOferta.ts` | Unidades, datas e casos de revisão (funções puras) |
-| `src/features/extracao/lib/lerOferta.ts` | Instruções para a IA e envio da mensagem |
-| `src/features/extracao/lib/cotacoesAbertas.ts` | Cotações abertas do fornecedor |
-| `src/features/extracao/lib/extrairOferta.ts` | Orquestra o fluxo |
-| `src/features/extracao/avaliacao/` | Mensagens fictícias avaliadas com o Gemini real, fora do CI |
+| `src/features/extraction/lib/ofertaSchema.ts` | Schema da resposta da IA (Zod) |
+| `src/features/extraction/lib/normalizarOferta.ts` | Unidades, datas e casos de revisão (funções puras) |
+| `src/features/extraction/lib/lerOferta.ts` | Instruções para a IA e envio da mensagem |
+| `src/features/extraction/lib/cotacoesAbertas.ts` | Cotações abertas do fornecedor |
+| `src/features/extraction/lib/extrairOferta.ts` | Orquestra o fluxo |
+| `src/features/extraction/evaluation/` | Mensagens fictícias avaliadas com o Gemini real, fora do CI |
 
 Alterações em arquivos existentes: `.env.example` (nova variável) e
 `src/features/whatsapp/lib/handle-message.ts` (chamada da extração).

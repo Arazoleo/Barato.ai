@@ -21,21 +21,17 @@ A tela é da frente Produto e back-end, e o envio, da frente Canais de mensagem.
 ## Fluxo
 
 ```
-/pedidos/novo → POST /api/pedidos
-  → acha o restaurante pelo CNPJ
+/orders/new → POST /api/orders
+  → restaurante da conta logada
   → create_purchase_request (banco): grava pedido, itens e uma cotação por fornecedor
   → envia a cotação pelo WhatsApp
-/pedidos/{token}: ranking, ofertas fora do ranking e situação de cada fornecedor
+/orders/{token}: ranking, ofertas fora do ranking e situação de cada fornecedor
 ```
 
-## Acesso (decisão do RN em 06/12/2026)
+## Acesso
 
-Não há login. O restaurante informa o CNPJ cadastrado e recebe um link com um token aleatório
-(`purchase_requests.access_token`). Quem tem o link vê e encerra o pedido.
-
-CNPJ é público: qualquer pessoa pode criar um pedido em nome de um restaurante cadastrado e
-disparar mensagens. **Serve só para demonstração com dados fictícios** (TD-23). As páginas de
-pedido não são indexadas e não enviam o link a outros sites.
+Exige conta de restaurante, e cada um só vê e altera os próprios pedidos (`conta.md`, desde 08/12/2026). As páginas
+de pedido não são indexadas e não enviam o endereço a outros sites.
 
 ## Busca de fornecedores
 
@@ -60,42 +56,41 @@ e a tela oferece "Tentar enviar de novo", só para as cotações não enviadas.
 
 | Rota | Resposta |
 | :--- | :--- |
-| `POST /api/pedidos` | `201 { token }`; `400` dados inválidos; `404` CNPJ não cadastrado; `500` falha ao gravar |
-| `POST /api/pedidos/{token}/reenviar` | `200`; `404` se o pedido não existe ou foi encerrado sem compra. Depois da aprovação, reenvia os avisos finais |
-| `POST /api/pedidos/{token}/aprovar` | ver `negociacao.md` |
-| `POST /api/pedidos/{token}/encerrar` | `200`; `404` se o pedido não existe ou não está aberto |
+| `POST /api/orders` | `201 { token }`; `400` dados inválidos; `401` sem login; `500` falha ao gravar |
+| `POST /api/orders/{token}/resend` | `200`; `404` se o pedido não existe ou foi encerrado sem compra. Depois da aprovação, reenvia os avisos finais |
+| `POST /api/orders/{token}/approve` | ver `negociacao.md` |
+| `POST /api/orders/{token}/close` | `200`; `404` se o pedido não existe ou não está aberto |
 
 Encerrar fecha o pedido e as cotações. Isso importa porque um fornecedor com duas cotações
 abertas tem a resposta enviada para revisão.
 
 ## Telas
 
-- **Novo pedido:** preenchimento opcional pela lista do dono (`pedido-inteligente.md`), CNPJ, categoria, itens (produto, quantidade, unidade e preço máximo já entregue), data
+- **Novo pedido:** preenchimento opcional pela lista do dono (`pedido-inteligente.md`), categoria, itens (produto, quantidade, unidade e preço máximo já entregue), data
   limite, formas de pagamento e número máximo de rodadas. No topo, o link "Voltar ao início"
   leva à tela inicial (`/`), com o mesmo visual do botão `ghost` (mudança pedida por Pedro em
   06/12/2026, branch `feat/navegacao-voltar`). As formas de pagamento ficam num grupo
   `role="group"` com `aria-labelledby` (técnica ARIA17 da WCAG), no lugar de
   `fieldset`/`legend`: o avaliador AMAWeb acusava o `fieldset` como "sem descrição" mesmo com
   o `legend` correto. Para leitores de tela, o resultado é o mesmo.
+  Com `?repetir={token}`, copia os itens de um pedido anterior (`painel.md`).
 - **Pedido:** ranking com a conta do custo real, ofertas fora do ranking com os motivos e
-  situação de cada fornecedor. Atualiza sozinha a cada 10 segundos enquanto o pedido está aberto.
-- **Tela inicial:** novo botão "Pedir cotação" (`homescreen.md`).
+  situação de cada fornecedor. Atualiza sozinha a cada 5 segundos enquanto o pedido está aberto.
 
 ## Arquivos
 
 | Arquivo | Papel |
 | :--- | :--- |
-| `src/app/pedidos/novo/page.tsx`, `src/app/pedidos/[token]/page.tsx` | Páginas |
-| `src/app/api/pedidos/**/route.ts` | Rotas da API |
-| `src/features/pedidos/components/` | Formulário, resultado e ações |
-| `src/features/pedidos/lib/pedidoSchema.ts` | Validação (Zod) |
-| `src/features/pedidos/lib/mensagemCotacao.ts` | Texto da cotação e número do WhatsApp |
-| `src/features/pedidos/lib/enviarCotacoes.ts` | Envio e registro do resultado |
-| `src/features/pedidos/lib/buscarPedido.ts` | Carrega o pedido e monta o ranking |
+| `src/app/(private)/orders/new/page.tsx`, `src/app/(private)/orders/[token]/page.tsx` | Páginas |
+| `src/app/api/orders/**/route.ts` | Rotas da API |
+| `src/features/orders/components/` | Formulário, resultado e ações |
+| `src/features/orders/lib/pedidoSchema.ts` | Validação (Zod) |
+| `src/features/orders/lib/mensagemCotacao.ts` | Texto da cotação e número do WhatsApp |
+| `src/features/orders/lib/enviarCotacoes.ts` | Envio e registro do resultado |
+| `src/features/orders/lib/buscarPedido.ts` | Carrega o pedido e monta o ranking |
 
 As categorias e formas de pagamento vêm do onboarding, sem repetir as listas.
 
 ## Fora de escopo nesta fase
 
-- Login (TD-23).
 - Cotação por e-mail.

@@ -8,7 +8,7 @@ Recurso correspondente: `docs/resources/cotacoes.md`.
 | :--- | :--- | :--- |
 | 1 | Projeto compila, sem imports ou variáveis não usados | `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` sai com código 0 |
 | 2 | Lint, testes e build passam | `npm run lint`, `npm test` e `npm run build` saem com código 0 |
-| 3 | 100% de cobertura | `npx vitest run src/features/cotacoes --coverage --coverage.include='src/features/cotacoes/lib/**/*.ts' --coverage.thresholds.100` sai com código 0 |
+| 3 | 100% de cobertura | `npx vitest run src/features/quotes --coverage --coverage.include='src/features/quotes/lib/**/*.ts' --coverage.thresholds.100` sai com código 0 |
 | 4 | Exemplo do recurso | Custos de 294,70 (A), 280,00 (B) e 210,00 (C); ranking B, A; C fora, com 90,00 faltando |
 | 5 | Embalagem fechada | 50 kg em caixas de 20 kg = 3 caixas; 40 kg = 2 caixas |
 | 6 | Fracionável | 2,5 kg a 4,80 o kg = 12,00; 0,333 kg a 10,00 o kg = 3,33 |
