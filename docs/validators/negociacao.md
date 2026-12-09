@@ -41,3 +41,9 @@ Recurso correspondente: `docs/resources/negociacao.md`.
 | Automáticos 8 e 9, funcionais 1, 2 e 5 | Como ler a resposta |
 | Automáticos 10, 11 e 15 | Banco |
 | Automáticos 12 a 14, funcionais 3 e 4 | Aprovação do dono |
+
+## Cobrir a melhor oferta (09/12/2026)
+
+- [ ] `cobrirMelhorOferta`: mesmo desconto nos itens, total igual ou abaixo do da 1ª colocada; nulo se já custa isso, se o desconto passar de 20% ou se a oferta estiver incompleta; mantém as condições da cotação.
+- [ ] `reservarContraproposta`: a 2ª colocada recebe o pedido para cobrir (`cobrirCentavos`); a 1ª segue as regras de sempre.
+- [ ] `conversar`: o texto cita o total sem dizer de quem; se a IA sair das regras, sai o texto fixo com o total.

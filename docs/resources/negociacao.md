@@ -66,7 +66,25 @@ substituí-la (`recusa.md`).
 - Se o desconto deixar a compra abaixo do pedido mínimo, a contraproposta também pede para
   aceitar esse valor. Sem isso, aceitar o desconto tiraria a oferta do ranking.
 - Oferta vencida e pedido com a data limite passada não são negociados.
-- O agente não inventa concorrência: não diz que tem oferta melhor.
+- O agente não inventa concorrência: só cita uma condição melhor quando ela existe de verdade (abaixo).
+
+## Cobrir a melhor oferta (Leonardo, RN, 09/12/2026, branch `feat/cobrir-melhor-oferta`)
+
+Quando o dono testou com fornecedores reais, faltou o argumento mais comum de compra: "achei com outro por X".
+
+- Vale para quem **não está em 1º lugar** quando já existe uma 1ª colocada no ranking (oferta real, completa e dentro
+  dos limites). Vem antes das regras da tabela acima.
+- O agente cita o **total da 1ª colocada, já com frete** (decisão do RN), e pede o mesmo desconto em todos os itens
+  para o custo real da oferta ficar igual ou abaixo desse total. Frete e taxas ficam como estão. As condições da
+  cotação que a oferta não cumpre (entrega, pagamento, pedido mínimo) entram junto, como sempre.
+- Não usa se o desconto necessário passar de **20%**: o pedido seria irreal, e valem as regras da tabela.
+- Nunca diz de quem é a condição, nem o limite do dono. O valor vem do código, nunca da IA.
+- Texto fixo: "Recebi uma condição de R$ X no total, já com frete. Consegue cobrir? Ficaria assim:" e os preços. Na
+  mensagem da IA, o código encaixa os preços e o total ("…, para cobrir uma condição de R$ X no total com frete que
+  recebi"); a IA não escreve valores.
+
+Exemplo: A está em 1º com R$ 280,00 (3 caixas a R$ 85,00 e frete de R$ 25,00). B ofereceu as caixas a R$ 89,90 com o
+mesmo frete (R$ 294,70). O agente pede a B as caixas a R$ 85,00, citando os R$ 280,00.
 
 ### Exemplo
 

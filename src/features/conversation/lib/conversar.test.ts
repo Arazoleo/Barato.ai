@@ -129,7 +129,7 @@ describe("conversar", () => {
     const proposta = { itens: [], frete: 10, pedidoMinimo: null, dataEntrega: null, formasPagamento: null };
 
     beforeEach(() => {
-      vi.mocked(reservarContraproposta).mockResolvedValue({ id: "contra-1", proposta, itens: [item] });
+      vi.mocked(reservarContraproposta).mockResolvedValue({ id: "contra-1", proposta, itens: [item], cobrirCentavos: null });
     });
 
     // "conversa": a oferta pode ter se completado num lote que ficou sem resposta.
@@ -141,6 +141,25 @@ describe("conversar", () => {
       expect(enviados()).toEqual([expect.stringMatching(/^Boa! Rola frete a R\$\s10,00\?$/)]);
       expect(insert).toHaveBeenCalledWith(expect.objectContaining({ counteroffer_id: "contra-1" }));
       expect(update).toHaveBeenCalledWith({ enviada_em: expect.any(String), erro_envio: null });
+    });
+
+    it("atrás da 1ª colocada, pede para cobrir o total dela sem dizer de quem", async () => {
+      vi.mocked(reservarContraproposta).mockResolvedValue({ id: "contra-1", proposta, itens: [item], cobrirCentavos: 25000 });
+      vi.mocked(extrairOferta).mockResolvedValue({ tipo: "oferta", offerId: "offer-1", faltando: [] });
+      escrever("Valeu! Consegue {proposta}?");
+      await conversar(atendimento);
+      expect(prompt()).toContain("consegue cobrir");
+      expect(enviados()).toEqual([
+        expect.stringMatching(/^Valeu! Consegue frete a R\$\s10,00, para cobrir uma condição de R\$\s250,00 no total com frete que recebi\?$/),
+      ]);
+    });
+
+    it("se a IA sair das regras, o texto fixo para cobrir traz o total", async () => {
+      vi.mocked(reservarContraproposta).mockResolvedValue({ id: "contra-1", proposta, itens: [item], cobrirCentavos: 25000 });
+      vi.mocked(extrairOferta).mockResolvedValue({ tipo: "oferta", offerId: "offer-1", faltando: [] });
+      escrever("Outro fornecedor fez mais barato, {proposta}?");
+      await conversar(atendimento);
+      expect(enviados()).toEqual([expect.stringMatching(/^Recebi uma condição de R\$\s250,00 no total, já com frete\. Consegue cobrir\?/)]);
     });
 
     it("não envia à IA o preço máximo nem valores da oferta", async () => {

@@ -3,9 +3,15 @@ import { calcularCustoReal } from "@/features/quotes/lib/custoReal";
 import { avaliarOferta } from "@/features/quotes/lib/elegibilidade";
 import type { ItemOferta, Oferta, Pedido } from "@/features/quotes/types";
 import { aplicarAceites } from "@/features/negotiation/lib/aplicarAceites";
-import { decidirContraproposta, podeAprovar } from "@/features/negotiation/lib/contraproposta";
+import { cobrirMelhorOferta, decidirContraproposta, podeAprovar } from "@/features/negotiation/lib/contraproposta";
 import { aguardandoResposta } from "@/features/negotiation/lib/contrapropostas";
-import { MENSAGEM_ENCERRAMENTO, montarConfirmacao, montarContraproposta } from "@/features/negotiation/lib/mensagens";
+import {
+  aberturaParaCobrir,
+  MENSAGEM_ENCERRAMENTO,
+  montarConfirmacao,
+  montarContraproposta,
+  propostaParaCobrir,
+} from "@/features/negotiation/lib/mensagens";
 import { DesejoInvalido, montarPedidoDoDono, type Desejo } from "@/features/negotiation/lib/pedidoDoDono";
 import { PONTOS } from "@/features/negotiation/types";
 
@@ -228,5 +234,60 @@ describe("mensagens", () => {
       expect(mensagem).toContain(trecho);
     }
     expect(MENSAGEM_ENCERRAMENTO).not.toMatch(/R\$|\d/);
+  });
+});
+
+describe("cobrirMelhorOferta", () => {
+  // 3 caixas de 20 kg a R$ 89,90 + frete de R$ 25,00 = R$ 294,70.
+  const cobrir = (alvo: number, dados: Partial<Oferta> = {}) => cobrirMelhorOferta(situacao(dados), alvo);
+
+  it("dá o mesmo desconto nos itens para o total não passar do da 1ª colocada", () => {
+    const proposta = cobrir(28000);
+    expect(proposta).toEqual({ ...nada, itens: [item(85)] });
+    const total = calcularCustoReal(pedido.itens, { itens: proposta!.itens, frete: 25, taxas: 0 }).totalCentavos!;
+    expect(total).toBeLessThanOrEqual(28000);
+    expect(total).toBeGreaterThan(28000 - 300);
+  });
+
+  it("não pede nada se a oferta já custa isso ou se o desconto passar de 20%", () => {
+    expect(cobrir(29470)).toBeNull();
+    expect(cobrir(30000)).toBeNull();
+    expect(cobrir(20000)).toBeNull();
+  });
+
+  it("mantém as condições da cotação que a oferta não cumpre", () => {
+    expect(cobrir(28000, { dataEntrega: "2026-12-12" })).toEqual({ ...nada, itens: [item(85)], dataEntrega: "2026-12-10" });
+  });
+
+  it("oferta incompleta não é negociada", () => {
+    expect(cobrir(28000, { frete: null })).toBeNull();
+  });
+
+  it("preço de 1 centavo não desce: se não der para chegar ao total, não pede", () => {
+    const centavo = { ...item(0.01), quantidadeEmbalagem: 1 };
+    // 50 × R$ 0,01 + frete de R$ 25,00 = R$ 25,50.
+    expect(cobrir(2549, { itens: [centavo] })).toBeNull();
+    const doisItens: Pedido = {
+      ...pedido,
+      itens: [...pedido.itens, { id: "cebola", produto: "Cebola", quantidade: 50, unidade: "kg", precoMax: 6 }],
+    };
+    const cebola = { ...centavo, requestItemId: "cebola", descricao: "Cebola" };
+    // 3 × R$ 89,90 + 50 × R$ 0,01 + R$ 25,00 = R$ 295,20; só o tomate desce, e não chega a R$ 275,20.
+    expect(cobrirMelhorOferta(situacao({ itens: [item(), cebola] }, doisItens), 27520)).toBeNull();
+  });
+});
+
+describe("textos para cobrir", () => {
+  it("o texto fixo cita o total da 1ª colocada e não diz de quem", () => {
+    const texto = montarContraproposta({ ...nada, itens: [item(85)] }, pedido.itens, aberturaParaCobrir(28000));
+    expect(texto).toMatch(/^Recebi uma condição de R\$\s280,00 no total, já com frete\. Consegue cobrir\? Ficaria assim:/);
+    expect(texto).toContain("• Tomate: R$ 85,00 por 20 kg");
+    expect(texto).not.toMatch(/fornecedor|concorr/i);
+  });
+
+  it("o trecho da IA leva os preços e o total", () => {
+    expect(propostaParaCobrir("Tomate a R$ 85,00 (20 kg)", 28000)).toBe(
+      "Tomate a R$ 85,00 (20 kg), para cobrir uma condição de R$ 280,00 no total com frete que recebi",
+    );
   });
 });
