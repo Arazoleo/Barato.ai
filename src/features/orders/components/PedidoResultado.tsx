@@ -212,11 +212,11 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
             <div className="space-y-3 rounded-2xl border border-brand-200 bg-brand-50/50 p-4">
               <h3 className="font-semibold text-titulo">Quer mais opções?</h3>
               <p className="text-sm text-slate-600">
-                Procure no mapa atacadistas da sua cidade que ainda não estão no
-                Barato.ai.
+                Procure atacadistas no mapa e convide. Quem aceitar recebe este
+                pedido na hora, pelo WhatsApp do agente.
               </p>
               <Link
-                href={`/suppliers?categoria=${pedido.categoria}`}
+                href={`/suppliers?pedido=${token}`}
                 className={buttonClass("secondary")}
               >
                 <MapPinned className="size-4" aria-hidden />

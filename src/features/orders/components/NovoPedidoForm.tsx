@@ -34,11 +34,13 @@ const itemVazio = (id: number): ItemForm => ({ id, produto: "", quantidade: "", 
 
 interface NovoPedidoFormProps {
   hoje: string;
+  /** Quantos fornecedores cadastrados recebem o pedido, por categoria. */
+  fornecedores: Record<string, number>;
   /** Pedido que o dono quer repetir. */
   anterior: Pick<PedidoDetalhado, "categoria" | "itens" | "formasPagamento" | "maxRodadas"> | null;
 }
 
-export function NovoPedidoForm({ hoje, anterior }: NovoPedidoFormProps) {
+export function NovoPedidoForm({ hoje, fornecedores, anterior }: NovoPedidoFormProps) {
   const router = useRouter();
   const [categoria, setCategoria] = useState(anterior?.categoria ?? "");
   const [itens, setItens] = useState<ItemForm[]>(
@@ -57,6 +59,8 @@ export function NovoPedidoForm({ hoje, anterior }: NovoPedidoFormProps) {
   const [maxRodadas, setMaxRodadas] = useState(String(anterior?.maxRodadas ?? 2));
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  const alcance = fornecedores[categoria] ?? 0;
 
   const alterarItem = (id: number, dados: Partial<ItemForm>) =>
     setItens((atual) => atual.map((item) => (item.id === id ? { ...item, ...dados } : item)));
@@ -135,6 +139,12 @@ export function NovoPedidoForm({ hoje, anterior }: NovoPedidoFormProps) {
             ))}
           </select>
         </Campo>
+        <p role="status" className="mt-2 text-sm text-slate-600 empty:hidden">
+          {categoria &&
+            (alcance === 0
+              ? "Nenhum fornecedor cadastrado atende esta categoria no seu estado. Envie o pedido e convide alguém na próxima tela."
+              : `${alcance} ${alcance === 1 ? "fornecedor recebe" : "fornecedores recebem"} esta cotação. Você pode convidar mais depois de enviar.`)}
+        </p>
       </section>
 
       <section className={`${cardClass} space-y-4`}>

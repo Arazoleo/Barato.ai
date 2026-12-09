@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, LayoutDashboard, PartyPopper, XCircle } from "lucide-react";
+import { linkDoConvite } from "@/features/invites/lib/texto";
 import { onboardingSteps } from "@/features/onboarding/config/onboardingFlow";
 import { useOnboardingFlow } from "@/features/onboarding/hooks/useOnboardingFlow";
 import { formatAnswer, getCurrentStepId, getDoneMessage, resolvePrompt } from "@/features/onboarding/lib/flow";
@@ -16,11 +17,13 @@ import { ReviewSummary } from "./ReviewSummary";
 import { CnpjConfirm } from "./CnpjConfirm";
 
 interface OnboardingChatProps {
+  /** Token do pedido que convidou o fornecedor, para voltar a ele no fim. */
+  convite?: string;
   /** Chamado ao cancelar o cadastro, para voltar à tela inicial. */
   onFinish: () => void;
 }
 
-export function OnboardingChat({ onFinish }: OnboardingChatProps) {
+export function OnboardingChat({ convite, onFinish }: OnboardingChatProps) {
   const flow = useOnboardingFlow();
   const { answers, currentQuestion } = flow;
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -32,6 +35,7 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
 
   const restaurantName = typeof answers.nomeFantasia === "string" ? answers.nomeFantasia : "";
   const ehRestaurante = answers.tipoConta === "restaurante";
+  const voltaAoConvite = convite && !ehRestaurante;
   // Enquanto o CNPJ é consultado ou aguarda confirmação, pausamos a pergunta atual.
   // No estado "error", liberamos o campo para o usuário corrigir o CNPJ.
   const cnpjStatus = flow.cnpjLookup.status;
@@ -197,7 +201,13 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
                     <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 )}
-                <Link href="/dashboard" className={buttonClass(ehRestaurante ? "secondary" : "primary")}>
+                {voltaAoConvite && (
+                  <Link href={linkDoConvite(convite)} className={buttonClass()}>
+                    Receber a cotação do convite
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                )}
+                <Link href="/dashboard" className={buttonClass(ehRestaurante || voltaAoConvite ? "secondary" : "primary")}>
                   <LayoutDashboard className="size-4" aria-hidden />
                   Ir para o painel
                 </Link>
