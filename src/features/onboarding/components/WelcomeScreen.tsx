@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Clock, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, BadgeCheck, Handshake, MessageCircle, PackageSearch } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { GloboDeCotacoes } from "@/features/onboarding/components/GloboDeCotacoes";
 
-/** Benefícios destacados na tela inicial, antes de iniciar o cadastro. */
-const beneficios = [
-  { icon: Zap, title: "Economia real", subtitle: "em cada cotação" },
-  { icon: Clock, title: "Mais tempo", subtitle: "para o que importa" },
-  { icon: ShieldCheck, title: "Compras seguras", subtitle: "com aprovação humana" },
+/** Como o agente trabalha, do pedido à compra. */
+const passos = [
+  { icon: PackageSearch, title: "Você pede", subtitle: "por texto, áudio, foto ou PDF" },
+  { icon: MessageCircle, title: "O agente cota", subtitle: "com os fornecedores, no WhatsApp" },
+  { icon: Handshake, title: "Ele negocia", subtitle: "dentro dos seus limites" },
+  { icon: BadgeCheck, title: "Você aprova", subtitle: "a melhor pelo custo real" },
 ];
 
 interface WelcomeScreenProps {
@@ -18,52 +20,79 @@ interface WelcomeScreenProps {
 
 /**
  * Tela inicial (landing) exibida antes do credenciamento.
- * Apresenta o produto, inicia o cadastro e leva quem já tem conta ao login.
+ * Apresenta o produto com o globo de cotações, inicia o cadastro e leva quem já tem conta ao login.
  */
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
   return (
-    <div className="grid h-full place-items-center">
-      <div className="mx-auto max-w-xl px-4 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-link-forte">
-          Assistente de compras com IA
-        </span>
-
-        <h1 className="mt-5 text-3xl font-bold tracking-tight text-titulo sm:text-4xl">
-          Compras mais inteligentes para o seu <span className="text-accent-600">negócio</span>
-        </h1>
-
-        <p className="mx-auto mt-4 max-w-lg text-sm text-slate-600 sm:text-base">
-          O Grupo Barato.ai automatiza suas cotações, compara fornecedores e encontra as melhores
-          ofertas. Para começar, vamos credenciar o seu negócio em alguns passos.
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Button onClick={onStart} className="px-6 py-3 text-base">
-            Fazer cadastro
-            <ArrowRight className="size-5" aria-hidden />
-          </Button>
-          <Link
-            href="/login"
-            className={buttonClass("secondary", "px-6 py-3")}
-          >
-            Já tenho conta
-          </Link>
+    <div className="h-full overflow-y-auto">
+      <section className="ceu-estrelado relative grid min-h-full overflow-hidden rounded-3xl lg:grid-cols-2">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-72 opacity-90 sm:h-96 lg:inset-y-0 lg:right-0 lg:left-auto lg:h-auto lg:w-3/5">
+          <GloboDeCotacoes />
         </div>
 
-        <ul className="mx-auto mt-12 grid max-w-lg gap-5 sm:grid-cols-3">
-          {beneficios.map(({ icon: Icon, title, subtitle }) => (
-            <li key={title} className="flex flex-col items-center gap-2">
-              <span className="grid size-12 place-items-center rounded-full bg-accent-50 text-accent-500">
-                <Icon className="size-6" aria-hidden />
-              </span>
-              <p className="text-xs text-slate-600">
-                <span className="block text-sm font-semibold text-titulo">{title}</span>
-                {subtitle}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
+        <div className="relative z-10 flex flex-col justify-end px-6 pt-64 pb-10 sm:px-10 sm:pt-88 lg:justify-center lg:py-16 lg:pr-0 xl:px-16">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+            <span className="size-2 animate-pulse rounded-full bg-accent-500" aria-hidden />
+            Assistente de compras com IA
+          </span>
+
+          <h1 className="mt-5 max-w-xl text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            Compras mais inteligentes para o seu <span className="text-accent-500">negócio</span>
+          </h1>
+
+          <p className="mt-4 max-w-lg text-base text-white/80">
+            O agente do Grupo Barato.ai manda o seu pedido aos fornecedores pelo WhatsApp, negocia dentro dos seus
+            limites e mostra a melhor oferta pelo custo real. Você só aprova.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button onClick={onStart} className="px-6 py-3 text-base">
+              Fazer cadastro
+              <ArrowRight className="size-5" aria-hidden />
+            </Button>
+            <Link
+              href="/login"
+              className={buttonClass(
+                "ghost",
+                "border border-white/25 px-6 py-3 text-white hover:bg-white/10 hover:text-white focus-visible:ring-white",
+              )}
+            >
+              Já tenho conta
+            </Link>
+          </div>
+
+          <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/70">
+            <span className="inline-flex items-center gap-2">
+              <span className="size-2 rounded-full bg-accent-500" aria-hidden />
+              Cotação enviada
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="size-2 rounded-full bg-[#93b4ff]" aria-hidden />
+              Oferta recebida
+            </span>
+          </p>
+
+          <ol className="mt-10 grid max-w-xl gap-3 sm:grid-cols-2">
+            {passos.map(({ icon: Icon, title, subtitle }, i) => (
+              <li
+                key={title}
+                style={{ animationDelay: `${i * 120}ms` }}
+                className="flex animate-message-in items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-500/15 text-accent-500">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <p className="text-xs text-white/70">
+                  <span className="block text-sm font-semibold text-white">
+                    {i + 1}. {title}
+                  </span>
+                  {subtitle}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
     </div>
   );
 }

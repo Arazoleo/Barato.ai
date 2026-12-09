@@ -28,12 +28,16 @@ interface ApiSuccess {
   };
 }
 
-/** Consulta o CNPJ no back (/api/cnpj), que valida existência e situação ATIVA. */
-export async function fetchCnpj(cnpj: string): Promise<FetchCnpjResult> {
+/**
+ * Consulta o CNPJ no back (/api/cnpj), que valida existência e situação ATIVA e,
+ * com o `tipo`, recusa CNPJ já cadastrado na tabela correspondente.
+ */
+export async function fetchCnpj(cnpj: string, tipo?: string): Promise<FetchCnpjResult> {
   const digits = cnpj.replace(/[^a-zA-Z0-9]/g, "");
+  const query = tipo ? `?tipo=${encodeURIComponent(tipo)}` : "";
   let res: Response;
   try {
-    res = await fetch(`/api/cnpj/${digits}`);
+    res = await fetch(`/api/cnpj/${digits}${query}`);
   } catch {
     return { ok: false, message: "Não foi possível consultar o CNPJ agora. Tente novamente." };
   }

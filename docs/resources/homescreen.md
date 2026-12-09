@@ -23,12 +23,21 @@ inicia a conversa de cadastro.
 
 ## Conteúdo da WelcomeScreen
 
+Desde 09/12/2026 (pedido por Leonardo; Ana revisa no PR), a tela é um painel escuro com um **globo 3D** à direita
+(`GloboDeCotacoes.tsx` e `globo.ts`, com three.js): pontos formam a esfera, e arcos laranja saem de São Paulo, como
+cotações enviadas; parte volta em azul, como ofertas recebidas. Uma legenda explica as cores.
+
+- O three.js só é baixado nesta tela, depois que a página abre.
+- Com "reduzir movimento", o globo fica parado, com alguns arcos já desenhados. Sem WebGL, fica só o fundo.
+- O globo é decorativo (`aria-hidden`). No celular, fica acima do texto.
+- Os três benefícios deram lugar aos quatro passos: você pede, o agente cota, ele negocia e você aprova.
+
 - Selo "Assistente de compras com IA".
 - Título e subtítulo apresentando o Grupo Barato.ai.
 - Botão principal **"Fazer cadastro"**, que chama `onStart()` e abre o chat de credenciamento.
 - Botão secundário **"Já tenho conta"**, que leva a `/login`. Quem já está logado vai direto para
   `/dashboard` (`conta.md`).
-- Três benefícios (ícone + título + legenda): Economia real, Mais tempo, Compras seguras.
+- Quatro passos (ícone + título + legenda).
 
 ## Navegação
 
