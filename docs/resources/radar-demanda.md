@@ -65,20 +65,24 @@ Barato.ai na **mesma UF** do fornecedor.
   telefone; com celular, o botão "Chamar no WhatsApp" abre o WhatsApp **do fornecedor** com um texto pronto. O
   Barato.ai não envia nada.
 
-## Cotar com o agente (Leonardo, 09/12/2026, branch `feat/proposta-vira-cotacao`)
+## Cotar com o agente: conexão direta (Leonardo, 09/12/2026, branches `feat/proposta-vira-cotacao`, `fix/cotar-so-com-fornecedor` e `feat/conexao-direta`)
 
-Na proposta recebida, o botão **"Cotar com o agente"** leva a proposta para o fluxo normal de cotação
-(`pedidos.md`, `negociacao.md`):
+Na proposta recebida, o botão **"Cotar com o agente"** abre uma **conexão direta** com o fornecedor dela, sem passar
+pelo formulário de pedido:
 
-- Abre `/orders/new?proposta={id}` com a categoria e os itens já preenchidos: as necessidades ativas do restaurante na
-  primeira categoria do fornecedor que tenha necessidade (até 30 itens). O dono confere e preenche o preço máximo, a
-  data e o pagamento, com o copiloto de preço (`copiloto-preco.md`).
-- Ao enviar, a cotação vai **só para o fornecedor da proposta** (ajuste pedido por Leonardo em 09/12/2026, branch
-  `fix/cotar-so-com-fornecedor`): o servidor cria o pedido, tira os fornecedores que a busca por região incluiu
-  (ainda sem mensagem) e manda a cotação para ele com a regra do convite (`aceitarConvite`, `convite-pedido.md`),
-  mesmo que ele esteja fora da busca por região. Sem mandar se o telefone estiver em mais de um cadastro.
-- A proposta só vale para o restaurante que a recebeu. Proposta de outro restaurante ou inexistente: o formulário
-  abre em branco e o envio com essa proposta responde 404, sem criar pedido.
+- Abre uma janela "Conexão direta com {fornecedor}" já preenchida (`GET /api/needs/proposals/{id}`,
+  `conexaoDireta.ts`): os itens são as necessidades ativas do restaurante na primeira categoria do fornecedor que tenha
+  necessidade; o preço máximo vem da mediana do copiloto de preço (`copiloto-preco.md`), quando há referência; a data
+  é a mais próxima que o restaurante anotou (sem data, hoje + 3 dias); todas as formas de pagamento vêm marcadas; 2
+  rodadas de negociação. O dono pode mudar tudo, tirar e pôr itens.
+- **"Conectar agora"** cria o pedido (`POST /api/orders` com `propostaId`) e a cotação vai **só para o fornecedor da
+  proposta**: o servidor tira os fornecedores que a busca por região incluiu (ainda sem mensagem) e manda a cotação
+  para ele com a regra do convite (`aceitarConvite`, `convite-pedido.md`), mesmo fora da região. Sem mandar se o
+  telefone estiver em mais de um cadastro.
+- A resposta traz o `quoteId` e a tela abre direto a conversa do agente com o fornecedor (`/conversations?c={quoteId}`),
+  que atualiza sozinha. Sem cotação (telefone repetido), abre o pedido.
+- A proposta só vale para o restaurante que a recebeu: de outro restaurante ou inexistente, 404, sem criar pedido.
+- O formulário `/orders/new` não recebe mais `?proposta=`.
 - O WhatsApp do fornecedor continua como segunda opção ("Responder no WhatsApp").
 
 ## API
