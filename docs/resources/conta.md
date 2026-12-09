@@ -18,8 +18,14 @@
 3. O restaurante só vê e altera os próprios pedidos. O link do pedido sem login não abre mais.
 4. Criar pedido, ler a lista com a IA e buscar fornecedores exigem conta de restaurante.
    Isso resolve TD-23 e TD-26.
-5. **Cadastros antigos, sem conta:** refazer o cadastro com o mesmo CNPJ e o mesmo e-mail atualiza
-   os dados e cria a conta. Com outro e-mail, é recusado.
+5. **A aba de cadastro só cria cadastros novos.** CNPJ e e-mail já existentes são recusados logo
+   no chat: ao enviar o CNPJ, depois da consulta ATIVA, o sistema checa a tabela do tipo escolhido
+   e bloqueia se já houver cadastro; ao enviar o e-mail, checa `restaurants`, `suppliers` e o
+   Supabase Auth e bloqueia se já estiver em uso. Com isso, na prática não se chega ao fim do
+   cadastro pela aba com CNPJ ou e-mail repetido.
+   O `POST /api/onboarding` mantém a validação de unicidade como rede de segurança (ver
+   `backend-supabase.md`): o caminho de completar um cadastro antigo sem conta (mesmo CNPJ + mesmo
+   e-mail) segue existindo só nesse endpoint, para o caso de uma gravação simultânea.
 
 ## Como funciona
 

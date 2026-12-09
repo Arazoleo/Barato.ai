@@ -1,4 +1,9 @@
 import "server-only";
+import { getSupabaseServer } from "@/lib/supabase/server";
+import { maskCnpj } from "@/features/onboarding/lib/fieldFormats";
+
+/** Tabela de cadastro por tipo de conta. */
+type Tabela = "restaurants" | "suppliers";
 
 /** Endereço retornado pela BrasilAPI (partes separadas, sem CEP). */
 export interface CnpjEndereco {
@@ -102,4 +107,51 @@ export async function lookupCnpj(cnpjRaw: string): Promise<CnpjLookupResult> {
       endereco: montarEndereco(d),
     },
   };
+}
+
+/** As duas formas em que o CNPJ pode estar no banco: com e sem máscara (TD-10). */
+function cnpjVariantes(cnpj: string): string[] {
+  const comMascara = maskCnpj(cnpj);
+  return [comMascara, comMascara.replace(/\W/g, "")];
+}
+
+/** true se o CNPJ já existe na tabela do tipo informado (com ou sem máscara). */
+export async function cnpjJaCadastrado(cnpj: string, tabela: Tabela): Promise<boolean> {
+  const { data, error } = await getSupabaseServer()
+    .from(tabela)
+    .select("id")
+    .in("cnpj", cnpjVariantes(cnpj))
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+  if (error) {
+    throw error;
+  }
+  return data !== null;
+}
+
+/** true se o e-mail já existe em algum cadastro (restaurants/suppliers) ou já tem conta no Auth. */
+export async function emailJaCadastrado(email: string): Promise<boolean> {
+  const alvo = email.trim().toLowerCase();
+  const supabase = getSupabaseServer();
+
+  for (const tabela of ["restaurants", "suppliers"] as const) {
+    const { data, error } = await supabase
+      .from(tabela)
+      .select("id")
+      .ilike("email", alvo)
+      .limit(1)
+      .maybeSingle<{ id: string }>();
+    if (error) {
+      throw error;
+    }
+    if (data !== null) {
+      return true;
+    }
+  }
+
+  const { data, error } = await supabase.auth.admin.listUsers();
+  if (error) {
+    throw error;
+  }
+  return data.users.some((u) => (u.email ?? "").trim().toLowerCase() === alvo);
 }

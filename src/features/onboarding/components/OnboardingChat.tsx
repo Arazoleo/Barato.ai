@@ -33,17 +33,23 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
   const restaurantName = typeof answers.nomeFantasia === "string" ? answers.nomeFantasia : "";
   const ehRestaurante = answers.tipoConta === "restaurante";
   // Enquanto o CNPJ é consultado ou aguarda confirmação, pausamos a pergunta atual.
-  // No estado "error", liberamos o campo para o usuário corrigir o CNPJ.
   const cnpjStatus = flow.cnpjLookup.status;
   const cnpjPending = cnpjStatus === "loading" || cnpjStatus === "ready";
-  // No erro, não reabrimos o campo: o usuário recomeça pelo botão "Cadastrar um novo".
+  // No erro, o campo fica pausado: o usuário usa o botão "Tentar novamente", que
+  // volta à pergunta do CNPJ sem reiniciar o cadastro.
   const cnpjBlocking = cnpjPending || cnpjStatus === "error";
+  // E-mail: enquanto verifica, pausamos o campo; no erro, reabrimos para digitar outro.
+  const emailStatus = flow.emailCheck.status;
   const inputQuestion =
-    !cnpjBlocking && currentQuestion?.type === "input" ? currentQuestion : undefined;
+    !cnpjBlocking && emailStatus !== "checking" && currentQuestion?.type === "input"
+      ? currentQuestion
+      : undefined;
   const composerHint = cnpjStatus === "error"
-    ? "Use o botão para cadastrar um novo"
+    ? "Use o botão para tentar novamente"
     : cnpjPending
     ? "Confirme os dados do CNPJ acima"
+    : emailStatus === "checking"
+    ? "Verificando o e-mail..."
     : flow.isReviewing
     ? "Revise suas respostas acima"
     : flow.isDone
@@ -136,7 +142,6 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
                 fields={flow.cnpjLookup.fields}
                 error={flow.cnpjLookup.error}
                 onConfirm={flow.confirmCnpj}
-                onRestart={flow.restart}
               />
             </AssistantMessage>
           )}
@@ -148,12 +153,18 @@ export function OnboardingChat({ onFinish }: OnboardingChatProps) {
                 fields={null}
                 error={flow.cnpjLookup.error}
                 onConfirm={flow.confirmCnpj}
-                onRestart={flow.restart}
+                onRetry={flow.retryCnpj}
               />
             </AssistantMessage>
           )}
 
-          {!cnpjBlocking && currentQuestion && (
+          {emailStatus === "error" && (
+            <AssistantMessage
+              text={flow.emailCheck.error ?? "Este e-mail já está cadastrado. Use outro e-mail."}
+            />
+          )}
+
+          {!cnpjBlocking && emailStatus !== "checking" && currentQuestion && (
             <AssistantMessage
               key={currentQuestion.id}
               text={resolvePrompt(currentQuestion, answers)}
