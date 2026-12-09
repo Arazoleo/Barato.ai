@@ -4,6 +4,7 @@ import { getSupabaseServer } from "@/lib/supabase/server";
 import { buscarRestaurante, type Conta } from "@/features/account/lib/sessao";
 import { buscarPropostaDoRestaurante } from "@/features/demand/lib/necessidadesDoRestaurante";
 import { aceitarConvite } from "@/features/invites/lib/convite";
+import { criarPedidoDireto } from "@/features/orders/lib/criarPedidoDireto";
 import { enviarCotacoes } from "@/features/orders/lib/enviarCotacoes";
 import { POST } from "./route";
 
@@ -12,6 +13,7 @@ vi.mock("@/features/account/lib/sessao", () => ({ buscarRestaurante: vi.fn() }))
 vi.mock("@/features/demand/lib/necessidadesDoRestaurante", () => ({ buscarPropostaDoRestaurante: vi.fn() }));
 vi.mock("@/features/invites/lib/convite", () => ({ aceitarConvite: vi.fn() }));
 vi.mock("@/features/orders/lib/enviarCotacoes", () => ({ enviarCotacoes: vi.fn() }));
+vi.mock("@/features/orders/lib/criarPedidoDireto", () => ({ criarPedidoDireto: vi.fn() }));
 
 const PROPOSTA = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const pedido = () => ({
@@ -37,7 +39,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const quotesDelete = { eq: vi.fn(), neq: vi.fn(), is: vi.fn() };
 const quotesSelect = { eq: vi.fn(), maybeSingle: vi.fn() };
 const from = vi.fn();
 
@@ -48,45 +49,46 @@ it("201: sem proposta, cria o pedido e envia para os fornecedores da região", a
   expect(rpc).toHaveBeenCalledWith("create_purchase_request", { p_restaurant_id: "r1", p_pedido: pedido() });
   expect(enviarCotacoes).toHaveBeenCalledWith("p1");
   expect(buscarPropostaDoRestaurante).not.toHaveBeenCalled();
+  expect(criarPedidoDireto).not.toHaveBeenCalled();
 });
 
 describe("com proposta do próprio restaurante", () => {
   beforeEach(() => {
     vi.mocked(buscarPropostaDoRestaurante).mockResolvedValue({ supplierId: "s1", fornecedor: "Boitatá", categorias: ["carnes_aves"] });
-    quotesDelete.eq.mockReturnValue(quotesDelete);
-    quotesDelete.neq.mockReturnValue(quotesDelete);
-    quotesDelete.is.mockResolvedValue({ error: null });
+    vi.mocked(criarPedidoDireto).mockResolvedValue({ requestId: "p2", token: "tok2" });
     quotesSelect.eq.mockReturnValue(quotesSelect);
     quotesSelect.maybeSingle.mockResolvedValue({ data: { id: "q1" }, error: null });
-    from.mockReturnValue({ delete: () => quotesDelete, select: () => quotesSelect });
+    from.mockReturnValue({ select: () => quotesSelect });
     vi.mocked(getSupabaseServer).mockReturnValue({ rpc, from } as never);
     vi.mocked(aceitarConvite).mockResolvedValue("enviada");
   });
 
-  it("a cotação vai só para o fornecedor da proposta", async () => {
+  it("cria o pedido sem os fornecedores da região e a cotação vai só para o da proposta", async () => {
     const res = await criar({ ...pedido(), propostaId: PROPOSTA });
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ token: "tok", quoteId: "q1" });
-    expect(quotesSelect.eq).toHaveBeenCalledWith("supplier_id", "s1");
+    expect(await res.json()).toEqual({ token: "tok2", quoteId: "q1" });
     expect(buscarPropostaDoRestaurante).toHaveBeenCalledWith(PROPOSTA, "r1");
-    expect(rpc).toHaveBeenCalledWith("create_purchase_request", { p_restaurant_id: "r1", p_pedido: pedido() });
-    expect(from).toHaveBeenCalledWith("quotes");
-    expect(quotesDelete.eq).toHaveBeenCalledWith("request_id", "p1");
-    expect(quotesDelete.neq).toHaveBeenCalledWith("supplier_id", "s1");
-    expect(quotesDelete.is).toHaveBeenCalledWith("enviada_em", null);
-    expect(aceitarConvite).toHaveBeenCalledWith("p1", "s1");
+    expect(criarPedidoDireto).toHaveBeenCalledWith("r1", pedido());
+    expect(rpc).not.toHaveBeenCalled();
+    expect(aceitarConvite).toHaveBeenCalledWith("p2", "s1");
+    expect(quotesSelect.eq).toHaveBeenCalledWith("supplier_id", "s1");
     expect(enviarCotacoes).not.toHaveBeenCalled();
   });
 
-  it("se a cotação não sai ou a limpeza falha, o pedido continua criado", async () => {
+  it("se a cotação não sai, o pedido continua criado e a tela abre o pedido", async () => {
     vi.mocked(aceitarConvite).mockResolvedValueOnce("telefone_repetido");
     quotesSelect.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
     const semCotacao = await criar({ ...pedido(), propostaId: PROPOSTA });
     expect(semCotacao.status).toBe(201);
-    expect(await semCotacao.json()).toEqual({ token: "tok" });
-    quotesDelete.is.mockResolvedValueOnce({ error: new Error("banco") });
+    expect(await semCotacao.json()).toEqual({ token: "tok2" });
+    vi.mocked(aceitarConvite).mockRejectedValueOnce(new Error("whatsapp"));
     expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(201);
-    expect(aceitarConvite).toHaveBeenCalledTimes(1);
+  });
+
+  it("500 se a criação direta falhar", async () => {
+    vi.mocked(criarPedidoDireto).mockRejectedValueOnce(new Error("banco"));
+    expect((await criar({ ...pedido(), propostaId: PROPOSTA })).status).toBe(500);
+    expect(aceitarConvite).not.toHaveBeenCalled();
   });
 });
 
