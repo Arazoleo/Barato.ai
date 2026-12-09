@@ -8,6 +8,7 @@ import { Campo, inputClass } from "@/features/orders/components/Campo";
 import { ChoiceChip } from "@/features/onboarding/components/chat/ChoiceChip";
 import type { PedidoDetalhado } from "@/features/orders/lib/buscarPedido";
 import type { Unidade } from "@/features/quotes/types";
+import { PrecoJusto } from "@/features/prices/components/PrecoJusto";
 import { PreencherPedido } from "@/features/orders/components/PreencherPedido";
 import { categorias, formasPagamento } from "@/features/orders/lib/catalogos";
 import { MAX_ITENS, MAX_PRODUTO } from "@/features/orders/lib/limites";
@@ -211,6 +212,12 @@ export function NovoPedidoForm({ hoje, fornecedores, anterior }: NovoPedidoFormP
               >
                 <Trash2 className="size-4" aria-hidden />
               </Button>
+              <PrecoJusto
+                produto={item.produto}
+                unidade={item.unidade}
+                precoMax={item.precoMax}
+                onUsar={(precoMax) => alterarItem(item.id, { precoMax })}
+              />
             </li>
           ))}
         </ul>

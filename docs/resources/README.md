@@ -31,6 +31,7 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `pedido-inteligente.md` | Preenchimento do pedido por texto, áudio, foto ou PDF com o Gemini |
 | `busca-fornecedores.md` | Busca de atacadistas da cidade nos dados abertos de CNPJ, para o dono convidar |
 | `convite-pedido.md` | Convite de fornecedor para um pedido aberto, pelo mapa |
+| `copiloto-preco.md` | Faixa de preço do mercado e aviso sobre o limite no novo pedido |
 | `extracao-ofertas.md` | Extração de ofertas de texto, áudio, foto e PDF com o Gemini |
 | `negociacao.md` | Contrapropostas automáticas e aprovação da compra pelo dono |
 | `recusa.md` | Recusa de uma oferta pelo dono e retomada da negociação |
