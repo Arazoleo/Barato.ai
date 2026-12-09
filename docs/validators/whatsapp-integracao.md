@@ -13,7 +13,7 @@ Recurso correspondente: `docs/resources/whatsapp-integracao.md`.
 | 5 | Webhook recusa chamadas sem o secret | `POST /api/webhooks/evolution` sem `x-webhook-secret`, ou com valor errado, responde `401` |
 | 6 | Webhook ignora o que não é mensagem recebida | Evento diferente de `messages.upsert`, `fromMe` e grupo respondem `200` e não gravam linha |
 | 7 | Mensagem gravada uma vez | Evento `MESSAGES_UPSERT` de texto grava 1 linha; reenviar o mesmo evento mantém 1 linha |
-| 8 | Número desconhecido fica sem vínculo | A linha do critério 7 tem `supplier_id` e `restaurant_id` nulos |
+| 8 | Só fornecedores | `handle-message.test.ts`: restaurante, número sem cadastro ou em mais de um não gera linha, leitura nem resposta |
 | 9 | Migration pode rodar de novo | Aplicar `20261202000000_whatsapp_messages_remetente.sql` duas vezes não gera erro |
 | 10 | Chave de telefone | `whatsapp_phone_key` devolve `1187654321` para `(11) 98765-4321`, `11987654321`, `5511987654321@s.whatsapp.net`, `551187654321@s.whatsapp.net` e `5511987654321:12@s.whatsapp.net`, e nulo para `@lid`, `@g.us` e valor nulo |
 | 11 | Remetente único | `find_whatsapp_sender` devolve 1 linha com o fornecedor ou o restaurante cujo telefone bate, e nenhuma linha para número desconhecido, `@lid` ou telefone presente em dois cadastros |
@@ -38,7 +38,7 @@ antes os papéis `anon`, `authenticated` e `service_role` e os default privilege
 | :--- | :--- | :--- |
 | 1 | Fornecedor cadastrado manda mensagem pelo WhatsApp | Linha em `whatsapp_messages` com o `supplier_id` dele e `restaurant_id` nulo; o bot responde |
 | 2 | Restaurante cadastrado manda mensagem | Linha com o `restaurant_id` dele e `supplier_id` nulo; o bot responde |
-| 3 | Número não cadastrado manda mensagem | Linha sem vínculo; o bot responde |
+| 3 | Número não cadastrado manda mensagem | Nada é gravado e o bot não responde |
 | 4 | Imagem, áudio e PDF | Arquivo no bucket `whatsapp-media` e `media_path` preenchido |
 
 ## Rastreabilidade
