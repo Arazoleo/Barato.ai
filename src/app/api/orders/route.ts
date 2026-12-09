@@ -5,29 +5,20 @@ import { buscarRestaurante } from "@/features/account/lib/sessao";
 import { semConta } from "@/features/orders/lib/acaoDoPedido";
 import { buscarPropostaDoRestaurante } from "@/features/demand/lib/necessidadesDoRestaurante";
 import { aceitarConvite } from "@/features/invites/lib/convite";
+import { criarPedidoDireto } from "@/features/orders/lib/criarPedidoDireto";
 import { enviarCotacoes } from "@/features/orders/lib/enviarCotacoes";
 import { pedidoSchema } from "@/features/orders/lib/pedidoSchema";
 
 /**
- * Pedido vindo de uma proposta do radar: tira os fornecedores que a busca por região pôs no pedido (ainda sem
- * mensagem) e manda a cotação só para quem fez a proposta, com a regra do convite.
+ * Conexão direta: manda a cotação só para quem fez a proposta, com a regra do convite. Devolve a cotação dele, para a
+ * tela abrir a conversa.
  */
 async function cotarSoCom(requestId: string, supplierId: string): Promise<string | null> {
-  const supabase = getSupabaseServer();
-  const { error } = await supabase
-    .from("quotes")
-    .delete()
-    .eq("request_id", requestId)
-    .neq("supplier_id", supplierId)
-    .is("enviada_em", null);
-  if (error) {
-    throw error;
-  }
   const resultado = await aceitarConvite(requestId, supplierId);
   if (resultado !== "enviada") {
     console.error(`[pedidos] cotação do pedido ${requestId} não saiu para o fornecedor da proposta: ${resultado}`);
   }
-  const quote = await supabase
+  const quote = await getSupabaseServer()
     .from("quotes")
     .select("id")
     .eq("request_id", requestId)
@@ -66,14 +57,19 @@ export async function POST(request: Request) {
       }
       exclusivo = proposta.supplierId;
     }
-    const criado = await getSupabaseServer()
-      .rpc("create_purchase_request", { p_restaurant_id: restaurante.id, p_pedido: parsed.data })
-      .single<{ request_id: string; access_token: string }>();
-    if (criado.error) {
-      throw criado.error;
+    if (exclusivo) {
+      // Sem os fornecedores da região: só o da proposta entra, em `cotarSoCom`.
+      ({ requestId, token } = await criarPedidoDireto(restaurante.id, parsed.data));
+    } else {
+      const criado = await getSupabaseServer()
+        .rpc("create_purchase_request", { p_restaurant_id: restaurante.id, p_pedido: parsed.data })
+        .single<{ request_id: string; access_token: string }>();
+      if (criado.error) {
+        throw criado.error;
+      }
+      requestId = criado.data.request_id;
+      token = criado.data.access_token;
     }
-    requestId = criado.data.request_id;
-    token = criado.data.access_token;
   } catch (error) {
     console.error("[pedidos] falha ao criar o pedido", error);
     return NextResponse.json({ error: "Falha ao criar o pedido." }, { status: 500 });
