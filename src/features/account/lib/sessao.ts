@@ -68,3 +68,9 @@ export async function buscarRestaurante(): Promise<Conta | null> {
   const conta = await buscarConta();
   return conta?.tipo === "restaurante" ? conta : null;
 }
+
+/** Para APIs do fornecedor: nulo sem login ou com conta de restaurante. */
+export async function buscarFornecedor(): Promise<Conta | null> {
+  const conta = await buscarConta();
+  return conta?.tipo === "fornecedor" ? conta : null;
+}

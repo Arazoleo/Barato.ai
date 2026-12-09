@@ -1,5 +1,8 @@
 import { numeroWhatsapp } from "@/features/orders/lib/mensagemCotacao";
 
+/** Fica gravado em `erro_envio`, e a tela do pedido explica o motivo. */
+export const ERRO_DA_TRAVA = "Número fora de WHATSAPP_NUMEROS_PERMITIDOS.";
+
 /** DDD + 8 últimos dígitos, porque números antigos aparecem no WhatsApp sem o 9. Nulo se não for do Brasil. */
 function chaveTelefone(numero: string): string | null {
   const partes = /^55(\d{2})9?(\d{8})$/.exec(numero);

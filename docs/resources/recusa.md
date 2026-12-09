@@ -33,7 +33,7 @@ Com tudo em branco, a oferta é só recusada e o fornecedor não recebe mensagem
 | R3 | O agente continua negociando sozinho depois? | Não, com esse fornecedor | Se ele aceita o que o dono pediu, pedir mais 5% seria quebrar o combinado |
 | R4 | E se já houver uma contraproposta sem resposta? | O pedido do dono vale no lugar dela | A última mensagem enviada é a que um "pode ser" aceita |
 | R5 | E se o fornecedor já disse que não melhora? | O dono pode pedir de novo | Ele pode querer mudar outra condição |
-| R6 | Dá para aprovar uma oferta recusada? | Sim, se ela ainda estiver dentro dos limites | O dono pode mudar de ideia, ou o fornecedor pode não melhorar |
+| R6 | Dá para aprovar uma oferta recusada? | Sim, nas mesmas condições das outras (`negociacao.md`) | O dono pode mudar de ideia, ou o fornecedor pode não melhorar |
 
 ## Conferência dos valores
 

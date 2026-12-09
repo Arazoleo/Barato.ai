@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  juntarNotificacoes,
+  notificacaoDeProposta,
   contarNovas,
   notificacoesDoFornecedor,
   notificacoesDoRestaurante,
@@ -62,6 +64,24 @@ describe("restaurante", () => {
     ]);
   });
 
+  it("destaca quando a oferta assumiu o 1º lugar no ranking", () => {
+    const avisos = notificacoesDoRestaurante([
+      cotacao({
+        purchase_requests: { access_token: "t", melhor_oferta_notificada_id: "o2" },
+        offers: [
+          { id: "o1", created_at: as(2) },
+          { id: "o2", created_at: as(4) },
+        ],
+      }),
+    ]);
+    expect(avisos[0]).toMatchObject({
+      id: "o2",
+      tipo: "melhor_oferta",
+      texto: "Nova melhor oferta! Frango da Lari assumiu o 1º lugar no seu pedido",
+    });
+    expect(avisos[1].tipo).toBe("oferta");
+  });
+
   it("cotação enviada e sem resposta não gera aviso", () => {
     expect(notificacoesDoRestaurante([cotacao()])).toEqual([]);
   });
@@ -88,5 +108,20 @@ describe("fornecedor", () => {
     const counteroffers = [{ id: "c1", enviada_em: null, respondida_em: null }];
     expect(tipos({ aviso_final_em: as(3) })).toEqual(["negociacao", "cotacao"]);
     expect(tipos({ enviada_em: null, counteroffers })).toEqual([]);
+  });
+});
+
+describe("propostas do radar", () => {
+  it("viram aviso do tipo proposta, na ordem das outras notificações", () => {
+    const proposta = notificacaoDeProposta({ id: "p1", fornecedor: "Frango do Zé", em: "2026-12-09T10:00:00Z" });
+    expect(proposta).toEqual({
+      id: "p1",
+      tipo: "proposta",
+      texto: "Frango do Zé mandou uma proposta para você",
+      em: "2026-12-09T10:00:00Z",
+      href: "/dashboard#necessidades",
+    });
+    const antiga = { ...proposta, id: "p0", em: "2026-12-08T10:00:00Z" };
+    expect(juntarNotificacoes([antiga], [proposta]).map(({ id }) => id)).toEqual(["p1", "p0"]);
   });
 });

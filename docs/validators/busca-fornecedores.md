@@ -11,19 +11,20 @@ Recurso correspondente: `docs/resources/busca-fornecedores.md`.
 | 3 | Já cadastrados | CNPJ em `suppliers`, com ou sem máscara, não aparece |
 | 4 | Telefone | Celular de 8 dígitos ganha o 9; fixo não tem WhatsApp; 99999-9999 não aparece |
 | 5 | Cidade | "SAO PAULO" e "São Paulo" acham o mesmo município; cidade desconhecida gera erro |
-| 6 | Dados mínimos | A resposta só tem CNPJ, nome, bairro, telefone, WhatsApp e posição |
+| 6 | Dados mínimos | A resposta só tem CNPJ, nome, bairro, rua, CEP, telefone e WhatsApp |
 | 7 | Nenhum envio | A rota não usa o cliente da Evolution |
-| 8 | Localização | CEP não encontrado ou longe da cidade: sem pino; a busca continua |
+| 8 | Localização | `localizacao.test.ts`: endereço, reserva pelo CEP, sem pino quando não encontra ou está longe |
 
 ## Critérios funcionais (teste manual)
 
 | # | Cenário | Resultado esperado |
 | :--- | :--- | :--- |
 | 1 | Procurar em `/suppliers` | O globo voa até a cidade, os pinos caem e a lista aparece |
-| 2 | Clicar em "Convidar" | Abre o WhatsApp do dono com o texto pronto, sem enviar |
-| 3 | Clicar em um pino ou em "Ver no mapa" | O pino e o card ficam destacados |
-| 4 | Fonte fora do ar | Mensagem de erro; o resto da página funciona |
-| 5 | Celular (375 px) | Sem rolagem horizontal |
+| 2 | "Perto de mim", com e sem permissão | Com: cidade onde a pessoa está, mais próximos primeiro e com os km. Sem: cidade do cadastro, com aviso |
+| 3 | Clicar em "Convidar" | Abre o WhatsApp do dono com o texto pronto, sem enviar |
+| 4 | Clicar em um pino ou em "Ver no mapa" | O pino e o card ficam destacados |
+| 5 | Fonte fora do ar | Mensagem de erro; o resto da página funciona |
+| 6 | Celular (375 px) | Sem rolagem horizontal |
 
 ## Rastreabilidade
 
@@ -32,4 +33,4 @@ Recurso correspondente: `docs/resources/busca-fornecedores.md`.
 | Automáticos 2 e 6 | Privacidade |
 | Automáticos 3 a 5 | Fluxo e Regras |
 | Automático 7 | Decisões do RN |
-| Funcionais 1 a 5 | Fluxo, Regras e API |
+| Funcionais 1 a 6 | Fluxo, Regras e API |

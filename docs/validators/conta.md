@@ -23,3 +23,5 @@ Recurso correspondente: `docs/resources/conta.md`.
 | 4 | Sair | O painel volta a pedir login |
 | 5 | Senha fraca ou repetida diferente | A tela diz o problema e não envia |
 | 6 | Recarregar no meio do cadastro | As respostas voltam, e a senha não |
+| 7 | CNPJ já cadastrado (tipo escolhido), ao enviar no chat | Mostra "Este CNPJ já está cadastrado." e pede outro; não avança |
+| 8 | E-mail já em uso, ao enviar no chat | Mostra que o e-mail já existe e pede outro; não avança |

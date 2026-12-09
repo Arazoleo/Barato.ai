@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/cnpj/[cnpj]/route";
-import { lookupCnpj } from "@/features/onboarding/lib/cnpj/service";
+import { cnpjJaCadastrado, lookupCnpj } from "@/features/onboarding/lib/cnpj/service";
 
-vi.mock("@/features/onboarding/lib/cnpj/service", () => ({ lookupCnpj: vi.fn() }));
+vi.mock("@/features/onboarding/lib/cnpj/service", () => ({
+  lookupCnpj: vi.fn(),
+  cnpjJaCadastrado: vi.fn(),
+}));
 
-const get = (cnpj: string) => GET(new Request(`http://localhost/api/cnpj/${cnpj}`), { params: Promise.resolve({ cnpj }) });
+const get = (cnpj: string, tipo?: string) => {
+  const query = tipo ? `?tipo=${tipo}` : "";
+  return GET(new Request(`http://localhost/api/cnpj/${cnpj}${query}`), { params: Promise.resolve({ cnpj }) });
+};
 
 describe("GET /api/cnpj/[cnpj]", () => {
   afterEach(() => {
@@ -40,5 +46,55 @@ describe("GET /api/cnpj/[cnpj]", () => {
     expect(lookupCnpj).toHaveBeenCalledWith("12345678000190");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ data });
+    // Sem ?tipo, não checa duplicidade.
+    expect(cnpjJaCadastrado).not.toHaveBeenCalled();
+  });
+
+  const ativo = {
+    ok: true as const,
+    data: {
+      razaoSocial: "Boa Safra",
+      situacaoCadastral: "ATIVA",
+      endereco: { logradouro: "Rua A", numero: "1", complemento: "", bairro: "B", municipio: "C", uf: "SP" },
+    },
+  };
+
+  it.each([
+    ["restaurante", "restaurants"],
+    ["fornecedor", "suppliers"],
+  ] as const)("ATIVA + ?tipo=%s livre → 200 e checa a tabela %s", async (tipo, tabela) => {
+    vi.mocked(lookupCnpj).mockResolvedValue(ativo);
+    vi.mocked(cnpjJaCadastrado).mockResolvedValue(false);
+    const res = await get("12345678000190", tipo);
+
+    expect(res.status).toBe(200);
+    expect(cnpjJaCadastrado).toHaveBeenCalledWith("12345678000190", tabela);
+  });
+
+  it("ATIVA + ?tipo com CNPJ já cadastrado → 409 duplicado", async () => {
+    vi.mocked(lookupCnpj).mockResolvedValue(ativo);
+    vi.mocked(cnpjJaCadastrado).mockResolvedValue(true);
+    const res = await get("12345678000190", "restaurante");
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "Este CNPJ já está cadastrado.", reason: "duplicado" });
+  });
+
+  it("ATIVA + ?tipo com falha na checagem de duplicidade → 502", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(lookupCnpj).mockResolvedValue(ativo);
+    vi.mocked(cnpjJaCadastrado).mockRejectedValue(new Error("db fora do ar"));
+    const res = await get("12345678000190", "fornecedor");
+
+    expect(res.status).toBe(502);
+    expect((await res.json()).reason).toBe("api");
+  });
+
+  it("?tipo desconhecido → ignora a checagem e retorna 200", async () => {
+    vi.mocked(lookupCnpj).mockResolvedValue(ativo);
+    const res = await get("12345678000190", "outro");
+
+    expect(res.status).toBe(200);
+    expect(cnpjJaCadastrado).not.toHaveBeenCalled();
   });
 });

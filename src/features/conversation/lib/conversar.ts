@@ -15,8 +15,14 @@ import {
   type ResultadoExtracao,
 } from "@/features/extraction/lib/extrairOferta";
 import { aguardandoResposta } from "@/features/negotiation/lib/contrapropostas";
-import { descreverProposta, montarContraproposta } from "@/features/negotiation/lib/mensagens";
+import {
+  aberturaParaCobrir,
+  descreverProposta,
+  montarContraproposta,
+  propostaParaCobrir,
+} from "@/features/negotiation/lib/mensagens";
 import { reservarContraproposta } from "@/features/negotiation/lib/negociar";
+import { notificarMelhorOferta } from "@/features/notifications/lib/notificarMelhorOferta";
 import { enviarERegistrar } from "@/features/orders/lib/enviarERegistrar";
 import { buscarTextoDaCotacao } from "@/features/orders/lib/enviarCotacoes";
 import { sendText } from "@/features/whatsapp/lib/evolution";
@@ -114,14 +120,19 @@ async function atenderCotacao(
   };
 
   const offerId = "offerId" in resultado && resultado.faltando.length === 0 ? resultado.offerId : null;
+  if (offerId) {
+    await notificarMelhorOferta(cotacao.request_id, offerId);
+  }
   const reservada =
     offerId && (await reservarContraproposta({ requestId: cotacao.request_id, quoteId: cotacao.id, offerId }));
   if (reservada) {
-    const { id, proposta, itens } = reservada;
-    const textoFixo = montarContraproposta(proposta, itens);
+    const { id, proposta, itens, cobrirCentavos } = reservada;
+    const cobrir = cobrirCentavos !== null;
+    const textoFixo = montarContraproposta(proposta, itens, cobrir ? aberturaParaCobrir(cobrirCentavos) : undefined);
     const descrita = descreverProposta(proposta, itens);
-    const mensagem = descrita
-      ? await escreverResposta(situacoes.contraproposta(descrita, textoFixo), contexto)
+    const encaixe = descrita && cobrir ? propostaParaCobrir(descrita, cobrirCentavos) : descrita;
+    const mensagem = encaixe
+      ? await escreverResposta(situacoes.contraproposta(encaixe, textoFixo, cobrir), contexto)
       : textoFixo;
     await enviarERegistrar({
       registro: { tabela: "counteroffers", id, colunaData: "enviada_em", colunaErro: "erro_envio" },

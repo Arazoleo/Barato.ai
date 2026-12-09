@@ -17,7 +17,7 @@ Recurso correspondente: `docs/resources/negociacao.md`.
 | 9 | Aceite sem contraproposta é ignorado | "Fechado" logo após a cotação não grava oferta |
 | 10 | Mensagens simultâneas | Duas ofertas ao mesmo tempo geram uma só contraproposta da mesma rodada |
 | 11 | Falha no envio não gasta rodada | Com a Evolution fora, a rodada é reaproveitada na tentativa seguinte |
-| 12 | Aprovação segura | Oferta antiga, vencida, fora dos limites ou de outro pedido: `409`, sem fechar nada |
+| 12 | Aprovação segura | Oferta antiga, vencida, incompleta, abaixo do pedido mínimo ou de outro pedido: `409`, sem fechar nada. Acima do limite, atrasada ou com outra forma de pagamento: aprova (`podeAprovar`) |
 | 13 | Aprovação única | Duas aprovações ao mesmo tempo: uma responde `200`; a outra, `404` ou `409` |
 | 14 | Dados do restaurante só para o vencedor | A mensagem aos outros não contém restaurante, vencedor nem preço |
 | 15 | Banco | A migration roda duas vezes sem erro; RLS ligado; funções só para a `service_role` |
@@ -41,3 +41,9 @@ Recurso correspondente: `docs/resources/negociacao.md`.
 | Automáticos 8 e 9, funcionais 1, 2 e 5 | Como ler a resposta |
 | Automáticos 10, 11 e 15 | Banco |
 | Automáticos 12 a 14, funcionais 3 e 4 | Aprovação do dono |
+
+## Cobrir a melhor oferta (09/12/2026)
+
+- [ ] `cobrirMelhorOferta`: mesmo desconto nos itens, total igual ou abaixo do da 1ª colocada; nulo se já custa isso, se o desconto passar de 20% ou se a oferta estiver incompleta; mantém as condições da cotação.
+- [ ] `reservarContraproposta`: a 2ª colocada recebe o pedido para cobrir (`cobrirCentavos`); a 1ª segue as regras de sempre.
+- [ ] `conversar`: o texto cita o total sem dizer de quem; se a IA sair das regras, sai o texto fixo com o total.

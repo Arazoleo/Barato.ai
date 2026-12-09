@@ -14,15 +14,15 @@
 Deixar a conversa no WhatsApp parecida com a de uma pessoa: o fornecedor manda a oferta em
 pedaços, pergunta, marca mensagens e recebe uma resposta só, que faz sentido com o que ele disse.
 
-Vale para números cadastrados como fornecedor. Restaurantes e números desconhecidos continuam
-com a resposta provisória de `whatsapp-integracao.md`.
+Vale para números cadastrados como fornecedor. Os outros são ignorados
+(`whatsapp-integracao.md`).
 
 ## Regras de negócio (aprovadas pelo RN em 06/12/2026)
 
 | # | Pergunta | Decisão |
 | :--- | :--- | :--- |
 | C1 | Quem escreve as mensagens? | A IA escreve, e o código decide os valores. Se o texto trouxer um número que o código não mandou, sai o texto fixo. A cotação, a confirmação da compra e o encerramento continuam fixos |
-| C2 | O que responder a perguntas? | Só o que está na cotação: itens, bairro, data e pagamento. Para o resto, diz que não tem a informação. Nunca fala de limite nem de concorrente |
+| C2 | O que responder a perguntas? | Só o que está na cotação: itens, bairro, data e pagamento. Para o resto, diz que não tem a informação. Nunca fala de limite nem de quem é a concorrência; o total da 1ª colocada só entra pelo código, em "Cobrir a melhor oferta" (`negociacao.md`) |
 | C3 | E se perguntarem se é robô? | Diz a verdade: é o assistente virtual do Barato.ai |
 
 ## Juntar as mensagens

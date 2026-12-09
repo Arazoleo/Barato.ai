@@ -58,7 +58,15 @@ export function descreverProposta(proposta: Contraproposta, itens: ItemDescrito[
   return pontos.length <= MAX_PONTOS_NA_FRASE ? lista.format(pontos) : null;
 }
 
-/** Só cita valores que partem da oferta do fornecedor ou condições que a cotação já trazia. */
+/** Abertura do pedido para cobrir a 1ª colocada: o total dela, sem dizer de quem é. */
+export const aberturaParaCobrir = (totalCentavos: number) =>
+  `Recebi uma condição de ${formatarCentavos(totalCentavos)} no total, já com frete. Consegue cobrir? Ficaria assim:`;
+
+/** Trecho que a IA encaixa na frase: os preços e, depois, o total que eles cobrem. */
+export const propostaParaCobrir = (descrita: string, totalCentavos: number) =>
+  `${descrita}, para cobrir uma condição de ${formatarCentavos(totalCentavos)} no total com frete que recebi`;
+
+/** Só cita valores que partem da oferta do fornecedor, condições que a cotação já trazia ou o total da 1ª colocada. */
 export function montarContraproposta(
   proposta: Contraproposta,
   itens: ItemDescrito[],
@@ -117,7 +125,9 @@ export function montarConfirmacao(
     return `• ${ofertado.descricao || item.produto}: ${quantidade} = ${formatarCentavos(centavos)}`;
   });
   const prazo = oferta.prazoPagamentoDias ? `, ${oferta.prazoPagamentoDias} dias` : "";
-  const aceitas = formas.filter((forma) => pedido.formasPagamento.includes(forma));
+  const emComum = formas.filter((forma) => pedido.formasPagamento.includes(forma));
+  // Sem forma em comum, o dono aprovou com as do fornecedor.
+  const aceitas = emComum.length > 0 ? emComum : formas;
   const endereco = [
     `${entrega.logradouro}, ${entrega.numero}`,
     entrega.complemento,

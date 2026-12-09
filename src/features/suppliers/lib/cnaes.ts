@@ -16,3 +16,6 @@ export const CNAES: Record<z.infer<typeof categoriaSchema>, string[]> = {
   mercearia: ALIMENTOS_EM_GERAL,
   outros: ALIMENTOS_EM_GERAL,
 };
+
+/** Restaurantes, bares com comida, lanchonetes e serviço de alimentação (CNAE 5611-2). */
+export const CNAES_RESTAURANTES = ["5611201", "5611203", "5611204", "5611205"];

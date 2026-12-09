@@ -27,6 +27,8 @@ os concorrentes.
 
 ## Pedido ao vivo (`/orders/{token}`)
 
+- **O que fazer agora:** faixa no topo do pedido aberto (`proximoPasso.ts`): convidar fornecedores, escolher uma oferta,
+  decidir sobre uma fora dos limites, reenviar a mensagem (com o motivo da falha), conferir uma resposta ou só esperar.
 - **Ao vivo:** o agente no centro e os fornecedores em volta, com a situação de cada um, e os
   números de contatados, respostas, ofertas e negociações.
 - **Conversas:** mensagens do bot e do fornecedor em cada cotação, só para leitura.
@@ -48,3 +50,8 @@ se o pedido está aberto. Só leitura: quem fala com o fornecedor é o agente.
 | Economia da negociação | Diferença entre a primeira oferta e a compra, por pedido e no mês |
 | Edição do cadastro | Dados do restaurante e do fornecedor |
 | Recuperação de senha | Depende de um serviço de e-mail |
+
+## Necessidades da semana (09/12/2026, branch `feat/radar-demanda`)
+
+O painel do restaurante tem o card "O que você vai precisar", em que o bot pergunta o que ele vai comprar e mostra as
+propostas dos fornecedores. O fornecedor ganha a página **Radar** no menu. Regras em `radar-demanda.md`.

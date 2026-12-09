@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, X } from "lucide-react";
+import { Bell, Trophy, X } from "lucide-react";
 import type { Notificacao } from "@/features/notifications/lib/montar";
 
 const INTERVALO_MS = 5_000;
@@ -76,7 +76,11 @@ export function Sino() {
             key={aviso.id}
             className="flex animate-message-in items-start gap-3 rounded-2xl border border-slate-200 bg-superficie p-4 shadow-xl"
           >
-            <Bell className="mt-0.5 size-5 shrink-0 text-accent-600" aria-hidden />
+            {aviso.tipo === "melhor_oferta" ? (
+              <Trophy className="mt-0.5 size-5 shrink-0 text-accent-600" aria-hidden />
+            ) : (
+              <Bell className="mt-0.5 size-5 shrink-0 text-accent-600" aria-hidden />
+            )}
             <Link href={aviso.href} onClick={() => setAviso(null)} className="flex-1 text-sm font-semibold text-titulo hover:underline">
               {aviso.texto}
             </Link>

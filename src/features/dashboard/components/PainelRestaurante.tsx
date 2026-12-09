@@ -3,9 +3,9 @@ import { ArrowRight, BadgeCheck, MessageCircle, Package, Plus, Tag, type LucideI
 import { AtualizarSozinho } from "@/components/ui/AtualizarSozinho";
 import { buttonClass } from "@/components/ui/Button";
 import { NumeroVivo } from "@/components/ui/NumeroVivo";
-import { SeloAoVivo } from "@/components/ui/SeloAoVivo";
 import { cn } from "@/lib/cn";
 import { PedidoCard } from "@/features/dashboard/components/PedidoCard";
+import { PergunteNecessidade } from "@/features/demand/components/PergunteNecessidade";
 import { resumirPainel, situacaoDoPedido, type SituacaoPedido } from "@/features/dashboard/lib/resumo";
 import type { PedidoDetalhado } from "@/features/orders/lib/buscarPedido";
 
@@ -56,7 +56,6 @@ export function PainelRestaurante({ nome, pedidos, filtro }: PainelRestaurantePr
       {abertos > 0 && <AtualizarSozinho />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          {abertos > 0 && <SeloAoVivo />}
           <h1 className="text-2xl font-bold tracking-tight break-words text-titulo sm:text-3xl">Olá, {nome}</h1>
           <p className="text-sm text-slate-600">
             {abertos > 0 ? "Veja o que o agente está fazendo por você agora." : "Nenhuma cotação em andamento."}
@@ -74,6 +73,8 @@ export function PainelRestaurante({ nome, pedidos, filtro }: PainelRestaurantePr
         <Numero icone={Tag} valor={ofertas} nome="ofertas recebidas" />
         <Numero icone={BadgeCheck} valor={decidir} nome="esperando sua decisão" destaque={decidir > 0} />
       </section>
+
+      <PergunteNecessidade nome={nome} />
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

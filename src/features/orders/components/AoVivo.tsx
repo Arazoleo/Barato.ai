@@ -61,7 +61,9 @@ export function AoVivo({ pedido, conversas }: AoVivoProps) {
       className="overflow-hidden rounded-3xl border border-slate-200 bg-superficie shadow-sm"
     >
       <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
-        <h2 className="font-semibold text-titulo">O agente está falando com seus fornecedores</h2>
+        <h2 className="font-semibold text-titulo">
+          {contatados > 0 ? "O agente está falando com seus fornecedores" : "Nenhum fornecedor recebeu a mensagem ainda"}
+        </h2>
         <SeloAoVivo />
       </div>
 

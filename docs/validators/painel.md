@@ -8,7 +8,8 @@ Recurso correspondente: `docs/resources/painel.md`.
 | :--- | :--- | :--- |
 | 1 | Passos do CI | Typecheck, lint, `npm run test:coverage` e `npm run build` saem com código 0 |
 | 2 | Números do painel | `resumo.test.ts`: só pedidos em aberto entram, e "esperando decisão" exige oferta no ranking |
-| 3 | Situação para o fornecedor | `resumo.test.ts`: cobre as cinco situações |
+| 3 | Situação para o fornecedor | `resumo.test.ts`: cobre as seis situações |
+| 4 | O que fazer agora | `proximoPasso.test.ts`: cobre as cinco situações e o motivo da falha no envio |
 
 ## Critérios funcionais (teste manual)
 

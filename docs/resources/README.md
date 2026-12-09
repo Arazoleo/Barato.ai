@@ -30,9 +30,13 @@ Cada recurso/feature é um arquivo Markdown próprio, com contexto funcional iso
 | `pedidos.md` | Tela de pedidos, busca de fornecedores e envio das cotações |
 | `pedido-inteligente.md` | Preenchimento do pedido por texto, áudio, foto ou PDF com o Gemini |
 | `busca-fornecedores.md` | Busca de atacadistas da cidade nos dados abertos de CNPJ, para o dono convidar |
+| `convite-pedido.md` | Convite de fornecedor para um pedido aberto, pelo mapa |
+| `copiloto-preco.md` | Faixa de preço do mercado e aviso sobre o limite no novo pedido |
+| `radar-demanda.md` | Necessidades dos restaurantes, radar e propostas dos fornecedores |
 | `extracao-ofertas.md` | Extração de ofertas de texto, áudio, foto e PDF com o Gemini |
 | `negociacao.md` | Contrapropostas automáticas e aprovação da compra pelo dono |
 | `recusa.md` | Recusa de uma oferta pelo dono e retomada da negociação |
+| `avaliacao-fornecedor.md` | Avaliação do fornecedor após a entrega e média no card da oferta |
 | `conversa.md` | Conversa natural com o fornecedor no WhatsApp: lotes de mensagens, memória e respostas da IA |
 | `qualidade-testes.md` | Testes automatizados e CI |
 | `qualidade-lint.md` | Lint (análise estática) com as regras do `AGENTS.md` no CI |

@@ -2,14 +2,18 @@ import Link from "next/link";
 import { MapPinned, RotateCcw } from "lucide-react";
 import { AtualizarSozinho } from "@/components/ui/AtualizarSozinho";
 import { buttonClass } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
+import { diaEmSaoPaulo } from "@/lib/datas";
 import { calcularLimiteCentavos } from "@/features/quotes/lib/elegibilidade";
+import { AvaliarFornecedor } from "@/features/reviews/components/AvaliarFornecedor";
 import { AoVivo } from "@/features/orders/components/AoVivo";
 import { AprovarOferta } from "@/features/orders/components/AprovarOferta";
 import { Conversas } from "@/features/orders/components/Conversas";
 import { OfertaCard } from "@/features/orders/components/OfertaCard";
 import { PedidoAcoes } from "@/features/orders/components/PedidoAcoes";
-import { podeNegociar } from "@/features/negotiation/lib/contraproposta";
+import { podeAprovar, podeNegociar } from "@/features/negotiation/lib/contraproposta";
 import { RecusarOferta } from "@/features/orders/components/RecusarOferta";
+import { proximoPasso } from "@/features/orders/lib/proximoPasso";
 import type { Conversa } from "@/features/orders/lib/buscarConversas";
 import type {
   OfertaDoFornecedor,
@@ -44,6 +48,7 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
     aprovada,
   } = pedido;
   const aberto = pedido.status === "aberto";
+  const passo = aberto ? proximoPasso(pedido) : null;
   const podeReenviar = cotacoes.some(
     ({ situacao }) =>
       situacao === "aviso_pendente" || (aberto && situacao === "nao_enviada"),
@@ -51,7 +56,7 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
   const acoes = (dados: OfertaDoFornecedor) =>
     aberto && (
       <div className="flex flex-wrap items-start gap-2">
-        {dados.avaliacao.motivos.length === 0 && (
+        {podeAprovar(dados.avaliacao) && (
           <AprovarOferta token={token} dados={dados} />
         )}
         {podeNegociar(dados.avaliacao) && (
@@ -90,6 +95,18 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
           {rotulos(formasPagamento, pedido.formasPagamento)} · Limite de{" "}
           {formatarCentavos(calcularLimiteCentavos(itens))} já entregue
         </p>
+        {passo && (
+          <div
+            role="status"
+            className={cn(
+              "rounded-2xl border p-4",
+              passo.agir ? "border-accent-500 bg-accent-50" : "border-brand-200 bg-brand-50/50",
+            )}
+          >
+            <p className="font-semibold break-words text-titulo">{passo.titulo}</p>
+            <p className="mt-1 text-sm text-slate-600">{passo.texto}</p>
+          </div>
+        )}
         {(aberto || podeReenviar) && (
           <PedidoAcoes
             token={token}
@@ -116,6 +133,13 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
                   </p>
                 </OfertaCard>
               </ul>
+              <AvaliarFornecedor
+                token={token}
+                fornecedor={aprovada.fornecedor}
+                dataEntrega={aprovada.oferta.dataEntrega ?? pedido.entregaAte}
+                hoje={diaEmSaoPaulo()}
+                avaliacao={pedido.avaliacaoFornecedor}
+              />
             </section>
           ) : (
             <section className="space-y-3">
@@ -188,11 +212,11 @@ export function PedidoResultado({ pedido, conversas }: PedidoResultadoProps) {
             <div className="space-y-3 rounded-2xl border border-brand-200 bg-brand-50/50 p-4">
               <h3 className="font-semibold text-titulo">Quer mais opções?</h3>
               <p className="text-sm text-slate-600">
-                Procure no mapa atacadistas da sua cidade que ainda não estão no
-                Barato.ai.
+                Procure atacadistas no mapa e convide. Quem aceitar recebe este
+                pedido na hora, pelo WhatsApp do agente.
               </p>
               <Link
-                href={`/suppliers?categoria=${pedido.categoria}`}
+                href={`/suppliers?pedido=${token}`}
                 className={buttonClass("secondary")}
               >
                 <MapPinned className="size-4" aria-hidden />

@@ -1,14 +1,19 @@
 import { MapPin, MapPinOff, MessageCircle, Phone } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { FornecedorNoMapa } from "@/features/suppliers/lib/buscarNaReceita";
+import { linkDoWhatsApp } from "@/features/demand/lib/texto";
 import { maskPhone } from "@/features/onboarding/lib/fieldFormats";
 
 const linkClass =
   "inline-flex items-center gap-1.5 rounded-lg font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none";
 
+const kmFmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
 interface FornecedorProps {
   dados: FornecedorNoMapa;
   convite: string;
+  /** Até quem procura, quando ele permitiu a localização. */
+  km: number | null;
   ativo: boolean;
   atrasoMs: number;
   aoVerNoMapa: () => void;
@@ -17,7 +22,7 @@ interface FornecedorProps {
 export const idDoCard = (cnpj: string) => `fornecedor-${cnpj}`;
 
 /** Atacadista encontrado na busca. O convite abre o WhatsApp do dono, sem enviar. */
-export function Fornecedor({ dados, convite, ativo, atrasoMs, aoVerNoMapa }: FornecedorProps) {
+export function Fornecedor({ dados, convite, km, ativo, atrasoMs, aoVerNoMapa }: FornecedorProps) {
   const { cnpj, nome, bairro, telefone, celular, posicao } = dados;
   return (
     <li
@@ -29,7 +34,9 @@ export function Fornecedor({ dados, convite, ativo, atrasoMs, aoVerNoMapa }: For
       )}
     >
       <p className="font-semibold break-words text-titulo">{nome}</p>
-      <p className="text-slate-600">{[bairro, maskPhone(telefone)].filter(Boolean).join(" · ")}</p>
+      <p className="text-slate-600">
+        {[km !== null && `a ${kmFmt.format(km)} km`, bairro, maskPhone(telefone)].filter(Boolean).join(" · ")}
+      </p>
       <p className="flex flex-wrap gap-x-4 gap-y-1">
         <a href={`tel:+55${telefone}`} aria-label={`Ligar para ${nome}`} className={linkClass}>
           <Phone className="size-4" aria-hidden />
@@ -37,7 +44,7 @@ export function Fornecedor({ dados, convite, ativo, atrasoMs, aoVerNoMapa }: For
         </a>
         {celular && (
           <a
-            href={`https://wa.me/55${telefone}?text=${encodeURIComponent(convite)}`}
+            href={linkDoWhatsApp(telefone, convite)}
             target="_blank"
             rel="noreferrer"
             aria-label={`Convidar ${nome} no WhatsApp`}

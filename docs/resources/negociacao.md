@@ -66,7 +66,25 @@ substituí-la (`recusa.md`).
 - Se o desconto deixar a compra abaixo do pedido mínimo, a contraproposta também pede para
   aceitar esse valor. Sem isso, aceitar o desconto tiraria a oferta do ranking.
 - Oferta vencida e pedido com a data limite passada não são negociados.
-- O agente não inventa concorrência: não diz que tem oferta melhor.
+- O agente não inventa concorrência: só cita uma condição melhor quando ela existe de verdade (abaixo).
+
+## Cobrir a melhor oferta (Leonardo, RN, 09/12/2026, branch `feat/cobrir-melhor-oferta`)
+
+Quando o dono testou com fornecedores reais, faltou o argumento mais comum de compra: "achei com outro por X".
+
+- Vale para quem **não está em 1º lugar** quando já existe uma 1ª colocada no ranking (oferta real, completa e dentro
+  dos limites). Vem antes das regras da tabela acima.
+- O agente cita o **total da 1ª colocada, já com frete** (decisão do RN), e pede o mesmo desconto em todos os itens
+  para o custo real da oferta ficar igual ou abaixo desse total. Frete e taxas ficam como estão. As condições da
+  cotação que a oferta não cumpre (entrega, pagamento, pedido mínimo) entram junto, como sempre.
+- Não usa se o desconto necessário passar de **20%**: o pedido seria irreal, e valem as regras da tabela.
+- Nunca diz de quem é a condição, nem o limite do dono. O valor vem do código, nunca da IA.
+- Texto fixo: "Recebi uma condição de R$ X no total, já com frete. Consegue cobrir? Ficaria assim:" e os preços. Na
+  mensagem da IA, o código encaixa os preços e o total ("…, para cobrir uma condição de R$ X no total com frete que
+  recebi"); a IA não escreve valores.
+
+Exemplo: A está em 1º com R$ 280,00 (3 caixas a R$ 85,00 e frete de R$ 25,00). B ofereceu as caixas a R$ 89,90 com o
+mesmo frete (R$ 294,70). O agente pede a B as caixas a R$ 85,00, citando os R$ 280,00.
 
 ### Exemplo
 
@@ -104,10 +122,13 @@ combinado. O preço máximo continua fora.
 
 ## Aprovação do dono
 
-1. Cada oferta do ranking tem o botão **"Aprovar"**. A tela pede confirmação e mostra
+1. Cada oferta do ranking tem o botão **"Aprovar"**. Um modal pede confirmação e mostra
    fornecedor, custo real e data de entrega.
-2. O servidor confere de novo se a oferta é a mais recente daquele fornecedor e se continua
-   dentro dos limites. Se algo mudou, nada é fechado e a tela pede para revisar.
+   Desde 09/12/2026, por decisão do RN, as ofertas acima do limite de preço, com entrega atrasada ou
+   com outra forma de pagamento têm **"Aprovar assim mesmo"**, e a confirmação avisa. Não dá para
+   aprovar oferta incompleta, vencida ou abaixo do pedido mínimo do fornecedor. O ranking não muda.
+2. O servidor confere de novo se a oferta é a mais recente daquele fornecedor e se ainda pode ser
+   aprovada. Se algo mudou, nada é fechado e a tela pede para revisar.
 3. O banco grava a oferta aprovada e encerra o pedido e as cotações de uma vez. Dois cliques
    não fecham dois pedidos.
 4. O bot envia as mensagens. Se alguma falhar, a compra continua aprovada e a tela oferece

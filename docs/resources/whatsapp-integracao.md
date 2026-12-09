@@ -191,8 +191,17 @@ Decidida por Leonardo em 06/12/2026; Miguel revisa no PR. Regras em `conversa.md
 
 - Mensagens de fornecedores não são mais respondidas uma a uma: entram num lote, e o
   `handle-message.ts` chama `conversar`. Isso substitui as respostas da seção anterior.
-- Restaurantes e números desconhecidos continuam com "Recebi sua mensagem de <tipo>".
 - `sendText` aceita o tempo de "digitando...".
+
+## Mudança: só fornecedores cadastrados
+
+Decidida por Leonardo em 08/12/2026, porque o número conectado pode ser pessoal; Miguel revisa no PR. Substitui as
+regras acima sobre quem não é fornecedor.
+
+- Mensagem de quem não é fornecedor cadastrado não é gravada, lida pela IA nem respondida.
+- O mesmo vale para telefone que está em mais de um cadastro: não dá para saber quem escreveu.
+- Se a busca do remetente falhar, o erro vai para o log e a mensagem não é gravada.
+- Um fornecedor cadastrado é atendido sempre, mesmo sem cotação aberta.
 
 ## Dependências e cuidados
 
